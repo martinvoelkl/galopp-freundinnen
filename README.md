@@ -1,0 +1,161 @@
+# Galopp-Freundinnen 🐴
+
+Ein Pferderennspiel fürs Handy für zwei Freundinnen: reiten, springen, Münzen sammeln, Pferde pflegen und züchten, den eigenen Pferdepark ausbauen – und sich gegenseitig Geschenke, Briefe und Sticker schicken. Leni und Lucie spielen jede auf ihrem eigenen Handy; alles Gemeinsame läuft über einen kleinen eigenen Server, der als Docker-Container auf der Synology läuft.
+
+**Aktuelle Version:** siehe [`VERSION`](VERSION) · Änderungen: [`CHANGELOG.md`](CHANGELOG.md)
+
+---
+
+## Inhalt auf einen Blick
+
+| | |
+|---|---|
+| Länder | 24 (12 sofort, 12 Expeditionen – alle 14 Tage kommt eins dazu) |
+| Rennen | 120 + 3 Event-Rennen pro Monat |
+| Events | 12 (eins pro Monat, kommen jedes Jahr wieder) + Adventskalender |
+| Kleidung & Pferdezubehör | 132 Teile in 12 Kategorien, 22 Sets |
+| Pferde | 14 Rassen + unbegrenzt viele selbst gezüchtete Fohlen |
+| Upgrades | über 250 (Kleidung, 14 Gebäude mit 77 Ausbaustufen, Training, Power-Ups) |
+| Sammeln | 101 Sticker, 146 Abzeichen, 8 Tricks, 5 Liga-Stufen |
+| Freundschaft | 10 Stufen, 8 Geschenkarten, Briefe aus 28 Bausteinen, Geisterrennen, Team-Ziele |
+
+## Auf der Synology einrichten
+
+Getestet für eine DS1621+ mit DSM 7.2 und **Container Manager**. Das Image gibt es für `amd64` und `arm64`.
+
+### 1. Zugriff auf das Image
+
+Das Image liegt in der GitHub Container Registry: `ghcr.io/martinvoelkl/galopp-freundinnen`.
+Weil das Repository privat ist, ist auch das Image zunächst privat. Zwei Möglichkeiten:
+
+- **Einfach:** Auf GitHub unter *Packages → galopp-freundinnen → Package settings → Change visibility* das Paket auf **Public** stellen. Der Quellcode bleibt privat, nur das fertige Image ist abrufbar.
+- **Privat lassen:** Auf GitHub einen *Personal access token (classic)* mit dem Recht `read:packages` anlegen. Dann per SSH auf der NAS einmalig:
+  ```sh
+  sudo docker login ghcr.io -u martinvoelkl    # als Passwort den Token eingeben
+  ```
+
+### 2. Projekt anlegen
+
+1. In der **File Station** den Ordner `docker/galopp-freundinnen` anlegen.
+2. **Container Manager → Projekt → Erstellen**
+   - Projektname: `galopp-freundinnen`
+   - Pfad: `/docker/galopp-freundinnen`
+   - Quelle: *docker-compose.yml erstellen* und den Inhalt von [`docker-compose.yml`](docker-compose.yml) einfügen.
+3. **Unbedingt** `GAME_PIN` auf einen eigenen Familien-Code ändern – ohne ihn kann sich niemand neu anmelden.
+4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v1.0.0 läuft auf Port 8080`.
+
+Im Heimnetz ist das Spiel jetzt unter `http://<NAS-IP>:8095` erreichbar.
+
+### 3. Von außen erreichbar machen (HTTPS)
+
+Lucie spielt bei sich zu Hause – der Server muss also aus dem Internet erreichbar sein, und zwar über **HTTPS**. Nur dann lässt sich das Spiel als App auf den Home-Bildschirm legen und offline spielen.
+
+**Variante A – Reverse Proxy der Synology**
+1. *Systemsteuerung → Anmeldeportal → Erweitert → Reverse Proxy → Erstellen*
+   - Quelle: `HTTPS`, Hostname `galopp.deine-domain.de`, Port `443`
+   - Ziel: `HTTP`, `localhost`, Port `8095`
+2. *Systemsteuerung → Sicherheit → Zertifikat*: Let's-Encrypt-Zertifikat für `galopp.deine-domain.de` anlegen und dem Reverse-Proxy-Eintrag zuweisen.
+3. Im Router Port 443 auf die NAS weiterleiten (falls noch nicht geschehen).
+
+**Variante B – vorhandener Caddy auf einem Server (z. B. über WireGuard zur NAS)**
+```caddy
+galopp.deine-domain.de {
+    encode gzip
+    reverse_proxy 10.0.0.2:8095    # WireGuard-Adresse der NAS
+}
+```
+
+### 4. Auf den Handys
+
+1. Die Adresse im Browser öffnen (iPhone: Safari, Android: Chrome).
+2. *Teilen → Zum Home-Bildschirm* (iPhone) bzw. *⋮ → App installieren* (Android).
+3. Spiel öffnen, Leni oder Lucie wählen, Aussehen und Pferdenamen aussuchen, Familien-Code eingeben.
+4. Eine der beiden öffnet den Tab **Freundin** und tippt den Code der anderen ein (steht im Begrüßungsfenster und unter *Einstellungen*). Fertig – ab jetzt kann geschenkt, geschrieben und um die Wette geritten werden.
+
+## Einstellungen
+
+Alle Einstellungen sind Umgebungsvariablen im `docker-compose.yml`:
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `GAME_PIN` | *(leer)* | Familien-Code für neue Anmeldungen. **Bitte immer setzen**, wenn der Server aus dem Internet erreichbar ist. |
+| `MAX_PLAYERS` | `6` | Höchstzahl an Spielerinnen auf diesem Server |
+| `TZ` | `Europe/Berlin` | Zeitzone (Tageswechsel, Missionen, Ruhezeit) |
+| `SLEEP_HOURS` | *(aus)* | Ruhezeit, z. B. `21-7` – dann schlafen die Pferde und es kann nicht gespielt werden |
+| `PLAY_REMINDER_MINUTES` | `45` | Sanfte Pausen-Erinnerung nach so vielen Minuten (`0` = aus) |
+| `DROP_DAYS` | `14` | Abstand in Tagen, in dem neue Expeditions-Länder freigeschaltet werden |
+| `SEASON_START` | *(erster Start)* | Startdatum der Freischaltungen (`JJJJ-MM-TT`) |
+| `FOAL_HOURS` | `168` | So viele Stunden braucht ein Fohlen ohne Paddock bis zum erwachsenen Pferd |
+| `BACKUP_DAYS` | `14` | Anzahl der täglichen Datenbank-Sicherungen in `data/backups` (`0` = aus) |
+| `PORT` | `8080` | Port im Container |
+| `DATA_DIR` | `/data` | Datenordner im Container |
+
+## Für Eltern: Verwaltung
+
+Befehle laufen im Container (Container Manager → Container → *galopp-freundinnen* → *Terminal* → *Erstellen* → `sh`, oder per SSH):
+
+```sh
+sudo docker exec -it galopp-freundinnen npm run admin -- players        # alle Spielerinnen mit ID
+sudo docker exec -it galopp-freundinnen npm run admin -- restore <id>   # neuer Wiederherstellungs-Code (z. B. neues Handy)
+sudo docker exec -it galopp-freundinnen npm run admin -- unlink <id>    # Freundschaftsverbindung lösen
+sudo docker exec -it galopp-freundinnen npm run admin -- delete <id>    # Spielerin samt Daten löschen
+sudo docker exec -it galopp-freundinnen npm run admin -- backup         # Sicherung sofort anlegen
+sudo docker exec -it galopp-freundinnen npm run admin -- version        # installierte Version
+```
+
+**Handy-Wechsel:** In den Spiel-Einstellungen gibt es unter *Gerät wechseln* einen Wiederherstellungs-Code. Auf dem neuen Handy beim Start *Ich habe schon einen Spielstand* wählen und den Code eingeben.
+
+**Sicherung:** Alle Daten liegen in `docker/galopp-freundinnen/data` (Datenbank `galopp.db` plus tägliche Kopien in `backups/`). Den Ordner am besten in Hyper Backup aufnehmen. Zum Zurückspielen: Container stoppen, gewünschte Sicherung als `galopp.db` in den `data`-Ordner kopieren (vorher `galopp.db-wal` und `galopp.db-shm` löschen), Container starten.
+
+**Datenschutz:** Gespeichert werden nur Vornamen, Spielstände und die Post zwischen den verbundenen Freundinnen. Keine E-Mail-Adressen, keine Werbung, keine Käufe, kein freier Chat – Briefe bestehen aus vorgegebenen Bausteinen. Die Geräte melden sich mit einem zufälligen Schlüssel an, der auf dem Server nur als Hash liegt.
+
+## Versionen und Updates
+
+- Die Versionsnummer steht an genau einer Stelle: in der Datei [`VERSION`](VERSION) (`package.json` wird von der Prüfung abgeglichen).
+- Sie wird im Spiel auf dem Startbildschirm und in den Einstellungen angezeigt, vom Server beim Start ins Protokoll geschrieben und ist als Label `org.opencontainers.image.version` im Image hinterlegt.
+- Schema: **MAJOR.MINOR.PATCH** – neue Inhalte erhöhen MINOR, Fehlerbehebungen PATCH (Details im [`CHANGELOG.md`](CHANGELOG.md)).
+
+**Image-Tags** (`ghcr.io/martinvoelkl/galopp-freundinnen:<tag>`):
+
+| Tag | Inhalt |
+|---|---|
+| `1.0.0` | genau diese Version – **für die Synology empfohlen** |
+| `1.0` / `1` | jeweils neueste Version innerhalb von 1.0.x bzw. 1.x |
+| `latest` | neueste veröffentlichte Version |
+| `edge` | aktueller Stand von `main` (zum Testen) |
+| `sha-abc1234` | ein bestimmter Commit |
+
+**Update auf der Synology:** In `docker-compose.yml` die Versionsnummer beim `image:` ändern, dann *Container Manager → Projekt → galopp-freundinnen → Aktion → Erstellen* (zieht das neue Image und startet neu). Spielstände bleiben im `data`-Ordner erhalten. Die Handys laden die neue Version beim nächsten Öffnen.
+
+**Neue Version veröffentlichen:**
+```sh
+node scripts/bump.js minor          # oder patch / major / 1.2.3 – ändert VERSION, package.json, CHANGELOG
+# CHANGELOG ausfüllen, dann:
+git commit -am "Version 1.1.0" && git tag v1.1.0 && git push && git push --tags
+```
+GitHub Actions prüft dann Versionen und Syntax, testet den Server, baut das Image für amd64 und arm64, startet es einmal zur Probe, lädt es nach `ghcr.io` und legt ein GitHub-Release mit den Notizen aus dem Changelog an.
+
+## Entwicklung
+
+Benötigt nur **Node.js 22.13 oder neuer** – keine weiteren Pakete.
+
+```sh
+GAME_PIN=1234 npm start            # http://localhost:8080
+npm run check                      # Versionen, Changelog, Syntax, doppelte Namen
+node scripts/smoke.js              # Server-Funktionstest mit zwei Spielerinnen
+docker build --build-arg VERSION=$(cat VERSION) -t galopp-freundinnen:dev .
+```
+
+```
+server/          Spieleserver (HTTP, API, SQLite, Verwaltung)
+public/          Web-App (wird so ausgeliefert, kein Build-Schritt)
+  js/content/    Spielinhalte: Länder, Events, Kleidung, Pferde, Sticker, Abzeichen …
+  js/art/        Zeichnungen (Pferde, Reiterinnen, Landschaften, Hindernisse)
+  js/game/       Rennen
+  js/ui/         Stall, Shop, Park, Freundin, Ziele
+scripts/         Prüfung, Funktionstest, Versionswechsel
+```
+
+Neue Inhalte lassen sich meist ohne Programmierung ergänzen: Ein neues Land ist ein weiterer Eintrag in `public/js/content/worlds.js`, neue Kleidung ein Eintrag in `items.js`.
+
+Schriften: Baloo 2 und Nunito, SIL Open Font License (siehe `public/fonts/`).

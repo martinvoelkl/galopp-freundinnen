@@ -1,0 +1,13 @@
+{
+  "name": "galopp-freundinnen",
+  "version": "1.0.0",
+  "description": "Pferderennspiel für zwei Freundinnen – Web-App mit eigenem kleinen Server, gebaut für den Betrieb als Docker-Container (z. B. auf einer Synology).",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "admin": "node --disable-warning=ExperimentalWarning server/admin.js",
+    "check": "node scripts/check.js"
+  }
+}

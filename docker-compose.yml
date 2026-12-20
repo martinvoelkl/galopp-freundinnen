@@ -1,0 +1,19 @@
+# Galopp-Freundinnen auf der Synology (Container Manager → Projekt → Erstellen)
+# Projektordner z. B. /volume1/docker/galopp-freundinnen – dort landet auch der Ordner "data".
+services:
+  galopp:
+    image: ghcr.io/martinvoelkl/galopp-freundinnen:1.0.0   # feste Version; für Updates hier die Nummer erhöhen
+    container_name: galopp-freundinnen
+    restart: unless-stopped
+    ports:
+      - "8095:8080"            # NAS-Port 8095 → Container-Port 8080
+    environment:
+      TZ: Europe/Berlin
+      GAME_PIN: "bitte-aendern"          # Familien-Code für die Anmeldung neuer Spielerinnen
+      MAX_PLAYERS: "6"
+      # SLEEP_HOURS: "21-7"              # Ruhezeit: in dieser Zeit schlafen die Pferde
+      # PLAY_REMINDER_MINUTES: "45"      # sanfte Pausen-Erinnerung (0 = aus)
+      # DROP_DAYS: "14"                  # alle X Tage wird ein neues Expeditions-Land freigeschaltet
+      # BACKUP_DAYS: "14"                # so viele tägliche Sicherungen werden aufgehoben
+    volumes:
+      - ./data:/data

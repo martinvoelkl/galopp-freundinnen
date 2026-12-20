@@ -1,0 +1,19 @@
+# Alternative: das Image direkt auf der Synology aus dem Quellcode bauen (ohne GitHub-Registry).
+#   git clone https://github.com/martinvoelkl/galopp-freundinnen.git && cd galopp-freundinnen
+#   docker compose -f docker-compose.build.yml up -d --build
+services:
+  galopp:
+    build:
+      context: .
+      args:
+        VERSION: "1.0.0"
+    image: galopp-freundinnen:local
+    container_name: galopp-freundinnen
+    restart: unless-stopped
+    ports:
+      - "8095:8080"
+    environment:
+      TZ: Europe/Berlin
+      GAME_PIN: "bitte-aendern"
+    volumes:
+      - ./data:/data

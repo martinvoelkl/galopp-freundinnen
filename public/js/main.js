@@ -1,0 +1,287 @@
+'use strict';
+// ===================== Start, Anmeldung, Aktionen, Schleife =====================
+function onResize() { resize(); $('hint-rot').textContent = G.W < G.H ? 'Tipp: Handy quer halten – dann siehst du mehr von der Strecke.' : ''; }
+window.addEventListener('resize', onResize);
+
+// ---------- Titelbild ----------
+const TITLE = { x: 0 };
+const DEMO_EQ = { helm: 'h3', jacke: 'j4', hose: 'p3', stiefel: 'b3', hand: 'g2', acc: 'a2', sattel: 's2', trense: 't2', pad: 'd3', wraps: 'w2', shoe: 'f1', mane: 'm2' };
+function renderTitle(dt) {
+  const c = cx, vw = G.vw, vh = G.vh, gy = G.gy, t = G.t;
+  c.setTransform(G.sc * G.dpr, 0, 0, G.sc * G.dpr, 0, 0);
+  TITLE.x += dt * 170;
+  drawScene(c, eventWorld(eventNow()), TITLE.x, vw, vh, gy, t);
+  const ph = t * 170 / 21, fp = NET.friend && NET.friend.public;
+  const frLook = fp ? lookFromPublic(fp) : Object.assign({}, S && S.player.girl === 'lucie' ? GIRLS.leni : GIRLS.lucie);
+  const frH = fp && fp.active ? fp.active.def : { coat: '#e6b45a', mane: '#fff4d6', pat: 'blaze', size: .97 }, frEq = fp && fp.eq ? fp.eq : Object.assign({}, DEMO_EQ, { jacke: 'j2', pad: 'd2' });
+  drawHorse(c, { x: vw * .36, y: gy - 22, s: .78, ph: ph + 1.3, mode: 'run', h: frH, eq: gearFrom(frEq, fp && fp.custom), saddled: true, rider: { girl: frLook, eq: clothFrom(frEq) }, t });
+  const meH = S ? horseDef(adultIds()[0] && !horseState().foal ? S.active : adultIds()[0]) : HORSE.hafi, meEq = S ? S.eq : DEMO_EQ;
+  drawHorse(c, { x: vw * .56, y: gy, s: .9, ph, mode: 'run', h: meH, eq: gearFrom(meEq, S && S.custom), saddled: true, rider: { girl: S ? meLook() : GIRLS.leni, eq: clothFrom(meEq) }, t });
+  for (let i = 0; i < 6; i++) { const xx = ((i * 230 - TITLE.x) % (vw + 200) + vw + 200) % (vw + 200) - 100; drawCoin(c, xx, gy - 40 - Math.sin(i) * 16, t); }
+}
+
+// ---------- Schleife ----------
+let last = performance.now();
+function frame(ts) {
+  const dt = Math.min(.05, Math.max(0, (ts - last) / 1000)); last = ts; G.t += dt;
+  try {
+    if (G.mode === 'race') { updRace(dt); renderRace(); }
+    else if (G.mode === 'title' || G.mode === 'onboard') renderTitle(dt);
+    else if (G.mode === 'hub' && DRAW[TAB]) DRAW[TAB](dt);
+  } catch (err) { console.error(err); }
+  requestAnimationFrame(frame);
+}
+
+// ---------- Anmeldung ----------
+const HORSE_NAMES = ['Sternchen', 'Flocke', 'Keks', 'Luna', 'Funke', 'Pünktchen', 'Wolke', 'Bonbon', 'Kiwi', 'Muffin', 'Zimt', 'Lotti'];
+function onboard() {
+  G.mode = 'onboard'; showScreen('onboard');
+  const st0 = { girl: null, av: null };
+  const ob = $('ob');
+  ob.innerHTML = `<h2>Willkommen!</h2><p class="center muted" style="margin:0 0 4px">Wer bist du? Deine Freundin spielt auf ihrem eigenen Handy.</p>
+    <div class="who2">${['leni', 'lucie'].map(g => `<button class="girl" data-g="${g}"><canvas width="300" height="300"></canvas><b>${GIRLS[g].n}</b></button>`).join('')}</div>
+    <div id="ob2" style="display:none;margin-top:14px">
+      <div class="card"><label class="f" for="ob-name" style="font-size:18px">Dein Name</label><input id="ob-name" class="field" maxlength="16" autocomplete="off">
+      <div class="avbox" style="margin-top:12px"></div>
+      <label class="f" for="ob-horse" style="font-size:18px;display:block;margin-top:12px">Wie heißt dein erstes Pferd?</label><input id="ob-horse" class="field" maxlength="14" value="Honig" autocomplete="off">
+      ${CFG.needPin ? `<label class="f" for="ob-pin" style="font-size:18px;display:block;margin-top:12px">Familien-Code</label><input id="ob-pin" class="field" autocomplete="off" inputmode="text" placeholder="Den bekommst du von deinen Eltern">` : ''}
+      <button class="btn big wide" style="margin-top:14px" data-o="go">Los geht's!</button></div>
+    </div>
+    <p class="center" style="margin-top:14px"><button class="btn ghost sm" data-o="restore">Ich habe schon einen Spielstand</button></p>`;
+  fillIcons(ob);
+  const drawCards = () => ob.querySelectorAll('.girl').forEach(b => { const g = b.dataset.g, c = b.querySelector('canvas').getContext('2d'); c.clearRect(0, 0, 300, 300); drawGirl(c, 150, 150, 1.45, st0.girl === g ? st0.av : GIRLS[g], { t: 1 }); });
+  drawCards();
+  ob.onclick = async e => {
+    const gb = e.target.closest('[data-g]');
+    if (gb) {
+      audio(); SFX.pop(); st0.girl = gb.dataset.g; st0.av = Object.assign({}, GIRLS[st0.girl]); delete st0.av.n;
+      ob.querySelectorAll('.girl').forEach(x => x.classList.toggle('sel', x === gb));
+      $('ob2').style.display = 'block'; $('ob-name').value = GIRLS[st0.girl].n;
+      const box = ob.querySelector('.avbox'); box.innerHTML = avatarEditor(st0.av); const nb = box.cloneNode(true); box.replaceWith(nb); bindAvatar(nb, st0.av, drawCards);
+      drawCards(); setTimeout(() => $('ob2').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); return;
+    }
+    const ob2 = e.target.closest('[data-o]'); if (!ob2) return; audio();
+    if (ob2.dataset.o === 'restore') return restoreDialog();
+    if (ob2.dataset.o === 'go') {
+      const name = $('ob-name').value.trim().slice(0, 16), hname = ($('ob-horse').value.trim() || 'Honig').slice(0, 14);
+      if (!name) return toast('Wie heißt du?');
+      ob2.disabled = true;
+      try {
+        const r = await api('POST', '/api/register', { pin: CFG.needPin ? $('ob-pin').value : '', name, girl: st0.girl });
+        setLogin(r.id, r.token, r.code); NET.rev = 0; lsSet('gf-rev', 0);
+        S = newSave(name, st0.girl, st0.av, hname); save(); await syncNow();
+        SFX.win(); enterGame(true);
+      } catch (err) { ob2.disabled = false; toast(err.message); }
+    }
+  };
+}
+function restoreDialog() {
+  modal(`<h2>Spielstand holen</h2><p class="center muted small">Gib den Wiederherstellungs-Code ein. Du findest ihn auf dem alten Handy unter Einstellungen → „Gerät wechseln“.</p>
+    <textarea id="rc-in" class="field" style="min-height:80px;font-size:13px" autocomplete="off" spellcheck="false"></textarea>
+    <div class="acts two"><button class="btn ghost" data-m="x">Abbrechen</button><button class="btn" data-m="ok">Holen</button></div>`, {
+    on: (k, b, m) => {
+      if (k !== 'ok') return;
+      const v = m.querySelector('#rc-in').value.replace(/\s+/g, ''), i = v.indexOf('.');
+      if (i < 1) { toast('Der Code sieht nicht richtig aus.'); return false; }
+      const id = v.slice(0, i), token = v.slice(i + 1), old = NET.token; NET.token = token;
+      api('GET', '/api/me').then(r => {
+        setLogin(id, token, r.me.code); NET.friend = r.friend; NET.friendship = r.friendship; NET.inboxN = r.inbox; NET.rev = r.rev; lsSet('gf-rev', r.rev);
+        if (r.save) { S = normalizeSave(r.save); lsSet('gf-save', S); toast(`Willkommen zurück, ${S.player.name}!`); enterGame(); }
+        else { toast('Angemeldet – jetzt fehlt nur noch dein Spielstand.'); onboard(); }
+      }).catch(err => { NET.token = old; toast(err.status === 401 ? 'Dieser Code ist nicht (mehr) gültig.' : err.message); });
+    }
+  });
+}
+function reconnectDialog() {
+  modal(`<h2>Neu verbinden</h2><p class="center">Dieses Handy ist gerade nicht beim Spiel-Server angemeldet. Dein Spielstand ist aber noch da!</p>
+    ${CFG.needPin ? `<label class="f" for="rp" style="font-size:18px">Familien-Code</label><input id="rp" class="field" autocomplete="off">` : ''}
+    <div class="acts"><button class="btn" data-m="new">Mit diesem Spielstand anmelden</button><button class="btn ghost" data-m="restore">Wiederherstellungs-Code eingeben</button><button class="btn ghost" data-m="off">Erstmal offline spielen</button></div>`, {
+    on: (k, b, m) => {
+      if (k === 'restore') { setTimeout(restoreDialog, 0); return; }
+      if (k === 'off') { enterGame(); return; }
+      if (k === 'new') {
+        api('POST', '/api/register', { pin: CFG.needPin ? m.querySelector('#rp').value : '', name: S.player.name, girl: S.player.girl })
+          .then(r => { setLogin(r.id, r.token, r.code); NET.rev = 0; lsSet('gf-rev', 0); return syncNow(); })
+          .then(() => { toast('Verbunden! Gib deiner Freundin deinen neuen Code.'); enterGame(); })
+          .catch(err => toast(err.message));
+      }
+    }
+  });
+}
+
+// ---------- Spielstart ----------
+function enterGame(first) {
+  decayAll(); ensureDaily();
+  goHub(first ? 'race' : TAB);
+  if (first) {
+    dailyLogin();
+    modal(`<div class="center"><canvas class="hc" width="300" height="200" style="width:240px;height:160px"></canvas><h2>Hallo ${esc(S.player.name)}!</h2>
+      <p>Das ist <b>${esc(horseState().name)}</b>, dein erstes Pferd. Pflege es im Stall, reite um die Welt und sammle Münzen für tolle Sachen.</p>
+      <div class="card" style="text-align:left"><b>Deine Freundin</b><p class="small" style="margin:4px 0 0">Ihr spielt jede auf eurem eigenen Handy. Damit ihr euch Geschenke und Briefe schicken könnt, gibt eine von euch im Tab „Freundin“ den Code der anderen ein. Dein Code:</p><div class="code">${esc(NET.code)}</div></div></div>
+      <div class="acts"><button class="btn" data-m="ok">Los geht's!</button></div>`, { open: m => drawHorse(m.querySelector('.hc').getContext('2d'), { x: 150, y: 190, s: 1.4, mode: 'stand', h: horseDef(), t: 1 }) });
+  } else welcomeBack();
+  if (CFG.sleeping) sleepScreen();
+  checkBadges(); save();
+  if (NET.token) { pollInbox(); refreshFriend().then(() => { if (G.mode === 'hub' && !ST.mode) rerender(); }); refreshLimits(); }
+}
+function welcomeBack() {
+  const dl = dailyLogin(); if (!dl) return;
+  const hs = horseState(), md = moodOf(hs);
+  modal(`<div class="center"><span class="ic big">${ico('heart', '#ff5fa2')}</span><h2>Schön, dass du da bist!</h2>
+    <p><b>${dl.n}. Tag${dl.n > 1 ? ' in Folge' : ''}</b> · +${fmt(dl.coins)} Münzen${dl.gems ? ` · +${dl.gems} Edelsteine` : ''}</p>
+    ${dl.saved ? `<p class="small muted">Du warst ${dl.saved} Tag${dl.saved > 1 ? 'e' : ''} nicht da – kein Problem, deine Serie läuft weiter.</p>` : ''}
+    ${md.k === 'grumpy' || md.k === 'angry' ? `<div class="warn">${esc(hs.name)} hat dich vermisst und braucht ein bisschen Pflege im Stall.</div>` : ''}
+    ${NET.inboxN ? `<div class="warn ok">Im Postfach wartet ${NET.inboxN === 1 ? 'etwas' : NET.inboxN + ' Sachen'} auf dich!</div>` : ''}</div>
+    <div class="acts"><button class="btn" data-m="ok">Weiter</button>${NET.inboxN ? '<button class="btn mint" data-m="mail">Post öffnen</button>' : ''}</div>`, { on: k => { if (k === 'mail') setTimeout(openMail, 0); } });
+}
+function play() {
+  audio();
+  if (!S) return onboard();
+  if (!NET.token) return reconnectDialog();
+  enterGame();
+}
+
+// ---------- Aktionen ----------
+const ACT = {
+  play, profile, mail: openMail, settings, pause: togglePause,
+  lvl: v => preRace(+v),
+  goevent: () => { SUB.goals = 'event'; setTab('goals'); $('main').scrollTop = 0; },
+  'goshop-event': () => { SUB.shop = 'e'; SUB.sel = null; setTab('shop'); $('main').scrollTop = 0; },
+  // Stall
+  hsw: v => { const ids = Object.keys(S.horses), i = ids.indexOf(S.active); S.active = ids[(i + (+v) + ids.length) % ids.length]; ST.mode = null; ST.anim = null; SFX.pop(); save(); rerender(); },
+  care: v => careAct(v), trick: v => doTrick(v),
+  // Shop
+  sub: v => { SUB.shop = v; SUB.sel = null; if (v === 'design') SUB.draft = null; rerender(); },
+  slot: v => { SUB.slot[SUB.shop] = v; SUB.sel = null; rerender(); },
+  item: v => { SUB.sel = v; SFX.pop(); rerender(); },
+  buy: v => { const it = ITEMS[v]; if (!it || S.owned[v] || it.price < 0 || !pay(it.price, it.gems)) return; S.owned[v] = 1; S.eq[it.slot] = v; S.fr.wishes = S.fr.wishes.filter(w => w !== v); track('buy'); checkBadges(); save(); toast(`${it.n} gekauft und angezogen!`); rerender(); },
+  equip: v => { const it = ITEMS[v]; if (!it || !S.owned[v]) return; S.eq[it.slot] = v; SFX.pop(); checkBadges(); save(); rerender(); },
+  wish: v => {
+    const w = S.fr.wishes, i = w.indexOf(v);
+    if (i >= 0) { w.splice(i, 1); toast('Vom Wunschzettel genommen.'); }
+    else if (w.length >= 3) { toast('Auf deinem Wunschzettel ist Platz für 3 Sachen.'); return; }
+    else { w.push(v); toast(NET.friend ? `${NET.friend.name} kann deinen Wunsch jetzt sehen!` : 'Steht jetzt auf deinem Wunschzettel.'); }
+    SFX.pop(); save(); queueSync(300); rerender();
+  },
+  dset: (v, b) => { const g = $('dglit'); if (g) SUB.draft.glitter = g.checked ? 1 : 0; SUB.draft[b.dataset.k] = v; SFX.pop(); rerender(); },
+  dsave: () => {
+    const g = $('dglit'); if (g) SUB.draft.glitter = g.checked ? 1 : 0;
+    if (!S.owned.dC) { if (!pay(2500)) return; S.owned.dC = 1; }
+    S.custom = Object.assign({}, SUB.draft); S.eq.pad = 'dC'; checkBadges(); save(); SFX.win(); toast('Deine eigene Schabracke ist fertig!'); rerender();
+  },
+  train: v => { const hs = horseState(), l = hs.tr[v]; if (hs.foal || l >= 10) return; if (!pay(trainCost(hs.def, l))) return; hs.tr[v]++; addBond(hs, 2); track('train'); checkBadges(); save(); toast(`${hs.name}: ${STAT_N[v]} Stufe ${l + 1}!`); rerender(); },
+  pup: v => { const l = S.pu[v]; if (l >= 5 || !pay(PUP_COST[l])) return; S.pu[v]++; checkBadges(); save(); toast('Power-Up verbessert!'); rerender(); },
+  // Park
+  psub: v => { SUB.park = v; rerender(); },
+  build: v => { const b = BUILDING[v], l = S.park[v] || 0; if (!b || l >= b.max || !pay(buildCost(b, l))) return; S.park[v] = l + 1; SFX.win(); checkBadges(); save(); toast(`${b.n}: ${l ? 'Stufe ' + (l + 1) : 'gebaut'}!`); rerender(); },
+  hbuy: v => {
+    const H = HORSE[v]; if (!H || H.price < 0) return;
+    if (ownedCount() >= capacity()) { toast('Alle Boxen sind belegt – baue zuerst den Stall aus.'); return; }
+    if (!pay(H.price, H.gems)) return;
+    const id = 'h' + (++S.hseq); S.horses[id] = newHorseState(id, defFromMarket(H)); checkBadges(); save();
+    modal(`<div class="center"><canvas class="hc" width="300" height="200" style="width:240px;height:160px"></canvas><h2>${esc(H.n)} ist da!</h2><p>${esc(H.breed)} · ${esc(H.pd)}</p></div><div class="acts two"><button class="btn ghost" data-m="ok">Super!</button><button class="btn" data-m="ride">Gleich reiten</button></div>`,
+      { open: m => drawHorse(m.querySelector('.hc').getContext('2d'), { x: 150, y: 190, s: 1.4, mode: 'stand', h: S.horses[id].def, t: 1 }), on: k => { if (k === 'ride') { S.active = id; save(); setTab('stall'); } } });
+    rerender();
+  },
+  hride: v => { const hs = S.horses[v]; if (!hs) return; S.active = v; ST.mode = null; save(); toast(hs.foal ? `${hs.name} wartet im Stall auf dich.` : `${hs.name} ist jetzt dein Rennpferd!`); setTab('stall'); $('main').scrollTop = 0; },
+  hname: v => {
+    const hs = S.horses[v]; if (!hs) return;
+    modal(`<h2>Neuer Name</h2><input id="hn" class="field" maxlength="14" value="${esc(hs.name)}"><div class="acts two"><button class="btn ghost" data-m="x">Abbrechen</button><button class="btn" data-m="ok">Speichern</button></div>`,
+      { on: (k, b, m) => { if (k !== 'ok') return; const n = m.querySelector('#hn').value.trim().slice(0, 14); if (n) { hs.name = n; save(); rerender(); } } });
+  },
+  bsel: (v, b) => { SUB[b.dataset.k] = v; SFX.pop(); rerender(); },
+  breed: () => {
+    const B = breedPartner(), A = SUB.ba; if (!A || !B || A === SUB.bb) return;
+    if (foalsGrowing() >= (S.park.fohlen || 0)) return toast('Alle Plätze im Fohlenstall sind belegt.');
+    if (ownedCount() >= capacity()) return toast('Alle Boxen sind voll – baue den Stall aus.');
+    const name = ($('fname').value.trim() || pick(HORSE_NAMES)).slice(0, 14);
+    if (!pay(breedCost(horseDef(A), B.def))) return;
+    const id = breedFoal(A, B.id || null, B.gi != null ? B.gi : null, name); SUB.bb = null; save(); SFX.win();
+    const f = S.horses[id];
+    modal(`<div class="center"><canvas class="hc" width="300" height="200" style="width:240px;height:160px"></canvas><h2>Willkommen, ${esc(f.name)}!</h2><p>Ein ${esc(f.def.breed)}-Fohlen. In etwa ${Math.round(foalDuration() / 864e5 * 10) / 10} Tagen ist es groß – mit Pflege geht es schneller.</p>${f.def.glitter ? '<div class="warn ok">Ein Glitzerfohlen! Wie selten!</div>' : ''}</div><div class="acts"><button class="btn" data-m="ok">Hallo, Kleines!</button></div>`,
+      { open: m => drawHorse(m.querySelector('.hc').getContext('2d'), { x: 150, y: 190, s: .9, mode: 'stand', h: f.def, t: 1 }) });
+    rerender();
+  },
+  // Freundin
+  flink: () => friendLink(),
+  funlink: () => modal(`<h2>Verbindung lösen?</h2><p class="center">Ihr könnt euch danach keine Post mehr schicken. Eure Freundschaftspunkte bleiben gespeichert, falls ihr euch wieder verbindet.</p><div class="acts two"><button class="btn ghost" data-m="x">Nein</button><button class="btn" data-m="ok">Ja, lösen</button></div>`,
+    { on: k => { if (k === 'ok') api('POST', '/api/unlink').then(() => { NET.friend = null; NET.fdata = null; NET.ghosts = {}; rerender(); }).catch(e => toast(e.message)); } }),
+  fgift: () => refreshLimits().then(giftDialog), fletter: () => letterDialog(), fsticker: () => stickerDialog(),
+  fwish: () => refreshFriend().then(wishDialog), fvisit: () => refreshFriend().then(visitDialog), fcare: () => refreshFriend().then(careHelpDialog),
+  fteam: () => claimTeam(),
+  // Ziele
+  gsub: v => { SUB.goals = v; rerender(); },
+  asub: v => { SUB.album = v; rerender(); },
+  mclaim: v => { const txt = claimMission(+v); if (txt) { SFX.win(); toast(txt); checkBadges(); save(); rerender(); } },
+  wclaim: () => { const wm = weeklyMission(); if (S.wk.claimed || (S.wk.prog[wm.k] || 0) < wm.n) return; S.wk.claimed = true; S.gems += 2; S.coins += 300; SFX.win(); toast('Wochenmission geschafft: +2 Edelsteine, +300 Münzen!'); checkBadges(); save(); rerender(); },
+  advent: v => openAdvent(+v),
+  sview: v => {
+    const s = STICKER[v]; if (!s) return; const n = S.album[v] || 0, canGive = n > 1 && NET.friend;
+    modal(`<div class="center"><img alt="" src="${stickerImg(v)}" style="width:180px;border-radius:16px"><h2>${esc(s.n)}</h2><p class="muted">${n > 1 ? `Du hast ihn ${n}-mal.` : 'Einmal in deinem Album.'}</p></div><div class="acts">${canGive ? `<button class="btn" data-m="give">${esc(NET.friend.name)} schenken</button>` : ''}<button class="btn ghost" data-m="ok">Schließen</button></div>`,
+      { on: k => { if (k === 'give') doSend('sticker', { id: v }, 0, `Sticker „${s.n}“ verschenkt!`).then(ok => { if (ok) { S.album[v]--; save(); rerender(); } }); } });
+  }
+};
+document.addEventListener('click', e => {
+  if (e.target.closest('.modal')) return;
+  const tb = e.target.closest('[data-tab]');
+  if (tb) { audio(); SFX.pop(); setTab(tb.dataset.tab); $('main').scrollTop = 0; return; }
+  const b = e.target.closest('[data-a]:not([data-ico])'); if (!b || b.disabled) return;
+  const fn = ACT[b.dataset.a]; if (!fn) return;
+  audio(); try { fn(b.dataset.v, b); } catch (err) { console.error(err); toast('Hoppla, da ist etwas schiefgegangen.'); }
+});
+
+// ---------- Hintergrund & Zeit ----------
+function checkSleep() {
+  const el = document.querySelector('.sleep');
+  if (CFG.sleeping && S && G.mode !== 'title') { if (!el) { if (G.mode === 'race' && !R.done) { R.done = true; goHub(); } sleepScreen(); } }
+  else if (el) el.remove();
+}
+async function refreshConfig() { try { const r = await api('GET', '/api/config'); Object.assign(CFG, r); checkSleep(); } catch (e) { } }
+let lastDay = dayKey();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (G.mode === 'race' && !R.paused && !R.done) togglePause(); if (S) { save(); syncNow(); } return; }
+  if (!S || G.mode === 'title' || G.mode === 'onboard') return;
+  refreshConfig(); decayAll();
+  if (NET.token) { pollInbox(); refreshFriend(); }
+  if (dayKey() !== lastDay) { lastDay = dayKey(); ensureDaily(); welcomeBack(); }
+  if (G.mode === 'hub' && !ST.mode && !document.querySelector('.modal')) rerender();
+});
+setInterval(() => {
+  if (!S || G.mode === 'title' || G.mode === 'onboard') return;
+  decayAll(); save();
+  if (G.mode === 'hub' && TAB === 'stall' && !ST.mode) updCareBars();
+  if (NET.token) pollInbox();
+  if (dayKey() !== lastDay) { lastDay = dayKey(); ensureDaily(); if (G.mode === 'hub') { welcomeBack(); if (!ST.mode) rerender(); } }
+  checkReminder();
+}, 60000);
+setInterval(() => { if (S && NET.token && G.mode !== 'title') { refreshConfig(); if (NET.friend) refreshFriend(); } }, 5 * 60000);
+
+// ---------- Start ----------
+async function boot() {
+  fillIcons(document); onResize();
+  $('ver').textContent = 'Version ' + APP_VERSION;
+  const local = lsGet('gf-save', null);
+  if (local && local.player && local.horses) { try { S = normalizeSave(local); } catch (e) { console.error(e); S = null; } }
+  $('title').querySelector('[data-a=play]').textContent = S ? 'Spielen' : "Los geht's";
+  G.mode = 'title'; showScreen('title');
+  requestAnimationFrame(frame);
+  if (NET.token) {
+    try {
+      const r = await api('GET', '/api/me');
+      NET.code = r.me.code; lsSet('gf-code', r.me.code); NET.friend = r.friend; NET.friendship = r.friendship; NET.inboxN = r.inbox; Object.assign(CFG, r.config);
+      if (r.save && (!S || (r.save.updated || 0) > (S.updated || 0))) { S = normalizeSave(r.save); lsSet('gf-save', S); }
+      NET.rev = r.rev; lsSet('gf-rev', r.rev);
+      if (S && (!r.save || (S.updated || 0) > (r.save.updated || 0))) queueSync(800);
+      $('title').querySelector('[data-a=play]').textContent = S ? 'Spielen' : "Los geht's";
+      if (NET.friend) refreshFriend();
+    } catch (e) { if (e.status === 401) onLoggedOut(); }
+  }
+}
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').then(reg => {
+      reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) toast('Eine neue Version ist da – beim nächsten Öffnen ist sie aktiv.'); }); });
+    }).catch(() => { });
+  });
+}
+boot();

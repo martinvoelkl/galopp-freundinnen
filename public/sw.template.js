@@ -1,0 +1,25 @@
+'use strict';
+// Service Worker für Galopp-Freundinnen – wird vom Server mit Version und Dateiliste befüllt.
+const VERSION = '__VERSION__';
+const CACHE = 'galopp-' + VERSION;
+const ASSETS = __ASSETS__;
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('galopp-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  if (url.pathname.startsWith('/api/') || url.pathname === '/healthz' || url.pathname === '/sw.js') return;
+  // Seite und Konfiguration: erst Netz, dann Cache (offline spielbar)
+  if (req.mode === 'navigate' || url.pathname === '/version.js') {
+    e.respondWith(fetch(req).then(r => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req.mode === 'navigate' ? '/' : req, cp)); } return r; })
+      .catch(() => caches.match(req.mode === 'navigate' ? '/' : req)));
+    return;
+  }
+  // Alles andere ist pro Version unveränderlich: erst Cache, dann Netz
+  e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); } return r; })));
+});
