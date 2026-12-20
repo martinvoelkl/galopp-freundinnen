@@ -131,9 +131,9 @@ sudo docker exec -it galopp-freundinnen npm run admin -- version        # instal
 ```sh
 node scripts/bump.js minor          # oder patch / major / 1.2.3 – ändert VERSION, package.json, CHANGELOG
 # CHANGELOG ausfüllen, dann:
-git commit -am "Version 1.1.0" && git tag v1.1.0 && git push && git push --tags
+git commit -am "Version 1.1.0" && git push
 ```
-GitHub Actions prüft dann Versionen und Syntax, testet den Server, baut das Image für amd64 und arm64, startet es einmal zur Probe, lädt es nach `ghcr.io` und legt ein GitHub-Release mit den Notizen aus dem Changelog an.
+Sobald auf `main` eine Versionsnummer ankommt, für die es noch keinen Tag gibt, veröffentlicht GitHub Actions automatisch: Versionen, Changelog und Syntax prüfen, Server testen, Image für amd64 und arm64 bauen, einmal zur Probe starten, nach `ghcr.io` hochladen, Tag `v1.1.0` setzen und ein GitHub-Release mit den Notizen aus dem Changelog anlegen. Pushes ohne neue Versionsnummer landen nur im Tag `edge`. Ein von Hand gepushter Tag `v1.1.0` funktioniert genauso.
 
 ## Entwicklung
 

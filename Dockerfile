@@ -24,7 +24,7 @@ ENV NODE_ENV=production \
     APP_VERSION=${VERSION}
 
 WORKDIR /app
-COPY package.json VERSION ./
+COPY package.json VERSION CHANGELOG.md ./
 COPY server ./server
 COPY public ./public
 COPY scripts ./scripts
