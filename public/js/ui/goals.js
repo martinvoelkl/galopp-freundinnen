@@ -4,10 +4,15 @@ function adventOpenable() { const d = new Date(); if (d.getMonth() !== 11) retur
 VIEWS.goals = () => {
   ensureDaily();
   const sub = SUB.goals, ev = eventNow(), dec = new Date().getMonth() === 11;
-  let h = `<h2 class="sec">Ziele</h2><div class="chips">${[['mis', 'Missionen'], ['event', ev.n], ['liga', 'Liga'], ['album', 'Sammelalbum'], ['badges', 'Abzeichen']].map(([k, n]) => `<button class="chip ${sub === k ? 'on' : ''}" data-a="gsub" data-v="${k}">${esc(n)}${k === 'event' && dec && adventOpenable() > 0 ? `<span class="nb">${adventOpenable()}</span>` : ''}</button>`).join('')}</div>`;
+  const tnOn = !!tourneyNow(), nb = { mis: hufOpen() + (duoReady() ? 1 : 0) + S.mis.list.filter((m, i) => !S.mis.claimed.includes(i) && (S.mis.prog[m.k] || 0) >= m.n).length, blitz: blitzOpen(), turnier: tourneyClaimable() ? 1 : 0, event: dec ? adventOpenable() : 0 };
+  let h = `<h2 class="sec">Ziele</h2><div class="chips">${[['mis', 'Missionen'], ['blitz', 'Blitz-Event'], tnOn && ['turnier', 'Turnier'], ['event', ev.n], ['liga', 'Liga'], ['chronik', 'Chronik'], ['album', 'Sammelalbum'], ['badges', 'Abzeichen']].filter(Boolean).map(([k, n]) => `<button class="chip ${sub === k ? 'on' : ''}" data-a="gsub" data-v="${k}">${esc(n)}${nb[k] > 0 ? `<span class="nb">${nb[k]}</span>` : ''}</button>`).join('')}</div>`;
+  if (sub === 'blitz') h += viewBlitz();
+  if (sub === 'turnier') h += viewTourney();
+  if (sub === 'chronik') h += viewChron();
   if (sub === 'mis') {
     const mr = missionReward();
     h += `<div class="card" style="margin-bottom:12px"><div class="row"><span class="ic">${ico('heart', '#ff5fa2')}</span><div class="grow"><b class="f" style="font-size:19px">${S.streak.n} Tag${S.streak.n === 1 ? '' : 'e'} dabei</b><br><span class="muted small">Schonfrist diese Woche: ${S.streak.freeze} Tag${S.streak.freeze === 1 ? '' : 'e'} – eine Pause ist kein Problem.</span></div></div></div>`;
+    h += hufCard();
     h += `<h3 class="sub" style="margin-top:4px">Heute</h3>` + S.mis.list.map((m, i) => { const p = Math.min(m.n, S.mis.prog[m.k] || 0), done = S.mis.claimed.includes(i); return `<div class="mis"><span class="ic">${ico(done ? 'star' : 'goals', '#ffd23f')}</span><div class="grow"><b>${esc(m.d)}</b><div class="bar"><i style="width:${p / m.n * 100}%;background:${done ? '#22a596' : '#ffc53d'}"></i></div><span class="muted small">${fmt(p)} / ${fmt(m.n)}</span></div>${done ? '<b class="muted">Erledigt</b>' : `<button class="btn sm" data-a="mclaim" data-v="${i}" ${p >= m.n ? '' : 'disabled'}>+${fmt(mr)}</button>`}</div>`; }).join('');
     h += `<p class="muted small" style="margin:0 2px 10px">Alle drei geschafft? Dann gibt es zusätzlich einen Edelstein und einen Sticker. Morgen kommen neue Missionen.</p>`;
     const wm = weeklyMission(), wp = Math.min(wm.n, S.wk.prog[wm.k] || 0);

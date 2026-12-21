@@ -21,6 +21,7 @@ VIEWS.friend = () => {
     <div class="muted small">Freundschaft Stufe ${l}${l < 10 ? ` · noch ${nx - xp} Punkte` : ' · beste Freundinnen!'}</div>
     <div class="bar" style="margin-top:4px"><i style="width:${pct}%;background:#ff5fa2"></i></div>
     <div class="muted small" style="margin-top:6px">Zuletzt da: ${f.lastSeen ? relTime(f.lastSeen) : '–'}${p.stars != null ? ` · ${p.stars} Sterne` : ''}</div></div></div>
+  ${CFG.chat === false ? '' : `<button class="chatbtn ${NET.chatN ? 'hot' : ''}" data-a="fchat">${ico('chat')}<span class="grow"><b>Nachrichten</b><span>${NET.chatN ? `${NET.chatN === 1 ? 'Eine neue Nachricht' : NET.chatN + ' neue Nachrichten'} von ${esc(f.name)}!` : `Schreib ${esc(f.name)} in deinen eigenen Worten`}</span></span>${NET.chatN ? `<b class="badge on">${NET.chatN}</b>` : ''}</button>`}
   <div class="fgrid" style="margin-top:14px">
     <button class="fact" data-a="fgift">${ico('gift')}<b>Geschenk machen</b><span>${lim.gift != null ? `heute noch ${lim.gift}` : 'bis zu 3 am Tag'}</span></button>
     <button class="fact" data-a="fletter">${ico('letter')}<b>Brief schreiben</b><span>Aus Bausteinen und Stickern</span></button>
@@ -34,6 +35,7 @@ VIEWS.friend = () => {
   <h3 class="sub">Team-Ziel dieser Woche</h3><div class="card"><b>${esc(tg.d)}</b><div class="bar" style="margin:8px 0 6px;height:14px"><i style="width:${Math.min(100, sum / tg.n * 100)}%;background:linear-gradient(90deg,#ff5fa2,#7fdcc4)"></i></div>
     <div class="row small"><span>Du: <b>${fmt(myT)}</b></span><span>${esc(f.name)}: <b>${fmt(frT)}</b></span><span class="grow"></span><span>${fmt(sum)} / ${fmt(tg.n)}</span></div>
     ${S.wk.team ? '<p class="muted small" style="margin:8px 0 0">Geschafft! Nächste Woche gibt es ein neues Ziel.</p>' : `<button class="btn wide" style="margin-top:10px" data-a="fteam" ${sum >= tg.n ? '' : 'disabled'}>Belohnung abholen: 800 Münzen, 2 Edelsteine, 1 Sticker</button>`}</div>
+  ${friendChronHtml(f, p)}
   <h3 class="sub">Geisterrennen</h3><div class="card">${ghosts.length ? ghosts.map(g => { const I = levelInfo(g.L), mine = S.best[g.L]; return `<div class="row" style="padding:6px 0;border-bottom:2px dashed var(--line)"><span class="ic sm">${ico('ghost')}</span><div class="grow"><b>${esc(I.name)}</b><br><span class="muted small">${esc(f.name)}: ${g.time.toFixed(1)} s · du: ${mine ? mine.toFixed(1) + ' s' : '–'}</span></div><button class="btn sm ${mine && mine <= g.time ? 'ghost' : ''}" data-a="lvl" data-v="${g.L}">${mine && mine <= g.time ? 'Nochmal' : 'Herausfordern'}</button></div>`; }).join('') : `<p class="muted small" style="margin:0">Sobald ${esc(f.name)} Rennen beendet, kannst du hier gegen ihre Bestzeit reiten – sie erscheint als Geist auf der Strecke.</p>`}</div>
   <h3 class="sub">Was eure Freundschaft bringt</h3><div class="card">${[[1, `Team-Bonus: +${Math.max(1, l) * 3} % Münzen in jedem Rennen`], [2, `Karotten-Wurf: ${esc(f.name)} wirft dir im Rennen eine Karotte zu`], [5, 'Start-Schild in jedem Rennen'], [8, 'Start-Magnet in jedem Rennen']].map(([n, d]) => `<div class="perk ${l >= n ? '' : 'off'}"><span class="ic">${l >= n ? ico('heart', '#ff5fa2') : ico('lock')}</span><span>${d}${l >= n ? '' : ` <span class="muted">(ab Stufe ${n})</span>`}</span></div>`).join('')}
     ${FGIFT.slice(1).map((g, i) => `<div class="perk ${i + 1 <= l ? '' : 'off'}"><span class="ic">${i + 1 <= l ? ico('star', '#ffd23f') : ico('gift')}</span><span>Stufe ${i + 1}: ${esc(g.d)}</span></div>`).join('')}</div>
@@ -127,7 +129,7 @@ function careHelpDialog() {
 function claimTeam() {
   const tg = teamGoal(), frT = ((NET.fdata && NET.fdata.week && NET.fdata.week.key === S.wk.week) ? NET.fdata.week.friend[tg.k] : 0) || 0;
   if (S.wk.team || (S.wk.prog[tg.k] || 0) + frT < tg.n) return;
-  S.wk.team = true; S.coins += 800; S.gems += 2; const sid = grantRandomSticker({}); track('team'); checkBadges(); save(); SFX.win();
+  S.wk.team = true; S.coins += 800; S.gems += 2; addHuf(HUF_SRC.team); const sid = grantRandomSticker({}); track('team'); checkBadges(); save(); SFX.win();
   modal(`<div class="center"><span class="ic big">${ico('trophy')}</span><h2>Team-Ziel geschafft!</h2><p>Du und ${esc(NET.friend.name)} seid ein super Team.</p><p><b>+800 Münzen · +2 Edelsteine</b></p><img alt="" src="${stickerImg(sid)}" style="width:96px;border-radius:12px"></div><div class="acts"><button class="btn" data-m="ok">Juhu!</button></div>`);
   rerender();
 }
@@ -177,4 +179,10 @@ async function answerTrade(tp, accept) {
     else toast('Tausch abgelehnt.');
     save(); refreshView(); return true;
   } catch (e) { toast(e.message); return e.status === 409; }
+}
+
+function friendChronHtml(f, p) {
+  const fc = (p.chron || []).slice(0, 5), ft = p.troph || [];
+  if (!fc.length && !ft.length) return '';
+  return `<h3 class="sub">Neues aus ${esc(f.name)}s Stall</h3><div class="card">${ft.length ? `<div class="shelf mini">${ft.slice(-8).reverse().map(t => `<div class="tro">${trophyIco(t.k, 34)}<span>${esc(t.n)}</span></div>`).join('')}</div>` : ''}${fc.map(c => `<div class="cit"><span class="ic sm">${ico(c.ico || 'star', '#ff5fa2')}</span><span class="grow">${esc(c.txt)}</span><i>${dShort(c.d)}</i></div>`).join('')}</div>`;
 }

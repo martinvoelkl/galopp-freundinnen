@@ -37,5 +37,11 @@ for (const s of scripts) {
 }
 for (const f of ['public/manifest.webmanifest', 'public/sw.template.js', 'public/icons/icon-192.png', 'public/icons/icon-512.png']) if (!fs.existsSync(path.join(ROOT, f))) fail.push(`${f} fehlt`);
 
+// Blitz-Events: Liste im Server (Verwaltung) und im Spiel müssen übereinstimmen
+{
+  const srv = require(path.join(ROOT, 'server', 'blitz.js')).map(x => x[0]).join(',');
+  const cli = [...read('public/js/content/routine.js').matchAll(/\{ id: '([a-z]+)', n: '[^']+', d: /g)].map(m => m[1]).join(',');
+  if (srv !== cli) fail.push(`Blitz-Events in server/blitz.js (${srv}) und public/js/content/routine.js (${cli}) stimmen nicht überein`);
+}
 if (fail.length) { console.error('Prüfung fehlgeschlagen:\n - ' + fail.join('\n - ')); process.exit(1); }
 console.log(`Alles in Ordnung: Version ${version}, ${files.length} Skripte geprüft, ${Object.keys(seen).length} globale Namen.`);

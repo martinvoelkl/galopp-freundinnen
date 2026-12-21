@@ -103,6 +103,7 @@ Alle Einstellungen sind Umgebungsvariablen im `docker-compose.yml`:
 | `DROP_DAYS` | `14` | Abstand in Tagen, in dem neue Expeditions-Länder freigeschaltet werden |
 | `SEASON_START` | *(erster Start)* | Startdatum der Freischaltungen (`JJJJ-MM-TT`) |
 | `FOAL_HOURS` | `168` | So viele Stunden braucht ein Fohlen ohne Paddock bis zum erwachsenen Pferd |
+| `CHAT` | `1` | Eigene Nachrichten zwischen den verbundenen Freundinnen (`0` = aus, dann nur Briefe aus Bausteinen) |
 | `BACKUP_DAYS` | `14` | Anzahl der täglichen Datenbank-Sicherungen in `data/backups` (`0` = aus) |
 | `PORT` | `8080` | Port im Container |
 | `DATA_DIR` | `/data` | Datenordner im Container |
@@ -119,6 +120,21 @@ sudo docker exec -it galopp-freundinnen npm run admin -- delete <id>    # Spiele
 sudo docker exec -it galopp-freundinnen npm run admin -- backup         # Sicherung sofort anlegen
 sudo docker exec -it galopp-freundinnen npm run admin -- version        # installierte Version
 ```
+
+**Familienturnier und Blitz-Events** (ab 2.1):
+
+```sh
+sudo docker exec -it galopp-freundinnen npm run admin -- turnier 3 Weihnachtsturnier   # 3 Tage, drei Rennen, die alle schon kennen
+sudo docker exec -it galopp-freundinnen npm run admin -- turnier-stand                 # Zwischenstand
+sudo docker exec -it galopp-freundinnen npm run admin -- turnier-ende                  # sofort beenden, Pokale abholen
+sudo docker exec -it galopp-freundinnen npm run admin -- blitz                         # Liste der Blitz-Events
+sudo docker exec -it galopp-freundinnen npm run admin -- blitz sternennacht 2          # ein Blitz-Event für 2 Tage von Hand starten
+sudo docker exec -it galopp-freundinnen npm run admin -- blitz aus                     # zurück zum normalen Wechsel (1. und 16. des Monats)
+```
+
+Beim Start bekommen alle Spielerinnen Post von der „Spielleitung“. Pokale gibt es nach dem Ende unter *Ziele → Turnier*.
+
+**Nachrichten:** Die beiden verbundenen Freundinnen können sich eigene Nachrichten schreiben. Nur die zwei sehen den Verlauf; gespeichert wird er in der Datenbank auf eurem Server (die letzten 3.000 Nachrichten). Eine Mitlese-Funktion gibt es bewusst nicht. Zur Ruhezeit (`SLEEP_HOURS`) kann nicht geschrieben werden, mit `CHAT=0` ist der Chat ganz aus.
 
 **Handy-Wechsel:** In den Spiel-Einstellungen gibt es unter *Gerät wechseln* einen Wiederherstellungs-Code. Auf dem neuen Handy beim Start *Ich habe schon einen Spielstand* wählen und den Code eingeben.
 
@@ -144,6 +160,8 @@ sudo docker exec -it galopp-freundinnen npm run admin -- version        # instal
 | `sha-abc1234` | ein bestimmter Commit |
 
 **Update auf der Synology:** In `docker-compose.yml` die Versionsnummer beim `image:` ändern, dann *Container Manager → Projekt → galopp-freundinnen → Aktion → Erstellen* (zieht das neue Image und startet neu). Spielstände bleiben im `data`-Ordner erhalten. Die Handys laden die neue Version beim nächsten Öffnen.
+
+**Von 2.0 auf 2.1:** wie gewohnt `git pull` und neu bauen (bzw. Image auf `2.1.0`). Die Datenbank bekommt beim Start drei neue Tabellen (Nachrichten, Turnier), nichts geht verloren. Beide Handys einmal schließen und neu öffnen.
 
 **Von 1.0 auf 2.0:** Vorher sicherheitshalber `npm run admin -- backup` ausführen (siehe oben), dann wie beschrieben auf `2.0.0` umstellen. Die Datenbank bekommt beim Start zwei neue Tabellen, die Spielstände werden beim ersten Öffnen auf dem Handy umgestellt – nichts geht verloren. Beide Handys sollten auf 2.0 sein, damit Tauschen und das gemeinsame Abenteuer funktionieren (einmal schließen und neu öffnen genügt).
 

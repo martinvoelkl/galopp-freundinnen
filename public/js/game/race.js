@@ -74,7 +74,7 @@ const GHOST_DT = .2;
 // ---------- Start ----------
 async function startRace(L, ghostRaw, X) {
   decayAll();
-  const I = X ? X.I : heroAdjust(levelInfo(L), S.hero.sel || 0), P = raceParams(S.active, I.w, X), lv = genLevel(L, P.gemC, I, X);
+  const I = X ? X.I : blitzLevel(heroAdjust(levelInfo(L), S.hero.sel || 0)), P = raceParams(S.active, I.w, X), lv = genLevel(L, P.gemC, I, X);
   const mods = (X && X.mods) || [];
   if (mods.includes('gegenwind')) P.spd *= .9; if (mods.includes('rueckenwind')) P.spd *= 1.12; if (mods.includes('muede')) P.drain *= 1.35;
   if (mods.includes('herz')) P.hearts = Math.max(1, P.hearts - 1); if (mods.includes('gold')) P.coin *= 2;
@@ -424,7 +424,7 @@ function finishRace() {
   const lines = []; let total = 0;
   const add = (n, v) => { v = Math.round(v); if (!v) return; lines.push([n, v]); total += v; };
   add(`Münzen gesammelt (${R.coinN}/${R.nCoins})`, R.coinV);
-  let stars = 0, gems = R.gems, story = null, ghostWin = false, sticker = null, cup = null, first3 = false, worldFinal = false;
+  let stars = 0, gems = R.gems, story = null, ghostWin = false, sticker = null, cup = null, first3 = false, worldFinal = false, tnRes = null;
   if (ok) {
     add('Ziel erreicht', I.finish);
     add(`${R.place}. Platz`, [1, .5, .25, 0][R.place - 1] * I.finish);
@@ -448,7 +448,8 @@ function finishRace() {
     if (R.ghost && R.finT < R.ghost.time) { ghostWin = true; track('ghostWins'); sendToFriend('ghostbeat', { L: R.L, name: I.name }).catch(() => { }); }
     // Liga
     const lr = leagueRaces(), li = lr.indexOf(R.L);
-    if (li >= 0) { const pts = leaguePoints(R.coinV, R.place, stars); if (pts > S.league.best[li]) S.league.best[li] = pts; if (!S.league.won && leagueTotal() >= LEAGUE[S.league.tier].need) { S.league.won = true; cup = LEAGUE[S.league.tier]; const c2 = 500 * (S.league.tier + 1); S.coins += c2; S.gems += S.league.tier + 1; S.league.tier = Math.min(LEAGUE.length - 1, S.league.tier + 1); track('cups'); cup = { n: cup.n, coins: c2, gems: S.league.tier }; } }
+    if (li >= 0) { const pts = leaguePoints(R.coinV, R.place, stars); if (pts > S.league.best[li]) S.league.best[li] = pts; if (!S.league.won && leagueTotal() >= LEAGUE[S.league.tier].need) { S.league.won = true; cup = LEAGUE[S.league.tier]; const c2 = 500 * (S.league.tier + 1); S.coins += c2; S.gems += S.league.tier + 1; S.league.tier = Math.min(LEAGUE.length - 1, S.league.tier + 1); track('cups'); addTrophy('liga', `Wochenpokal Liga ${cup.n}`); cup = { n: cup.n, coins: c2, gems: S.league.tier }; } }
+    if (!I.ev) tnRes = tourneyRace(R.L, R.coinV, R.place, stars);
     sticker = grantRandomSticker({ wi: I.wi, ev: I.ev ? I.ev.id : null });
   } else {
     total = Math.round(R.coinV / 2); lines.length = 0;
@@ -457,6 +458,8 @@ function finishRace() {
   S.coins += total; S.gems += gems; S.st.earned += total;
   const rw = rpgReward({ kind: I.ev ? 'event' : 'world', ok, place: R.place, L: R.L, wi: I.wi, first3, worldFinal });
   track('races'); track('coins', Math.round(R.coinV)); track('jumps', R.jumps); track('gems', R.gems); track('turbo', Math.round(R.turboT)); track('powerups', R.pups);
+  const bz = blitzRace({ ok, place: R.place, stars, perfect: !R.crashes, jumps: R.jumps }), recs = recRace({ coins: R.coinV, jumps: R.jumps, turbo: R.turboT });
+  if (ok && R.place === 1 && (S.st.wins || 0) === 1) chron('firstwin', `Erster Sieg mit ${hs.name}`, 'trophy');
   decayAll();
   hs.care.futter = clamp(hs.care.futter - 10, 0, 100); hs.care.wasser = clamp(hs.care.wasser - 14, 0, 100);
   hs.care.sauber = clamp(hs.care.sauber - 18, 0, 100); hs.care.hufe = clamp(hs.care.hufe - 12, 0, 100);
@@ -480,6 +483,7 @@ function finishRace() {
     ${sticker ? `<div class="rsticker"><img alt="" src="${stickerImg(sticker)}"><div><b>Neuer Sticker!</b><br><span class="muted">${esc(STICKER[sticker].n)}${S.album[sticker] > 1 ? ' (doppelt – zum Tauschen)' : ''}</span></div></div>` : ''}
     ${cup ? `<div class="warn ok">Wochenpokal gewonnen! +${fmt(cup.coins)} Münzen · Aufstieg in die nächste Liga</div>` : ''}
     ${rpgLines(rw)}
+    ${v21Lines(bz, recs, tnRes)}
     ${story ? `<div class="bubble">${esc(I.w.rivals[0])}: ${esc(story)}</div>` : ''}${worldFinal && BOSSES.some(b => b.wi === I.wi) ? `<div class="warn ok">Neu im Abenteuer: ${esc(BOSSES.find(b => b.wi === I.wi).n)} wartet auf dich!</div>` : ''}
     <p class="muted center small">${esc(tip)}</p>
     <div class="acts ${next || nextWorld ? 'two' : ''}">${next ? `<button class="btn mint" data-m="next">Nächstes Rennen</button>` : nextWorld ? `<button class="btn mint" data-m="map">Nächstes Land</button>` : ''}<button class="btn ghost" data-m="again">Nochmal</button></div>

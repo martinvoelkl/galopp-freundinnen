@@ -17,6 +17,7 @@ const SEND = {
   invite: { limit: 2, xp: 4 }
 };
 const RAID_IDS = ['frost', 'sturm', 'lava', 'mond', 'meer', 'sonne'], RAID_TRIES = 3, TRADE_DAY = 8, TRADE_OPEN = 6;
+const CHAT_MAX = 300, CHAT_DAY = 200, CHAT_XP_DAY = 6, CHAT_STK = ['heart', 'star', 'horseshoe', 'flowers', 'clover', 'crown', 'rainbow', 'muffin'];
 const MAX_SAVE = 1024 * 1024, MAX_PUBLIC = 64 * 1024, MAX_PAYLOAD = 4096, MAX_GHOST = 16 * 1024;
 
 class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -58,7 +59,19 @@ function createApi(db, cfg) {
     tradesFrom: db.prepare('SELECT * FROM trades WHERE from_id = ? AND status = \'open\' ORDER BY id DESC LIMIT 20'),
     tradesTo: db.prepare('SELECT * FROM trades WHERE to_id = ? AND status = \'open\' ORDER BY id DESC LIMIT 20'),
     tradeOpenN: db.prepare('SELECT COUNT(*) AS n FROM trades WHERE from_id = ? AND status = \'open\''),
-    board: db.prepare('SELECT id, name, girl, public FROM players ORDER BY last_seen DESC LIMIT 50')
+    board: db.prepare('SELECT id, name, girl, public FROM players ORDER BY last_seen DESC LIMIT 50'),
+    chatAdd: db.prepare('INSERT INTO chat (pair, from_id, text, stk, created) VALUES (?, ?, ?, ?, ?)'),
+    chatLast: db.prepare('SELECT * FROM chat WHERE pair = ? ORDER BY id DESC LIMIT ?'),
+    chatAfter: db.prepare('SELECT * FROM chat WHERE pair = ? AND id > ? ORDER BY id LIMIT 200'),
+    chatBefore: db.prepare('SELECT * FROM chat WHERE pair = ? AND id < ? ORDER BY id DESC LIMIT 60'),
+    chatMine: db.prepare('SELECT created FROM chat WHERE pair = ? AND from_id = ? ORDER BY id DESC LIMIT 1'),
+    chatUnread: db.prepare('SELECT COUNT(*) AS n FROM chat WHERE pair = ? AND from_id != ? AND id > ?'),
+    chatTrim: db.prepare('DELETE FROM chat WHERE pair = ? AND id <= (SELECT id FROM chat WHERE pair = ? ORDER BY id DESC LIMIT 1 OFFSET 3000)'),
+    readGet: db.prepare('SELECT last_id FROM chat_read WHERE player_id = ? AND pair = ?'),
+    readSet: db.prepare('INSERT INTO chat_read (player_id, pair, last_id) VALUES (?, ?, ?) ON CONFLICT(player_id, pair) DO UPDATE SET last_id = MAX(last_id, excluded.last_id)'),
+    tnPut: db.prepare('INSERT INTO tourney_scores (tid, player_id, idx, score, updated) VALUES (?, ?, ?, ?, ?) ON CONFLICT(tid, player_id, idx) DO UPDATE SET score = excluded.score, updated = excluded.updated WHERE excluded.score > tourney_scores.score'),
+    tnAll: db.prepare('SELECT player_id, idx, score FROM tourney_scores WHERE tid = ?'),
+    allPlayers: db.prepare('SELECT id, name, girl FROM players')
   };
 
   // Saison-Start: ab hier werden neue Länder im Takt freigeschaltet
@@ -124,8 +137,21 @@ function createApi(db, cfg) {
   }
   const isEmpty = x => !Object.keys(x.mats).length && !x.item;
   function tradeOut(t) { return { id: t.id, from: t.from_id, to: t.to_id, give: json(t.give, {}), want: json(t.want, {}), created: t.created }; }
+  // Familienturnier und Blitz-Event (von den Eltern per admin.js gesteuert, liegen in der meta-Tabelle)
+  function tourney() { const t = json(meta(db, 'tourney'), null); if (!t || !t.id) return null; const n = Date.now(); return Object.assign({}, t, { active: n >= t.start && n < t.end, ended: n >= t.end }); }
+  function blitzOverride() { const b = json(meta(db, 'blitz'), null); return b && b.id && b.until > Date.now() ? b : null; }
+  function standings(t) {
+    const rows = {}; st.allPlayers.all().forEach(p => rows[p.id] = { id: p.id, name: p.name, girl: p.girl, scores: [0, 0, 0], total: 0, played: false });
+    st.tnAll.all(t.id).forEach(r => { const x = rows[r.player_id]; if (x && r.idx >= 0 && r.idx < 3) { x.scores[r.idx] = r.score; x.played = true; } });
+    const out = Object.values(rows).map(x => Object.assign(x, { total: x.scores.reduce((a, b) => a + b, 0) })).filter(x => x.played).sort((a, b) => b.total - a.total);
+    out.forEach((x, i) => x.place = i > 0 && x.total === out[i - 1].total ? out[i - 1].place : i + 1);
+    return out;
+  }
+  function chatMsg(p, m) { return { id: m.id, me: m.from_id === p.id, text: m.text, stk: m.stk || null, t: m.created }; }
+  function chatUnread(p) { const f = friendOf(p); if (!f) return 0; const pair = pairKey(p.id, f.id).join(':'); return st.chatUnread.get(pair, p.id, (st.readGet.get(p.id, pair) || { last_id: 0 }).last_id).n; }
   function config() {
-    return { version: cfg.version, needPin: !!cfg.pin, seasonStart, dropDays: cfg.dropDays, foalHours: cfg.foalHours, reminderMin: cfg.reminderMin, sleeping: sleeping(), sleepHours: cfg.sleepHours, day: dayKey(), week: weekKey(), now: Date.now() };
+    const t = tourney(), bz = blitzOverride();
+    return { version: cfg.version, chat: cfg.chat !== false, tourney: t ? { id: t.id, name: t.name, start: t.start, end: t.end, levels: t.levels, active: t.active, ended: t.ended } : null, blitz: bz, needPin: !!cfg.pin, seasonStart, dropDays: cfg.dropDays, foalHours: cfg.foalHours, reminderMin: cfg.reminderMin, sleeping: sleeping(), sleepHours: cfg.sleepHours, day: dayKey(), week: weekKey(), now: Date.now() };
   }
 
   const routes = {
@@ -145,7 +171,7 @@ function createApi(db, cfg) {
       return {
         me: { id: p.id, name: p.name, girl: p.girl, code: p.code },
         friend: f ? pubOf(f) : null, friendship: { xp: fsXp(p.id, f && f.id) },
-        save: json(p.save, null), rev: p.save_rev, inbox: st.inboxCount.get(p.id).n, config: config()
+        save: json(p.save, null), rev: p.save_rev, inbox: st.inboxCount.get(p.id).n, chatN: chatUnread(p), config: config()
       };
     },
 
@@ -220,8 +246,8 @@ function createApi(db, cfg) {
 
     'GET /api/inbox': (req) => {
       const p = auth(req), f = friendOf(p);
-      const names = {}; const nameOf = id => names[id] || (names[id] = ((st.playerById.get(id) || {}).name || 'Jemand'));
-      return { items: st.inboxList.all(p.id).map(r => ({ id: r.id, from: nameOf(r.from_id), type: r.type, payload: json(r.payload, {}), created: r.created })), friendship: { xp: fsXp(p.id, f && f.id) } };
+      const names = { spielleitung: 'Spielleitung' }; const nameOf = id => names[id] || (names[id] = ((st.playerById.get(id) || {}).name || 'Jemand'));
+      return { items: st.inboxList.all(p.id).map(r => ({ id: r.id, from: nameOf(r.from_id), type: r.type, payload: json(r.payload, {}), created: r.created })), friendship: { xp: fsXp(p.id, f && f.id) }, chatN: chatUnread(p) };
     },
 
     'POST /api/inbox/ack': (req, body) => {
@@ -299,6 +325,58 @@ function createApi(db, cfg) {
     'GET /api/board': (req) => {
       auth(req); const month = dayKey().slice(0, 7);
       return { players: st.board.all().map(r => { const pu = json(r.public, {}) || {}; return { id: r.id, name: r.name, girl: r.girl, season: pu.season && pu.season.id === month ? pu.season.xp || 0 : 0, tower: pu.tower || 0, gs: pu.gs || 0, bosses: pu.bosses || 0, hero: pu.hero || 0 }; }) };
+    },
+
+    // ---------- eigene Nachrichten (nur zwischen den beiden verbundenen Freundinnen) ----------
+    'GET /api/chat': (req, body, raw, url) => {
+      const p = auth(req), f = friendOf(p);
+      if (!f) return { msgs: [], on: cfg.chat !== false };
+      const pair = pairKey(p.id, f.id).join(':'), after = +url.searchParams.get('after') || 0, before = +url.searchParams.get('before') || 0;
+      const rows = before ? st.chatBefore.all(pair, before).reverse() : after ? st.chatAfter.all(pair, after) : st.chatLast.all(pair, 80).reverse();
+      return { msgs: rows.map(m => chatMsg(p, m)), friendRead: (st.readGet.get(f.id, pair) || { last_id: 0 }).last_id, on: cfg.chat !== false, more: !after && rows.length >= (before ? 60 : 80) };
+    },
+
+    'POST /api/chat': (req, body) => {
+      const p = auth(req), f = friendOf(p);
+      if (cfg.chat === false) throw new HttpError(403, 'Nachrichten sind auf diesem Server ausgeschaltet.');
+      if (!f) throw new HttpError(409, 'Ihr seid noch nicht verbunden.');
+      if (sleeping()) throw new HttpError(403, 'Jetzt ist Schlafenszeit – morgen könnt ihr weiterschreiben.');
+      let text = typeof body.text === 'string' ? body.text.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').replace(/\n{3,}/g, '\n\n').trim() : '';
+      if ([...text].length > CHAT_MAX) throw new HttpError(400, `Höchstens ${CHAT_MAX} Zeichen pro Nachricht.`);
+      const stk = CHAT_STK.includes(body.stk) ? body.stk : null;
+      if (!text && !stk) throw new HttpError(400, 'Die Nachricht ist leer.');
+      const pair = pairKey(p.id, f.id).join(':'), t = Date.now(), lastMine = st.chatMine.get(pair, p.id);
+      if (lastMine && t - lastMine.created < 600) throw new HttpError(429, 'Nicht so schnell!');
+      if (used(p, 'chat') >= CHAT_DAY) throw new HttpError(429, 'Für heute habt ihr ganz schön viel geschrieben – morgen geht es weiter!');
+      const n = used(p, 'chat'); st.sendAdd.run(p.id, dayKey(), 'chat');
+      const r = st.chatAdd.run(pair, p.id, text, stk, t), id = Number(r.lastInsertRowid);
+      st.readSet.run(p.id, pair, id);
+      if (n < CHAT_XP_DAY) { const [a, b] = pairKey(p.id, f.id); st.fsAdd.run(a, b, 2); }
+      if (id % 50 === 0) st.chatTrim.run(pair, pair);
+      return { msg: chatMsg(p, { id, from_id: p.id, text, stk, created: t }), friendship: { xp: fsXp(p.id, f.id) } };
+    },
+
+    'POST /api/chat/read': (req, body) => {
+      const p = auth(req), f = friendOf(p);
+      if (!f) return { ok: true };
+      st.readSet.run(p.id, pairKey(p.id, f.id).join(':'), Math.max(0, Math.floor(+body.id || 0)));
+      return { ok: true, chatN: chatUnread(p) };
+    },
+
+    // ---------- Familienturnier ----------
+    'GET /api/tourney': (req) => {
+      const p = auth(req), t = tourney();
+      return { tourney: t, rows: t ? standings(t) : [], me: p.id };
+    },
+
+    'PUT /api/tourney': (req, body) => {
+      const p = auth(req), t = tourney();
+      if (!t || body.tid !== t.id) throw new HttpError(409, 'Dieses Turnier gibt es nicht mehr.');
+      if (!t.active) throw new HttpError(409, t.ended ? 'Das Turnier ist schon vorbei.' : 'Das Turnier hat noch nicht begonnen.');
+      const idx = Math.floor(+body.idx), score = Math.floor(+body.score);
+      if (!(idx >= 0 && idx < 3) || !(score >= 0 && score <= 200000)) throw new HttpError(400, 'Ungültiges Ergebnis');
+      st.tnPut.run(t.id, p.id, idx, score, Date.now());
+      return { rows: standings(t) };
     },
 
     'PUT /api/week': (req, body) => {

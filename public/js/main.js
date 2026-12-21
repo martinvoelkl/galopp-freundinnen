@@ -114,15 +114,15 @@ function enterGame(first) {
   decayAll(); ensureDaily();
   goHub(first ? 'race' : TAB);
   if (first) {
-    dailyLogin();
+    S.seen.v21 = 1; dailyLogin();
     modal(`<div class="center"><canvas class="hc" width="300" height="200" style="width:240px;height:160px"></canvas><h2>Hallo ${esc(S.player.name)}!</h2>
       <p>Das ist <b>${esc(horseState().name)}</b>, dein erstes Pferd. Pflege es im Stall, reite um die Welt und sammle Münzen für tolle Sachen.</p>
       <div class="card" style="text-align:left"><b>Deine Freundin</b><p class="small" style="margin:4px 0 0">Ihr spielt jede auf eurem eigenen Handy. Damit ihr euch Geschenke und Briefe schicken könnt, gibt eine von euch im Tab „Freundin“ den Code der anderen ein. Dein Code:</p><div class="code">${esc(NET.code)}</div></div></div>
       <div class="acts"><button class="btn" data-m="ok">Los geht's!</button></div>`, { open: m => drawHorse(m.querySelector('.hc').getContext('2d'), { x: 150, y: 190, s: 1.4, mode: 'stand', h: horseDef(), t: 1 }) });
-  } else { welcomeBack(); if (S.seen.v2 === 'pending') v2Welcome(); }
+  } else { welcomeBack(); if (S.seen.v2 === 'pending') v2Welcome(); if (S.seen.v21 === 'pending') v21Welcome(); }
   if (CFG.sleeping) sleepScreen();
   checkBadges(); save();
-  if (NET.token) { pollInbox(); refreshFriend().then(() => { if (G.mode === 'hub' && !ST.mode) rerender(); }); refreshLimits(); refreshRaid().then(() => updTop()); }
+  if (NET.token) { pollInbox(); refreshFriend().then(() => { if (G.mode === 'hub' && !ST.mode) rerender(); }); refreshLimits(); refreshRaid().then(() => updTop()); if (CFG.tourney) refreshTourney().then(() => updTop()); }
 }
 function welcomeBack() {
   const dl = dailyLogin(); if (!dl) return;
@@ -178,7 +178,7 @@ const ACT = {
     const H = HORSE[v]; if (!H || H.price < 0) return;
     if (ownedCount() >= capacity()) { toast('Alle Boxen sind belegt – baue zuerst den Stall aus.'); return; }
     if (!pay(H.price, H.gems)) return;
-    const id = 'h' + (++S.hseq); S.horses[id] = newHorseState(id, defFromMarket(H)); checkBadges(); save();
+    const id = 'h' + (++S.hseq); S.horses[id] = newHorseState(id, defFromMarket(H)); chron(null, `${H.n} ist in den Stall eingezogen`, 'horseshoe'); checkBadges(); save();
     modal(`<div class="center"><canvas class="hc" width="300" height="200" style="width:240px;height:160px"></canvas><h2>${esc(H.n)} ist da!</h2><p>${esc(H.breed)} · ${esc(H.pd)}</p></div><div class="acts two"><button class="btn ghost" data-m="ok">Super!</button><button class="btn" data-m="ride">Gleich reiten</button></div>`,
       { open: m => drawHorse(m.querySelector('.hc').getContext('2d'), { x: 150, y: 190, s: 1.4, mode: 'stand', h: S.horses[id].def, t: 1 }), on: k => { if (k === 'ride') { S.active = id; save(); setTab('stall'); } } });
     rerender();
@@ -215,7 +215,7 @@ const ACT = {
   gsub: v => { SUB.goals = v; rerender(); },
   asub: v => { SUB.album = v; rerender(); },
   mclaim: v => { const txt = claimMission(+v); if (txt) { SFX.win(); toast(txt); checkBadges(); save(); rerender(); } },
-  wclaim: () => { const wm = weeklyMission(); if (S.wk.claimed || (S.wk.prog[wm.k] || 0) < wm.n) return; S.wk.claimed = true; S.gems += 2; S.coins += 300; addSeasonXp(200); SFX.win(); toast('Wochenmission geschafft: +2 Edelsteine, +300 Münzen, +200 Saisonpunkte!'); checkBadges(); save(); rerender(); },
+  wclaim: () => { const wm = weeklyMission(); if (S.wk.claimed || (S.wk.prog[wm.k] || 0) < wm.n) return; S.wk.claimed = true; S.gems += 2; S.coins += 300; addSeasonXp(200); addHuf(HUF_SRC.weekly); SFX.win(); toast(`Wochenmission geschafft: +2 Edelsteine, +300 Münzen, +${HUF_SRC.weekly} Hufeisen!`); checkBadges(); save(); rerender(); },
   advent: v => openAdvent(+v),
   sview: v => {
     const s = STICKER[v]; if (!s) return; const n = S.album[v] || 0, canGive = n > 1 && NET.friend;
@@ -271,7 +271,7 @@ async function boot() {
   if (NET.token) {
     try {
       const r = await api('GET', '/api/me');
-      NET.code = r.me.code; lsSet('gf-code', r.me.code); NET.friend = r.friend; NET.friendship = r.friendship; NET.inboxN = r.inbox; Object.assign(CFG, r.config);
+      NET.code = r.me.code; lsSet('gf-code', r.me.code); NET.friend = r.friend; NET.friendship = r.friendship; NET.inboxN = r.inbox; NET.chatN = r.chatN || 0; Object.assign(CFG, r.config);
       if (r.save && (!S || (r.save.updated || 0) > (S.updated || 0))) { S = normalizeSave(r.save); lsSet('gf-save', S); }
       NET.rev = r.rev; lsSet('gf-rev', r.rev);
       if (S && (!r.save || (S.updated || 0) > (r.save.updated || 0))) queueSync(800);

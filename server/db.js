@@ -39,7 +39,12 @@ const MIGRATIONS = [
   `CREATE TABLE raids (pair TEXT NOT NULL, week TEXT NOT NULL, boss TEXT NOT NULL, tier INTEGER NOT NULL, max INTEGER NOT NULL, hp INTEGER NOT NULL, dmg TEXT NOT NULL DEFAULT '{}', killed INTEGER, PRIMARY KEY (pair, week));
    CREATE TABLE trades (id INTEGER PRIMARY KEY AUTOINCREMENT, from_id TEXT NOT NULL, to_id TEXT NOT NULL, give TEXT NOT NULL, want TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', created INTEGER NOT NULL, updated INTEGER NOT NULL);
    CREATE INDEX trades_to ON trades (to_id, status);
-   CREATE INDEX trades_from ON trades (from_id, status);`
+   CREATE INDEX trades_from ON trades (from_id, status);`,
+  // 3 (Version 2.1): eigene Nachrichten zwischen den Freundinnen, Familienturnier
+  `CREATE TABLE chat (id INTEGER PRIMARY KEY AUTOINCREMENT, pair TEXT NOT NULL, from_id TEXT NOT NULL, text TEXT NOT NULL, stk TEXT, created INTEGER NOT NULL);
+   CREATE INDEX chat_pair ON chat (pair, id);
+   CREATE TABLE chat_read (player_id TEXT NOT NULL, pair TEXT NOT NULL, last_id INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (player_id, pair));
+   CREATE TABLE tourney_scores (tid TEXT NOT NULL, player_id TEXT NOT NULL, idx INTEGER NOT NULL, score INTEGER NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (tid, player_id, idx));`
 ];
 
 function openDb(dir) {

@@ -23,7 +23,8 @@ const cfg = {
   reminderMin: +env('PLAY_REMINDER_MINUTES', 45),
   sleepHours: env('SLEEP_HOURS', ''),
   tz: env('TZ', 'Europe/Berlin'),
-  backupDays: +env('BACKUP_DAYS', 14)
+  backupDays: +env('BACKUP_DAYS', 14),
+  chat: !/^(0|aus|off|false|nein)$/i.test(String(env('CHAT', '1')).trim())
 };
 
 const db = openDb(cfg.dataDir);

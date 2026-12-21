@@ -65,6 +65,44 @@ async function main() {
   ok(ia.items.some(i => i.type === 'trade_done'), 'Die Anbieterin bekommt ihren Teil per Post');
   const bd = await call('GET', '/api/board', null, a.token);
   ok(bd.players.length >= 2, `Rangliste mit ${bd.players.length} Spielerinnen`);
+  // 2.1: eigene Nachrichten
+  const c1 = await call('POST', '/api/chat', { text: '  Hallo Leni!\n\n\n\nWie geht es Honig? <b>hi</b>  ' }, b.token);
+  ok(c1.msg && c1.msg.me && c1.msg.text === 'Hallo Leni!\n\nWie geht es Honig? <b>hi</b>', 'Nachricht verschickt (Leerzeilen gekürzt, Text unverändert gespeichert)');
+  const in2 = await call('GET', '/api/inbox', null, a.token);
+  ok(in2.chatN === 1, 'Leni sieht eine ungelesene Nachricht');
+  const ch = await call('GET', '/api/chat', null, a.token);
+  ok(ch.msgs.length === 1 && ch.msgs[0].me === false && ch.on === true, 'Leni kann die Nachricht lesen');
+  await call('POST', '/api/chat/read', { id: ch.msgs[0].id }, a.token);
+  ok((await call('GET', '/api/inbox', null, a.token)).chatN === 0, 'Als gelesen markiert');
+  await new Promise(r => setTimeout(r, 650));
+  await call('POST', '/api/chat', { text: '', stk: 'heart' }, a.token);
+  const ch2 = await call('GET', '/api/chat?after=' + ch.msgs[0].id, null, b.token);
+  ok(ch2.msgs.length === 1 && ch2.msgs[0].stk === 'heart' && ch2.friendRead >= ch.msgs[0].id, 'Sticker-Nachricht kommt an, „gelesen“ wird gemeldet');
+  let bad = 0; for (const body of [{ text: '' }, { text: 'x'.repeat(301) }, { text: '', stk: 'bombe' }]) { try { await new Promise(r => setTimeout(r, 650)); await call('POST', '/api/chat', body, a.token); } catch (e) { if (/400/.test(e.message)) bad++; } }
+  ok(bad === 3, 'Leere, zu lange und unbekannte Sticker-Nachrichten werden abgelehnt');
+  const outsider = await call('POST', '/api/register', { pin: PIN, name: 'Fremd', girl: 'leni' });
+  const ch3 = await call('GET', '/api/chat', null, outsider.token);
+  ok(ch3.msgs.length === 0, 'Eine dritte Spielerin sieht den Verlauf nicht');
+  // 2.1: Familienturnier über die Verwaltung
+  if (!process.env.BASE) {
+    const { execFileSync } = require('node:child_process');
+    const out = execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(__dirname, '..', 'server', 'admin.js'), 'turnier', '2', 'Test', 'Pokal'], { env: Object.assign({}, process.env, { DATA_DIR: tmp }) }).toString();
+    ok(/Test Pokal/.test(out), 'Verwaltung startet ein Turnier');
+    const cf = await call('GET', '/api/config');
+    ok(cf.tourney && cf.tourney.active && cf.tourney.levels.length === 3, `Turnier steht in der Konfiguration (Rennen ${cf.tourney.levels.join(', ')})`);
+    await call('PUT', '/api/tourney', { tid: cf.tourney.id, idx: 0, score: 900 }, a.token);
+    await call('PUT', '/api/tourney', { tid: cf.tourney.id, idx: 0, score: 500 }, a.token);
+    const tb = await call('PUT', '/api/tourney', { tid: cf.tourney.id, idx: 1, score: 1200 }, b.token);
+    ok(tb.rows.length === 2 && tb.rows[0].name === 'Lucie' && tb.rows[1].total === 900, 'Rangliste zählt das beste Ergebnis je Rennen');
+    const ti = await call('GET', '/api/inbox', null, a.token);
+    ok(ti.items.some(i => i.type === 'tourney' && i.from === 'Spielleitung'), 'Alle bekommen Post zum Turnierstart');
+    execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(__dirname, '..', 'server', 'admin.js'), 'turnier-ende'], { env: Object.assign({}, process.env, { DATA_DIR: tmp }) });
+    let late = false; try { await call('PUT', '/api/tourney', { tid: cf.tourney.id, idx: 2, score: 99 }, a.token); } catch (e) { late = /409/.test(e.message); }
+    ok(late && (await call('GET', '/api/config')).tourney.ended, 'Nach dem Ende zählen keine Ergebnisse mehr');
+    execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(__dirname, '..', 'server', 'admin.js'), 'blitz', 'glitzer', '2'], { env: Object.assign({}, process.env, { DATA_DIR: tmp }) });
+    const cb = await call('GET', '/api/config');
+    ok(cb.blitz && cb.blitz.id === 'glitzer', 'Blitz-Event lässt sich von Hand starten');
+  }
   console.log('Alle Tests bestanden.');
 }
 main().catch(e => { console.error(e.message); process.exitCode = 1; }).finally(() => { if (child) child.kill('SIGTERM'); if (tmp) setTimeout(() => fs.rmSync(tmp, { recursive: true, force: true }), 300); });

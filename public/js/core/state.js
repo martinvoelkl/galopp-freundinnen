@@ -75,7 +75,7 @@ function moodOf(h) {
   return { k: 'angry', n: 'Richtig sauer', m: .7, col: '#b92d5c', d: '−30 % auf alle Werte' };
 }
 function careBoost(h) { return h.def.perk === 'care' ? 1.2 : 1; }
-function addCare(h, k, v) { const b = h.care[k]; h.care[k] = clamp(h.care[k] + v * careBoost(h), 0, 100); return h.care[k] - b; }
+function addCare(h, k, v) { const b = h.care[k]; h.care[k] = clamp(h.care[k] + v * careBoost(h) * blitzCareMul(v), 0, 100); return h.care[k] - b; }
 function bondLevel(h) { let l = 0; while (l < 10 && h.bond >= BOND[l + 1]) l++; return l; }
 function addBond(h, n) { const b = bondLevel(h); h.bond = (h.bond || 0) + n; const a = bondLevel(h); if (a > b) { const tr = TRICKS.find(t => t.lvl === a); toast(tr ? `${h.name} hat einen neuen Trick gelernt: ${tr.n}!` : `Eure Bindung ist gewachsen: Stufe ${a}!`); } }
 function tricksOf(h) { return TRICKS.filter(t => t.lvl <= bondLevel(h)); }
@@ -122,7 +122,7 @@ function raceParams(hid, w, X) {
   p.friendCoin = fl * .03 * p.teamMul; p.carrotHelp = fl >= 2; if (fl >= 5) p.startShield = true; if (fl >= 8) p.startMagnet = true;
   if (S.buff) p.coin *= 1 + S.buff.v;
   if (S.boost) { p.startShield = true; p.startMagnet = true; }
-  return rpgParams(p, hid, w, X);
+  return blitzParams(rpgParams(p, hid, w, X), X);
 }
 
 // ---------- Fohlenzucht ----------
@@ -130,7 +130,7 @@ function foalDuration() { return CFG.foalHours * 3600e3 / (1 + (S.park.paddock |
 function foalProgress(h) { if (!h.foal) return 1; return clamp((now() - h.born + (h.boost || 0)) / foalDuration(), 0, 1); }
 function foalStage(h) { const p = foalProgress(h); let n = FOAL_STAGES[0][1]; FOAL_STAGES.forEach(([v, name]) => { if (p >= v) n = name; }); return n; }
 function growFoals() {
-  for (const id in S.horses) { const h = S.horses[id]; if (h.foal && foalProgress(h) >= 1) { h.foal = 0; h.saddled = false; modal(`<div class="center"><canvas class="hc" width="300" height="200" style="width:240px;height:160px"></canvas><h2>${esc(h.name)} ist erwachsen!</h2><p>Dein Fohlen ist groß geworden und kann jetzt geritten werden.</p><div class="acts"><button class="btn" data-m="ok">Wie schön!</button></div></div>`, { open: m => drawHorse(m.querySelector('.hc').getContext('2d'), { x: 150, y: 190, s: 1.5, mode: 'stand', h: h.def, t: 1 }) }); } }
+  for (const id in S.horses) { const h = S.horses[id]; if (h.foal && foalProgress(h) >= 1) { h.foal = 0; h.saddled = false; chron(null, `${h.name} ist erwachsen geworden`, 'foal'); modal(`<div class="center"><canvas class="hc" width="300" height="200" style="width:240px;height:160px"></canvas><h2>${esc(h.name)} ist erwachsen!</h2><p>Dein Fohlen ist groß geworden und kann jetzt geritten werden.</p><div class="acts"><button class="btn" data-m="ok">Wie schön!</button></div></div>`, { open: m => drawHorse(m.querySelector('.hc').getContext('2d'), { x: 150, y: 190, s: 1.5, mode: 'stand', h: h.def, t: 1 }) }); } }
 }
 function foalsGrowing() { return Object.values(S.horses).filter(h => h.foal).length; }
 function breedCost(a, b) { return 400 * (1 + Math.max(a.gen || 0, b.gen || 0)); }
@@ -161,7 +161,7 @@ function breedFoal(aId, bId, genesIdx, name) {
   S.horses[id] = newHorseState(id, def, name); Object.assign(S.horses[id], { foal: 1, born: now(), boost: 0 });
   S.horses[aId].cool = now() + 2 * 864e5; if (bId) S.horses[bId].cool = now() + 2 * 864e5;
   if (genesIdx != null) S.genes.splice(genesIdx, 1);
-  S.st.foals++; checkBadges();
+  S.st.foals++; chron(null, `Fohlen ${S.horses[id].name} ist geboren`, 'foal'); checkBadges();
   return id;
 }
 
@@ -170,7 +170,7 @@ function ensureDaily() {
   const d = dayKey();
   if (S.mis.day !== d) S.mis = { day: d, list: genMissions(d), prog: {}, claimed: [], bonus: false };
   const w = weekKey();
-  if (S.wk.week !== w) S.wk = { week: w, prog: {}, claimed: false, team: false, mi: seedOf(w) % WEEKLY.length };
+  if (S.wk.week !== w) S.wk = { week: w, prog: {}, claimed: false, team: false, mi: seedOf(w) % WEEKLY.length, hc: [], duo: false };
   if (S.league.week !== w) S.league = { tier: S.league.tier || 0, week: w, best: [0, 0, 0], won: false };
 }
 function genMissions(d) {
@@ -183,12 +183,13 @@ function track(k, n) {
   if (!S) return; n = n == null ? 1 : n; ensureDaily();
   S.mis.prog[k] = (S.mis.prog[k] || 0) + n; S.wk.prog[k] = (S.wk.prog[k] || 0) + n;
   S.st[k] = (S.st[k] || 0) + n;
+  if (k === 'care') blitzCare();
 }
 function missionReward() { return 80 + 40 * Math.floor(S.maxL / LPW); }
 function claimMission(i) {
   const m = S.mis.list[i]; if (!m || S.mis.claimed.includes(i) || (S.mis.prog[m.k] || 0) < m.n) return false;
-  S.mis.claimed.push(i); const c = missionReward(); S.coins += c; addSeasonXp(60); let txt = `+${fmt(c)} Münzen · +60 Saisonpunkte`;
-  if (S.mis.claimed.length === 3 && !S.mis.bonus) { S.mis.bonus = true; S.gems += 1; const sid = grantRandomSticker({}); txt += ` · Alle Missionen geschafft: +1 Edelstein und ein Sticker (${STICKER[sid].n})!`; }
+  S.mis.claimed.push(i); const c = missionReward(); S.coins += c; addSeasonXp(60); addHuf(HUF_SRC.mission); addBlitz(BLITZ_PTS.mission); let txt = `+${fmt(c)} Münzen · +1 Hufeisen · +${BLITZ_PTS.mission} Blitz-Punkte`;
+  if (S.mis.claimed.length === 3 && !S.mis.bonus) { S.mis.bonus = true; S.gems += 1; addHuf(HUF_SRC.allThree); const sid = grantRandomSticker({}); txt += ` · Alle Missionen geschafft: +1 Edelstein, +1 Hufeisen und ein Sticker (${STICKER[sid].n})!`; }
   save(); return txt;
 }
 function weeklyMission() { const m = WEEKLY[S.wk.mi]; return { k: m.k, n: m.n, d: m.d.replace('{n}', fmt(m.n)) }; }
@@ -211,7 +212,8 @@ function dailyLogin() {
   if (!s.last) s.n = 1;
   else { const gap = daysBetween(s.last, d); if (gap === 1) s.n++; else if (gap - 1 <= s.freeze) { saved = gap - 1; s.freeze -= saved; s.n++; } else s.n = 1; }
   s.last = d; s.best = Math.max(s.best || 0, s.n);
-  const coins = 50 + Math.min(s.n, 7) * 30, gems = s.n % 7 === 0 ? 2 : 0; addSeasonXp(50);
+  const coins = 50 + Math.min(s.n, 7) * 30, gems = s.n % 7 === 0 ? 2 : 0; addSeasonXp(50); addHuf(HUF_SRC.login); addBlitz(BLITZ_PTS.login);
+  if ([7, 14, 30, 50, 100, 200, 365].includes(s.n)) chron('streak' + s.n + s.last, `${s.n} Tage in Folge dabei`, 'heart');
   S.coins += coins; S.gems += gems; checkBadges(); save();
   return { n: s.n, coins, gems, saved, freeze: s.freeze };
 }
@@ -223,7 +225,7 @@ function grantSticker(id) {
   const isNew = !S.album[id]; S.album[id] = (S.album[id] || 0) + 1;
   ALBUM.forEach(p => {
     if (S.albumDone[p.id]) return;
-    if (STICKERS.filter(s => s.page === p.id).every(s => S.album[s.id])) { S.albumDone[p.id] = 1; S.gems += p.reward.gems || 0; S.coins += p.reward.coins || 0; modal(`<div class="center"><span class="ic big">${ico('book')}</span><h2>Seite komplett!</h2><p>„${esc(p.n)}“ ist voll. Belohnung: ${p.reward.gems} Edelsteine${p.reward.coins ? ` und ${fmt(p.reward.coins)} Münzen` : ''}.</p><div class="acts"><button class="btn" data-m="ok">Juhu!</button></div></div>`); }
+    if (STICKERS.filter(s => s.page === p.id).every(s => S.album[s.id])) { S.albumDone[p.id] = 1; chron('album' + p.id, `Album-Seite „${p.n}“ komplett`, 'book'); S.gems += p.reward.gems || 0; S.coins += p.reward.coins || 0; modal(`<div class="center"><span class="ic big">${ico('book')}</span><h2>Seite komplett!</h2><p>„${esc(p.n)}“ ist voll. Belohnung: ${p.reward.gems} Edelsteine${p.reward.coins ? ` und ${fmt(p.reward.coins)} Münzen` : ''}.</p><div class="acts"><button class="btn" data-m="ok">Juhu!</button></div></div>`); }
   });
   checkBadges(); return { id, isNew };
 }
@@ -296,7 +298,9 @@ function applyInbox(it) {
   const x = rpgInbox(it); if (x) { checkBadges(); save(); return x; }
   const r = { title: '', text: '', ico: 'gift' };
   switch (it.type) {
-    case 'linked': Object.assign(r, { title: `${f} ist jetzt mit dir verbunden!`, text: 'Ab jetzt könnt ihr euch Geschenke, Briefe und Sticker schicken.', ico: 'link' }); break;
+    case 'linked': Object.assign(r, { title: `${f} ist jetzt mit dir verbunden!`, text: 'Ab jetzt könnt ihr euch Geschenke, Briefe, Sticker und eigene Nachrichten schicken.', ico: 'link' }); chron(null, `Mit ${f} verbunden`, 'link'); break;
+    case 'tourney': Object.assign(r, { title: `Familienturnier: ${p.name || 'Turnier'}`, text: `Es geht los! Drei Rennen, ${p.days || 3} Tage lang. Jede zählt ihr bestes Ergebnis. Du findest es unter Ziele → Turnier.`, ico: 'trophy', go: 'turnier' }); refreshTourney(); break;
+    case 'blitz': Object.assign(r, { title: `Blitz-Event: ${p.n || 'Überraschung'}`, text: `${(BLITZ_BY[p.id] || {}).d || ''} Mehr unter Ziele → Blitz.`, ico: 'sparkle', go: 'blitz' }); break;
     case 'gift': {
       const g = GIFTS.find(x => x.id === p.kind) || {}; r.title = `${f} schenkt dir: ${p.label || g.n || 'ein Geschenk'}`;
       if (p.kind === 'basket') { addCare(h, 'futter', 30 * gb); addCare(h, 'liebe', 20 * gb); r.text = `${h.name} freut sich riesig über die Karotten!`; r.ico = 'carrot'; }
@@ -332,6 +336,7 @@ function publicProfile() {
     wishes: S.fr.wishes, league: leagueTotal(), streak: S.streak.n, v: APP_VERSION,
     rar: Object.fromEntries(Object.keys(S.eq).map(k => [k, rarOf(S.eq[k]) || 1])), gs: gearScore(), hero: S.hero.max, tower: S.tower.best,
     season: { id: S.season.id, xp: S.season.xp, tier: seasonTier() }, bosses: rpgBadgeValue('bossKinds'), tamed: rpgBadgeValue('tamed'), lvl: hs.lvl, asc: hs.asc,
-    own: Object.fromEntries(Object.keys(S.owned).filter(k => ITEMS[k] && (ITEMS[k].price > 0 || ITEMS[k].uniq) && !ITEMS[k].ev).map(k => [k, S.owned[k]]))
+    own: Object.fromEntries(Object.keys(S.owned).filter(k => ITEMS[k] && (ITEMS[k].price > 0 || ITEMS[k].uniq) && !ITEMS[k].ev).map(k => [k, S.owned[k]])),
+    ...routinePublic()
   };
 }

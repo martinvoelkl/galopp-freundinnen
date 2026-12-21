@@ -18,8 +18,9 @@ function updTop() {
   const hs = horseState(), md = moodOf(hs);
   const al = (t, on) => { const e = document.querySelector(`[data-tab=${t}]`); if (e) e.classList.toggle('alert', !!on); };
   al('stall', md.k === 'grumpy' || md.k === 'angry' || (!hs.saddled && !hs.foal));
-  al('friend', !NET.friend || NET.inboxN > 0);
-  al('goals', S.mis.list.some((m, i) => !S.mis.claimed.includes(i) && (S.mis.prog[m.k] || 0) >= m.n) || adventOpenable() > 0);
+  al('friend', !NET.friend || NET.inboxN > 0 || NET.chatN > 0);
+  al('goals', S.mis.list.some((m, i) => !S.mis.claimed.includes(i) && (S.mis.prog[m.k] || 0) >= m.n) || adventOpenable() > 0 || hufOpen() > 0 || blitzOpen() > 0 || duoReady() || tourneyClaimable());
+  const cn = $('chat-n'); if (cn) { cn.textContent = NET.chatN || ''; cn.classList.toggle('on', NET.chatN > 0); }
   al('adv', S.chests.length > 0 || seasonOpen() > 0 || BOSSES.some(b => S.boss[b.id] && S.boss[b.id].tr >= 10 && !S.boss[b.id].tamed) || (NET.raid && NET.raid.hp <= 0 && NET.raid.dmg.me > 0 && !S.raidC[raidKey(NET.raid)]));
 }
 function setTab(tab, keepMode) {
@@ -47,6 +48,7 @@ function worldOpen(wi) { return wi * LPW <= S.maxL && worldReleased(wi); }
 VIEWS.race = () => {
   const total = Object.values(S.lv).reduce((a, b) => a + b, 0), ev = eventNow();
   let h = `<div class="hero"><canvas id="cv-hero" width="168" height="168"></canvas><div><h2 class="sec" style="margin:0">Weltreise</h2><p class="muted" style="margin:4px 0 0">${total} von ${NLEV * 3} Sternen · ${WORLDS.length} Länder${S.hero.sel ? `<br><b style="color:var(--rose)">${HERO_N[S.hero.sel]}</b> – im Tab Abenteuer änderbar` : ''}</p></div></div>`;
+  h += routineRaceCards();
   h += `<button class="evcard" data-a="goevent" style="--ec:${ev.col};border:0;width:100%;text-align:left"><span class="small">Event im ${new Date().toLocaleDateString('de-DE', { month: 'long' })}</span><h3>${esc(ev.n)}</h3><span class="small">3 Event-Rennen · besondere Sachen im Shop${ev.note ? ' · ' + esc(ev.note) : ''}</span></button>`;
   WORLDS.forEach((w, wi) => {
     const L0 = wi * LPW, rel = worldReleased(wi), open = L0 <= S.maxL && rel, stars = [0, 1, 2, 3, 4].reduce((a, i) => a + (S.lv[L0 + i] || 0), 0);
@@ -100,8 +102,8 @@ async function preRace(L) {
 function openMail() {
   const items = NET.inbox || [];
   if (!NET.token) { toast('Ohne Verbindung zum Server gibt es keine Post.'); return; }
-  const ic = it => ({ gift: 'gift', letter: 'letter', sticker: 'book', hearts: 'visit', care: 'heart', ghostbeat: 'ghost', genes: 'foal', coins: 'coin', linked: 'link', trade: 'trade', trade_done: 'trade', trade_back: 'trade', raidwin: 'raid' }[it.type] || 'mail');
-  const lbl = it => ({ gift: 'hat dir ein Geschenk geschickt', letter: 'hat dir einen Brief geschrieben', sticker: 'schenkt dir einen Sticker', hearts: 'war auf deinem Hof', care: 'hat sich um dein Pferd gekümmert', ghostbeat: 'hat deine Bestzeit geknackt', genes: 'schenkt dir einen Zuchtgutschein', coins: 'schenkt dir Münzen', linked: 'ist jetzt mit dir verbunden', trade: 'möchte mit dir tauschen', trade_done: 'hat deinen Tausch angenommen', trade_back: 'hat auf deinen Tausch geantwortet', raidwin: 'hat das gemeinsame Abenteuer geschafft' }[it.type] || 'hat dir etwas geschickt');
+  const ic = it => ({ gift: 'gift', letter: 'letter', sticker: 'book', hearts: 'visit', care: 'heart', ghostbeat: 'ghost', genes: 'foal', coins: 'coin', linked: 'link', trade: 'trade', trade_done: 'trade', trade_back: 'trade', raidwin: 'raid', tourney: 'trophy', blitz: 'sparkle' }[it.type] || 'mail');
+  const lbl = it => ({ gift: 'hat dir ein Geschenk geschickt', letter: 'hat dir einen Brief geschrieben', sticker: 'schenkt dir einen Sticker', hearts: 'war auf deinem Hof', care: 'hat sich um dein Pferd gekümmert', ghostbeat: 'hat deine Bestzeit geknackt', genes: 'schenkt dir einen Zuchtgutschein', coins: 'schenkt dir Münzen', linked: 'ist jetzt mit dir verbunden', trade: 'möchte mit dir tauschen', trade_done: 'hat deinen Tausch angenommen', trade_back: 'hat auf deinen Tausch geantwortet', raidwin: 'hat das gemeinsame Abenteuer geschafft', tourney: 'hat ein Familienturnier gestartet', blitz: 'hat ein Blitz-Event gestartet' }[it.type] || 'hat dir etwas geschickt');
   modal(`<h2>Postfach</h2>${items.length ? items.map(it => `<div class="inbox-it"><span class="ic">${ico(ic(it))}</span><div class="grow"><b>${esc(it.from)}</b> ${esc(lbl(it))}<br><span class="muted small">${relTime(it.created)}</span></div><button class="btn sm" data-m="open" data-id="${it.id}">Öffnen</button></div>`).join('') + `<div class="acts"><button class="btn mint" data-m="all">Alles auspacken</button></div>` : `<p class="muted center">Gerade ist keine neue Post da.${NET.friend ? ` Schreib doch ${esc(NET.friend.name)} einen Brief!` : ''}</p><div class="acts"><button class="btn ghost" data-m="x">Schließen</button></div>`}`,
     { on: (k, b) => { if (k === 'open') { unpack([+b.dataset.id]); } if (k === 'all') unpack(items.map(i => i.id)); } });
 }
@@ -116,9 +118,9 @@ async function unpack(ids) {
     if (r.letter) body = letterHtml(r.letter, r.it.from);
     if (r.sticker) body += `<div class="center"><img alt="" src="${stickerImg(r.sticker)}" style="width:120px;border-radius:12px"></div>`;
     if (r.item) body += `<div class="center"><span class="ic big">${itemIco(ITEMS[r.item])}</span></div>`;
-    const two = r.race != null || r.trade || r.raidwin;
-    modal(`<div class="center"><span class="ic big">${ico(r.ico)}</span><h2>${esc(r.title)}</h2></div>${body}<div class="acts ${two ? 'two' : ''}">${r.race != null ? '<button class="btn" data-m="race">Revanche!</button>' : ''}${r.trade ? '<button class="btn mint" data-m="tacc">Annehmen</button><button class="btn ghost" data-m="tdec">Ablehnen</button>' : ''}${r.raidwin ? '<button class="btn" data-m="raid">Zum Abenteuer</button>' : ''}${r.trade ? '' : `<button class="btn ${two ? 'ghost' : ''}" data-m="ok">${r.letter ? 'Schön!' : 'Danke!'}</button>`}</div>${r.trade ? '<p class="muted small center" style="margin:8px 0 0">Du kannst auch später antworten: Tab „Freundin“ → „Tauschen“.</p>' : ''}`,
-      { on: k => { if (k === 'race' && r.race <= S.maxL) preRace(r.race); if (k === 'tacc' || k === 'tdec') { answerTrade(r.trade, k === 'tacc'); } if (k === 'raid') { SUB.adv = 'raid'; raidT = 0; setTab('adv'); } } });
+    const two = r.race != null || r.trade || r.raidwin || r.go;
+    modal(`<div class="center"><span class="ic big">${ico(r.ico)}</span><h2>${esc(r.title)}</h2></div>${body}<div class="acts ${two ? 'two' : ''}">${r.race != null ? '<button class="btn" data-m="race">Revanche!</button>' : ''}${r.trade ? '<button class="btn mint" data-m="tacc">Annehmen</button><button class="btn ghost" data-m="tdec">Ablehnen</button>' : ''}${r.raidwin ? '<button class="btn" data-m="raid">Zum Abenteuer</button>' : ''}${r.go ? '<button class="btn" data-m="go">Hinschauen</button>' : ''}${r.trade ? '' : `<button class="btn ${two ? 'ghost' : ''}" data-m="ok">${r.letter ? 'Schön!' : 'Danke!'}</button>`}</div>${r.trade ? '<p class="muted small center" style="margin:8px 0 0">Du kannst auch später antworten: Tab „Freundin“ → „Tauschen“.</p>' : ''}`,
+      { on: k => { if (k === 'race' && r.race <= S.maxL) preRace(r.race); if (k === 'tacc' || k === 'tdec') { answerTrade(r.trade, k === 'tacc'); } if (k === 'raid') { SUB.adv = 'raid'; raidT = 0; setTab('adv'); } if (k === 'go') { SUB.goals = r.go; setTab('goals'); $('main').scrollTop = 0; } } });
   });
   refreshView();
 }

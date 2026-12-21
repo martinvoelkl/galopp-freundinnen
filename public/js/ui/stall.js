@@ -5,7 +5,7 @@ VIEWS.stall = () => {
   const ids = Object.keys(S.horses), hs = horseState(), md = moodOf(hs), sv = statsFor(S.active), bl = bondLevel(hs);
   const foal = hs.foal;
   let h = `<div class="hsw">${ids.length > 1 ? `<button class="btn ghost sm" data-a="hsw" data-v="-1" aria-label="Vorheriges Pferd">◀</button>` : ''}<div class="nm"><b>${esc(hs.name)}${hs.asc ? ` <span style="color:#ffb300">${'★'.repeat(hs.asc)}</span>` : ''}</b><span class="muted">${esc(hs.def.breed)}${foal ? ' · ' + esc(foalStage(hs)) : ` · Stufe ${hs.lvl}`} · ${ids.indexOf(S.active) + 1}/${ids.length}</span></div>${ids.length > 1 ? `<button class="btn ghost sm" data-a="hsw" data-v="1" aria-label="Nächstes Pferd">▶</button>` : ''}</div>
-  <canvas class="stallc" id="cv-stall"></canvas>
+  <canvas class="stallc" id="cv-stall"></canvas><div class="photow"><button class="btn ghost sm photob" data-a="photo" aria-label="Foto machen">${ico('camera', '#7b61ff')}Foto</button></div>
   <div class="mood"><i style="background:${md.col}"></i>Laune: ${esc(md.n)} <span class="muted">· ${esc(md.d)}</span></div>
   ${foal ? `<div class="card foalbar" style="margin-top:10px"><b>${esc(hs.name)} wächst!</b> <span class="muted small">Noch etwa ${Math.max(1, Math.ceil((1 - foalProgress(hs)) * foalDuration() / 3.6e6))} Stunden. Jede Pflege lässt das Fohlen schneller wachsen.</span><div class="bar" style="margin-top:6px"><i style="width:${Math.round(foalProgress(hs) * 100)}%;background:#ff9f43"></i></div></div>` : ''}
   <div class="cares">${CARE.map(k => { const v = Math.round(hs.care[k.k]); return `<div class="care">${ico(k.ico, '#ff5fa2')}${k.n}<div class="bar"><i style="width:${v}%;background:${v > 60 ? '#22a596' : v > 30 ? '#ffc53d' : '#e8457a'}"></i></div></div>`; }).join('')}</div>

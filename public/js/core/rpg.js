@@ -18,7 +18,7 @@ function rpgNormalize(o) {
   for (const id in o.horses || {}) { const h = o.horses[id]; if (!(h.lvl >= 1)) h.lvl = 1; if (!(h.xp >= 0)) h.xp = 0; h.tal = h.tal || {}; h.asc = h.asc || 0; }
   for (const k in o.owned || {}) { const v = o.owned[k]; o.owned[k] = typeof v === 'number' && v >= 1 ? Math.min(5, Math.floor(v)) : 1; }
   if (wasOld) { o.seen = o.seen || { stories: {}, events: {} }; if (!o.seen.v2) o.seen.v2 = 'pending'; }
-  return o;
+  return routineNormalize(o);
 }
 function ownItem(id, r) { S.owned[id] = Math.max(S.owned[id] || 0, r || 1); }
 
@@ -125,6 +125,7 @@ function grantItem(id, r) {
   const it = ITEMS[id]; if (!it) return null;
   r = clamp(Math.max(r || 1, it.r0 || 1, it.uniq && !it.r0 ? 4 : 1), 1, 5);
   const cur = S.owned[id] || 0;
+  if (r >= 4 && r > cur) chron('it' + id + r, `${RARITY[r].n}: ${it.n}`, 'sparkle');
   if (!cur) { S.owned[id] = r; checkBadges(); return { id, r, kind: 'new' }; }
   if (r > cur) { S.owned[id] = r; checkBadges(); return { id, r, from: cur, kind: 'up' }; }
   const dust = [0, 6, 12, 24, 45, 90][r]; addMat('staub', dust); if (r >= 3) addMat('perle', r - 2);
@@ -277,7 +278,7 @@ function tameBoss(b) {
   const bs = bossState(b); if (bs.tamed || bs.tr < 10) return false;
   if (ownedCount() >= capacity()) { toast('Alle Boxen sind belegt – baue zuerst den Stall aus.'); return false; }
   const id = 'h' + (++S.hseq); S.horses[id] = newHorseState(id, bossHorseDef(b), b.n); S.horses[id].gift = 1;
-  bs.tamed = 1; checkBadges(); save(); return id;
+  bs.tamed = 1; chron('tame' + b.id, `${b.n} ist bei dir eingezogen`, 'heart'); checkBadges(); save(); return id;
 }
 
 // ---------- Sternenturm ----------

@@ -149,11 +149,12 @@ function finishSpecial() {
   track('races'); track('coins', Math.round(R.coinV)); track('jumps', R.jumps); track('gems', R.gems); track('turbo', Math.round(R.turboT)); track('powerups', R.pups);
   if (win) track('wins'); if (ok && !R.crashes) track('perfect');
   const rw = rpgReward({ kind: X.kind, ok: win, place: win ? 1 : 3, wi: X.b ? X.b.wi : I.wi, f: X.f });
+  const bz = blitzRace({ ok: win, special: true }), recs = recRace({ coins: R.coinV, jumps: R.jumps, turbo: R.turboT });
   let title = '', body = '', chest = null, again = 'Nochmal', next = null;
   if (X.kind === 'boss') {
     const b = X.b, bs = bossState(b);
     if (win) {
-      bs.w++; bs.hw[h] = (bs.hw[h] || 0) + 1; const before = bs.tr; bs.tr = Math.min(10, bs.tr + (R.crashes ? 1 : 2)); track('bosswin');
+      bs.w++; if (bs.w === 1) chron('boss' + b.id, `${b.n} zum ersten Mal besiegt`, 'castle'); bs.hw[h] = (bs.hw[h] || 0) + 1; const before = bs.tr; bs.tr = Math.min(10, bs.tr + (R.crashes ? 1 : 2)); track('bosswin');
       if (bs.w === 1) { grantSticker('b_' + b.id); body += `<div class="rsticker"><img alt="" src="${stickerImg('b_' + b.id)}"><div><b>Neuer Sticker!</b><br><span class="muted">${esc(b.n)} im Album „Bosspferde“</span></div></div>`; }
       const up = heroBeat(h, b.id);
       const pity = !S.owned[b.drop[1]] && bs.w % 8 === 0;
@@ -167,7 +168,7 @@ function finishSpecial() {
   }
   if (X.kind === 'tower') {
     if (win) {
-      const first = X.f > S.tower.best; if (first) S.tower.best = X.f; track('towerup');
+      const first = X.f > S.tower.best; if (first) S.tower.best = X.f; track('towerup'); if (first && X.f % 10 === 0) chron('tower' + X.f, `Sternenturm: Etage ${X.f} erreicht`, 'tower');
       const tr = towerRewards(X.f), k = first ? 1 : .3, c2 = Math.round(tr.coins * k); S.coins += c2; lines.push([first ? 'Etagen-Belohnung' : 'Trainings-Belohnung', c2]); total += c2;
       const mg = {}; for (const m in tr.mats) { const v = addMat(m, tr.mats[m] * k); if (v) mg[m] = v; }
       if (Object.keys(mg).length) body += `<p class="center">${matTxt(mg, 'got')}</p>`;
@@ -188,7 +189,7 @@ function finishSpecial() {
   modal(`<h2>${esc(title)}</h2>${stH}<p class="muted center">${esc(X.kind === 'tower' ? `Sternenturm · ${I.name}` : X.name)}${X.kind !== 'tower' && h ? ' · ' + HERO_N[h] : ''}</p>
     <ul class="lines">${lines.map(([n, v]) => `<li><span>${esc(n)}</span><b>${v > 0 ? '+' : ''}${fmt(v)}</b></li>`).join('')}<li><span>Gesamt</span><span class="row" style="gap:6px"><span class="ic sm">${ico('coin')}</span>${fmt(total)}</span></li></ul>
     ${R.gems ? `<p class="row center" style="margin:6px 0 0"><span class="ic sm">${ico('gem')}</span><b>+${R.gems} Edelstein${R.gems > 1 ? 'e' : ''}</b></p>` : ''}
-    ${body}${rpgLines(rw)}
+    ${body}${rpgLines(rw)}${v21Lines(bz, recs, null)}
     ${chest ? `<div class="acts"><button class="btn sun" data-m="chest">${ico('chest')} ${esc(CHESTS[chest].n)} öffnen</button></div>` : ''}
     <div class="acts two">${next ? `<button class="btn mint" data-m="next">Etage ${next}</button>` : X.kind === 'raid' ? '' : `<button class="btn mint" data-m="again">${again}</button>`}<button class="btn ghost" data-m="adv">Zum Abenteuer</button></div>`,
     {

@@ -6,6 +6,29 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [2.1.0] – 2026-12-21
+
+Das Jeden-Tag-Update: mehr Gründe, regelmäßig vorbeizuschauen, und eine eigene Welt für die beiden. Spielstände laufen weiter; die Chronik ist beim ersten Öffnen schon mit allen bisherigen Abzeichen gefüllt.
+
+### Neu
+- **Eigene Nachrichten:** Die beiden Freundinnen können sich jetzt in eigenen Worten schreiben (bis 300 Zeichen, mit Stickern). Den Verlauf sehen nur die zwei verbundenen Spielerinnen, er liegt auf eurem eigenen Server. Die Textbausteine gibt es weiter, als Briefe und als Schnellantworten im Chat. Ungelesene Nachrichten zeigt der Tab der Freundin an, „gelesen“ steht unter der eigenen letzten Nachricht. Zur Schlafenszeit (`SLEEP_HOURS`) wird nicht geschrieben; mit `CHAT=0` lässt sich der Chat ganz abschalten.
+- **Wochenkiste:** Hufeisen gibt es fürs tägliche Vorbeischauen, für jede Mission und für die Wochenziele. Bei 5, 12, 20 und 30 Hufeisen öffnet sich eine Truhe. Dazu ein **Doppel-Ziel**: Haben beide Freundinnen 20 Hufeisen, bekommt jede eine Goldtruhe.
+- **Blitz-Events:** Am 1. und 16. jedes Monats startet eins von acht Kurz-Events mit einer Sonderregel für alle Rennen (Münzregen, Rückenwind, Sternennacht, Hüpfburg-Tage, Schatzsuche, Schneegestöber, Wellness-Wochen, Glitzer-Galopp). Blitz-Punkte aus Rennen, Missionen und Besuchen füllen eine Leiste mit sechs Belohnungen bis zum Pokal. Vergessene Belohnungen landen am Ende automatisch in der Schatzkammer.
+- **Familienturniere:** Die Spielleitung startet per Verwaltungsbefehl ein Turnier mit drei Rennen. Rangliste für alle auf dem Server, am Ende Gold-, Silber-, Bronze- oder Teilnehmerpokal mit Truhe und Edelsteinen.
+- **Chronik:** Der Stall schreibt automatisch Tagebuch (erste Siege, neue Pferde und Fohlen, besiegte und gezähmte Bosspferde, legendäre Beute, Turm-Etagen, Serien, Pokale …), dazu ein **Pokalregal** und **Rekorde**. Die Freundin sieht im Freundin-Tab die neuesten Einträge und Pokale.
+- **Fotobox im Stall:** Fotos vom eigenen Pferd mit Hintergrund (Stall, freigeschaltete Länder, Monats-Event), Pose, mit oder ohne Reiterin, sechs Rahmen und eigener Beschriftung. Auf dem Handy lässt sich das Foto direkt teilen oder in den Fotos sichern.
+- **Verwaltung:** neue Befehle `turnier [tage] [name]`, `turnier-stand`, `turnier-ende` und `blitz [id [tage]]` bzw. `blitz aus`. Beim Start bekommen alle Spielerinnen Post von der „Spielleitung“.
+- Einmaliges Fenster „Neu im Spiel!“ für alle, die schon spielen.
+
+### Geändert
+- Missionen bringen zusätzlich Hufeisen und Blitz-Punkte; Wochenmission und Team-Ziel je 3 Hufeisen.
+- Die Weltkarte zeigt oben das laufende Blitz-Event und ein laufendes Familienturnier.
+
+### Technik
+- Datenbank-Migration 3 (Tabellen `chat`, `chat_read`, `tourney_scores`) läuft beim Start automatisch.
+- Neue Umgebungsvariable `CHAT` (Standard an).
+- `scripts/check.js` prüft, dass die Blitz-Events in Server und Spiel übereinstimmen; `scripts/smoke.js` testet Chat und Turnier.
+
 ## [2.0.2] – 2026-12-21
 
 ### Behoben

@@ -2,7 +2,7 @@
 // ===================== Verbindung zum Server =====================
 const NET = {
   token: lsGet('gf-token', null), id: lsGet('gf-id', null), code: lsGet('gf-code', ''), rev: lsGet('gf-rev', 0),
-  online: true, me: null, friend: null, friendship: { xp: 0 }, fdata: null, inbox: [], inboxN: 0, limits: {}, ghosts: {}, syncT: 0, syncing: false, weekT: 0
+  online: true, me: null, friend: null, chatN: 0, tn: null, friendship: { xp: 0 }, fdata: null, inbox: [], inboxN: 0, limits: {}, ghosts: {}, syncT: 0, syncing: false, weekT: 0
 };
 async function api(method, path, body) {
   const h = { 'Content-Type': 'application/json' }; if (NET.token) h.Authorization = 'Bearer ' + NET.token;
@@ -34,6 +34,7 @@ async function pollInbox() {
   try {
     const r = await api('GET', '/api/inbox');
     const before = NET.inboxN; NET.inbox = r.items; NET.inboxN = r.items.length; NET.friendship = r.friendship || NET.friendship;
+    const cb = NET.chatN || 0; NET.chatN = r.chatN || 0; if (NET.chatN > cb && G.mode === 'hub' && !CHAT.open) { SFX.mail(); toast(`Neue Nachricht von ${NET.friend ? NET.friend.name : 'deiner Freundin'}!`); }
     if (NET.inboxN > before && before >= 0 && G.mode === 'hub') SFX.mail();
     if (!NET.friend && r.items.some(i => i.type === 'linked')) refreshFriend().then(() => { if (G.mode === 'hub' && !ST.mode && !document.querySelector('.modal')) rerender(); });
     updTop();
