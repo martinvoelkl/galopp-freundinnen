@@ -20,6 +20,6 @@ self.addEventListener('fetch', e => {
       .catch(() => caches.match(req.mode === 'navigate' ? '/' : req)));
     return;
   }
-  // Alles andere ist pro Version unveränderlich: erst Cache, dann Netz
-  e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); } return r; })));
+  // Alles andere ist pro Version unveränderlich: erst der Cache DIESER Version, dann Netz (nie Dateien einer älteren Version)
+  e.respondWith(caches.open(CACHE).then(c => c.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }))));
 });

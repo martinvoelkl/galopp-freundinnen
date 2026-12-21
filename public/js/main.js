@@ -282,6 +282,8 @@ async function boot() {
 }
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => {
+    const hadCtl = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtl && !window.__reloaded && G.mode !== 'race') { window.__reloaded = true; location.reload(); } });
     navigator.serviceWorker.register('/sw.js').then(reg => {
       reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) toast('Eine neue Version ist da – beim nächsten Öffnen ist sie aktiv.'); }); });
     }).catch(() => { });

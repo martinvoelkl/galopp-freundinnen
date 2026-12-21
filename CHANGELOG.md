@@ -6,6 +6,11 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [2.0.2] – 2026-12-21
+
+### Behoben
+- **Updates kamen auf dem Handy nur halb an:** Nach einem Update lieferte der Offline-Speicher noch Dateien der alten Version (alte Steuerung, altes Aussehen), obwohl die Version schon die neue anzeigte. Jetzt werden nur Dateien der aktuellen Version benutzt, und die App lädt sich nach einem Update von selbst neu (nie mitten im Rennen).
+
 ## [2.0.1] – 2026-12-21
 
 ### Behoben
