@@ -6,6 +6,11 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [2.0.1] – 2026-12-21
+
+### Behoben
+- **Springen und Wischen funktionierten im Rennen nicht** (v. a. auf dem Handy/Safari): Die Pause-Ebene lag unsichtbar über dem Spielfeld und hat alle Taps abgefangen. Jetzt gehen Taps und Wischer durch, nur der Pause-Knopf bleibt tippbar.
+
 ## [2.0.0] – 2026-12-21
 
 Das große Abenteuer-Update: Beute, Bosse und ganz viel Endgame. Spielstände aus 1.0 laufen weiter und werden beim ersten Öffnen automatisch umgestellt; wer von 1.0 kommt, bekommt eine Goldtruhe als Willkommensgeschenk.
