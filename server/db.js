@@ -34,7 +34,12 @@ const MIGRATIONS = [
    CREATE TABLE friendship (a TEXT NOT NULL, b TEXT NOT NULL, xp INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (a, b));
    CREATE TABLE ghosts (player_id TEXT NOT NULL, level INTEGER NOT NULL, time REAL NOT NULL, data TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (player_id, level));
    CREATE TABLE weekly (player_id TEXT NOT NULL, week TEXT NOT NULL, counters TEXT NOT NULL, PRIMARY KEY (player_id, week));
-   CREATE TABLE sendlog (player_id TEXT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (player_id, day, kind));`
+   CREATE TABLE sendlog (player_id TEXT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (player_id, day, kind));`,
+  // 2 (Version 2.0): gemeinsame Abenteuer und Tauschbörse
+  `CREATE TABLE raids (pair TEXT NOT NULL, week TEXT NOT NULL, boss TEXT NOT NULL, tier INTEGER NOT NULL, max INTEGER NOT NULL, hp INTEGER NOT NULL, dmg TEXT NOT NULL DEFAULT '{}', killed INTEGER, PRIMARY KEY (pair, week));
+   CREATE TABLE trades (id INTEGER PRIMARY KEY AUTOINCREMENT, from_id TEXT NOT NULL, to_id TEXT NOT NULL, give TEXT NOT NULL, want TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', created INTEGER NOT NULL, updated INTEGER NOT NULL);
+   CREATE INDEX trades_to ON trades (to_id, status);
+   CREATE INDEX trades_from ON trades (from_id, status);`
 ];
 
 function openDb(dir) {

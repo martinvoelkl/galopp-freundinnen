@@ -13,10 +13,12 @@ Ein Pferderennspiel fürs Handy für zwei Freundinnen: reiten, springen, Münzen
 | Länder | 24 (12 sofort, 12 Expeditionen – alle 14 Tage kommt eins dazu) |
 | Rennen | 120 + 3 Event-Rennen pro Monat |
 | Events | 12 (eins pro Monat, kommen jedes Jahr wieder) + Adventskalender |
-| Kleidung & Pferdezubehör | 132 Teile in 12 Kategorien, 22 Sets |
-| Pferde | 14 Rassen + unbegrenzt viele selbst gezüchtete Fohlen |
+| Kleidung & Pferdezubehör | 212 Teile in 12 Kategorien, 28 Sets, 5 Seltenheiten (bis Legendär und Mythisch) |
+| Pferde | 14 Rassen, 24 zähmbare Bosspferde, 6 Abenteuer-Pferde + unbegrenzt viele selbst gezüchtete Fohlen; Stufe 1–50, 21 Talente, 5 Sternenpferd-Stufen |
 | Upgrades | über 250 (Kleidung, 14 Gebäude mit 77 Ausbaustufen, Training, Power-Ups) |
-| Sammeln | 101 Sticker, 146 Abzeichen, 8 Tricks, 5 Liga-Stufen |
+| Abenteuer | 24 Bosse, Heldenstufen 0–10, endloser Sternenturm, wöchentliches gemeinsames Abenteuer, Monats-Saison mit 40 Stufen |
+| Handwerk | Truhen, Schmiede (+10, Veredeln, 12 Verzauberungen), 3 Berufe, 18 Rezepte, 6 Materialien, Tauschen |
+| Sammeln | Sticker-Album, 197 Abzeichen, 8 Tricks, 5 Liga-Stufen |
 | Freundschaft | 10 Stufen, 8 Geschenkarten, Briefe aus 28 Bausteinen, Geisterrennen, Team-Ziele |
 
 ## Auf der Synology einrichten
@@ -42,7 +44,7 @@ Weil das Repository privat ist, ist auch das Image zunächst privat. Zwei Mögli
    - Pfad: `/docker/galopp-freundinnen`
    - Quelle: *docker-compose.yml erstellen* und den Inhalt von [`docker-compose.yml`](docker-compose.yml) einfügen.
 3. **Unbedingt** `GAME_PIN` auf einen eigenen Familien-Code ändern – ohne ihn kann sich niemand neu anmelden.
-4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v1.0.0 läuft auf Port 8080`.
+4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v2.0.0 läuft auf Port 8080`.
 
 Im Heimnetz ist das Spiel jetzt unter `http://<NAS-IP>:8095` erreichbar.
 
@@ -119,13 +121,16 @@ sudo docker exec -it galopp-freundinnen npm run admin -- version        # instal
 
 | Tag | Inhalt |
 |---|---|
-| `1.0.0` | genau diese Version – **für die Synology empfohlen** |
-| `1.0` / `1` | jeweils neueste Version innerhalb von 1.0.x bzw. 1.x |
+| `2.0.0` | genau diese Version – **für die Synology empfohlen** |
+| `2.0` / `2` | jeweils neueste Version innerhalb von 2.0.x bzw. 2.x |
+| `1.0.0` | die erste Version ohne Abenteuer-Tab |
 | `latest` | neueste veröffentlichte Version |
 | `edge` | aktueller Stand von `main` (zum Testen) |
 | `sha-abc1234` | ein bestimmter Commit |
 
 **Update auf der Synology:** In `docker-compose.yml` die Versionsnummer beim `image:` ändern, dann *Container Manager → Projekt → galopp-freundinnen → Aktion → Erstellen* (zieht das neue Image und startet neu). Spielstände bleiben im `data`-Ordner erhalten. Die Handys laden die neue Version beim nächsten Öffnen.
+
+**Von 1.0 auf 2.0:** Vorher sicherheitshalber `npm run admin -- backup` ausführen (siehe oben), dann wie beschrieben auf `2.0.0` umstellen. Die Datenbank bekommt beim Start zwei neue Tabellen, die Spielstände werden beim ersten Öffnen auf dem Handy umgestellt – nichts geht verloren. Beide Handys sollten auf 2.0 sein, damit Tauschen und das gemeinsame Abenteuer funktionieren (einmal schließen und neu öffnen genügt).
 
 **Neue Version veröffentlichen:**
 ```sh
@@ -151,8 +156,10 @@ server/          Spieleserver (HTTP, API, SQLite, Verwaltung)
 public/          Web-App (wird so ausgeliefert, kein Build-Schritt)
   js/content/    Spielinhalte: Länder, Events, Kleidung, Pferde, Sticker, Abzeichen …
   js/art/        Zeichnungen (Pferde, Reiterinnen, Landschaften, Hindernisse)
-  js/game/       Rennen
-  js/ui/         Stall, Shop, Park, Freundin, Ziele
+  js/content/loot.js  Seltenheiten, Bosse, Abenteuer, Turm, Truhen, Rezepte, Talente
+  js/core/rpg.js      Beute, Schmiede, Talente, Saison (Spiellogik ab 2.0)
+  js/game/       Rennen, Bosse und Spezialrennen
+  js/ui/         Stall, Shop, Park, Freundin, Ziele, Abenteuer
 scripts/         Prüfung, Funktionstest, Versionswechsel
 ```
 

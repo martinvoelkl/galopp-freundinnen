@@ -52,7 +52,7 @@ VIEWS.goals = () => {
 function openAdvent(d) {
   const a = ADVENT[d - 1], now2 = new Date(); if (now2.getMonth() !== 11 || d > now2.getDate() || S.advent.opened.includes(d)) return;
   S.advent.opened.push(d); let txt = a.n, img = '';
-  if (a.t === 'coins') S.coins += a.v; if (a.t === 'gems') S.gems += a.v; if (a.t === 'item') S.owned[a.v] = 1;
+  if (a.t === 'coins') S.coins += a.v; if (a.t === 'gems') S.gems += a.v; if (a.t === 'item') ownItem(a.v);
   if (a.t === 'sticker') { const sid = grantRandomSticker({ ev: 'advent' }); txt = `Sticker: ${STICKER[sid].n}`; img = `<img alt="" src="${stickerImg(sid)}" style="width:96px;border-radius:12px">`; }
   if (a.t === 'horse' && !Object.values(S.horses).some(h => h.def.market === 'schnee')) { const id = 'h' + (++S.hseq); S.horses[id] = newHorseState(id, defFromMarket(HORSE.schnee)); S.horses[id].gift = 1; }
   SFX.unwrap(); checkBadges(); save();

@@ -63,7 +63,8 @@ function drawSky(c, w, vw, gy, t, camX) {
   } else {
     const sx = vw * .8, sy = top + (gy - top) * .26, rg = c.createRadialGradient(sx, sy, 8, sx, sy, 100);
     rg.addColorStop(0, rgba(w.sun, .9)); rg.addColorStop(1, rgba(w.sun, 0)); c.fillStyle = rg; c.fillRect(sx - 100, sy - 100, 200, 200);
-    c.fillStyle = w.sun; circ(c, sx, sy, 22);
+    sunRays(c, w, vw, gy, t);
+    c.fillStyle = w.sun; circ(c, sx, sy, 22); c.fillStyle = 'rgba(255,255,255,.55)'; circ(c, sx - 6, sy - 6, 7);
   }
   if (w.rainbow) { c.save(); c.globalAlpha = .45; const rx = vw * .35 - (camX * .02) % 200, ry = gy - 10; RAINBOW.forEach((col, i) => { c.strokeStyle = col; c.lineWidth = 7; c.beginPath(); c.arc(rx, ry, 190 - i * 7, Math.PI, TAU); c.stroke(); }); c.restore(); }
   if (w.aurora) {
@@ -74,8 +75,8 @@ function drawSky(c, w, vw, gy, t, camX) {
       c.fillStyle = b === 1 ? 'rgba(160,110,255,.16)' : 'rgba(80,255,170,.18)'; c.fill();
     }
   }
-  c.fillStyle = w.night ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.88)';
-  for (let i = 0; i < 5; i++) { const span = vw + 240, x = ((i * 290 - camX * .04 - t * 5) % span + span) % span - 120; cloud(c, x, top + 30 + hash(i * 3) * (gy - top) * .35, .7 + hash(i) * .6); }
+  for (let i = 0; i < 5; i++) { const span = vw + 240, x = ((i * 290 - camX * .04 - t * 5) % span + span) % span - 120; shadedCloud(c, x, top + 30 + hash(i * 3) * (gy - top) * .35, .7 + hash(i) * .6, w.night); }
+  drawFlock(c, w, vw, gy, t);
 }
 // Wahrzeichen (ferne Ebene)
 function landmark(c, k, x, y, w, t) {
@@ -214,18 +215,20 @@ function drawScene(c, w, camX, vw, vh, gy, t, opts) {
     const dx = k * sp + hash(k) * 70 - x0; if (dx < -90 || dx > vw + 90) continue;
     decor(c, w.decor[Math.floor(hash(k + 77) * w.decor.length)], dx, gy - 12, t, w);
   }
+  drawCritters(c, w, camX, vw, gy, t);
   // Boden
   c.fillStyle = w.gr.top; c.fillRect(0, gy - 14, vw, 14);
   c.fillStyle = w.gr.top2; for (let i = 0; i < vw / 9 + 2; i++) { const xx = ((i * 9 - camX) % 9 + 9) % 9 + i * 9 - 9; c.beginPath(); c.moveTo(xx, gy - 12); c.lineTo(xx + 3, gy - 19 - hash(Math.floor((i * 9 + camX) / 9)) * 4); c.lineTo(xx + 6, gy - 12); c.fill(); }
   c.fillStyle = vgrad(c, gy - 4, gy + 14, shade(w.gr.track, .06), shade(w.gr.track, -.06)); c.fillRect(0, gy - 4, vw, 18);
   c.fillStyle = shade(w.gr.track, -.1); for (let i = -1; i < vw / 46 + 2; i++) { const k = Math.floor(camX / 46) + i, xx = k * 46 - camX; c.fillRect(xx + hash(k) * 30, gy + 2 + hash(k + 9) * 8, 6 + hash(k + 3) * 8, 2); }
+  if (w.part === 'rain') trackPuddles(c, w, camX, vw, gy, t);
   c.fillStyle = w.gr.dirt; c.fillRect(0, gy + 14, vw, 7);
   c.fillStyle = vgrad(c, gy + 21, vh, w.gr.top2, shade(w.gr.top2, -.12)); c.fillRect(0, gy + 21, vw, vh - gy - 21);
   if (opts.rail !== false) {
     const ry = gy + 32, rc = w.night ? '#d8d0ea' : '#ffffff';
     c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(0, ry + 13, vw, 3);
     c.fillStyle = rc; c.fillRect(0, ry - 2, vw, 4); c.fillRect(0, ry + 6, vw, 3);
-    for (let i = -1; i < vw / 96 + 2; i++) { const k = Math.floor(camX / 96) + i, xx = k * 96 - camX; c.fillStyle = rc; c.fillRect(xx, ry - 4, 4, 18); if (k % 10 === 0) { c.fillStyle = '#e8457a'; c.fillRect(xx - 1, ry - 8, 6, 5); } }
+    for (let i = -1; i < vw / 96 + 2; i++) { const k = Math.floor(camX / 96) + i, xx = k * 96 - camX; c.fillStyle = rc; c.fillRect(xx, ry - 4, 4, 18); if (k % 10 === 0) { c.fillStyle = '#e8457a'; c.fillRect(xx - 1, ry - 8, 6, 5); } railBunting(c, xx, ry, k, t, w.night); }
   }
   if (vh - gy > 60) {
     const fx0 = camX * 1.15;
@@ -240,4 +243,5 @@ function drawScene(c, w, camX, vw, vh, gy, t, opts) {
       if (r > .55) { c.fillStyle = ['#ffffff', '#ffd23f', '#ff8fbf', '#c58cff'][Math.floor(r * 10) % 4]; circ(c, xx, yy - 8 * ps, 2.4 * ps); }
     }
   }
+  if (opts.rail !== false) drawForeground(c, w, camX, vw, vh, gy, t);
 }

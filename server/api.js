@@ -16,6 +16,7 @@ const SEND = {
   coins: { limit: 2, xp: 10 },
   invite: { limit: 2, xp: 4 }
 };
+const RAID_IDS = ['frost', 'sturm', 'lava', 'mond', 'meer', 'sonne'], RAID_TRIES = 3, TRADE_DAY = 8, TRADE_OPEN = 6;
 const MAX_SAVE = 1024 * 1024, MAX_PUBLIC = 64 * 1024, MAX_PAYLOAD = 4096, MAX_GHOST = 16 * 1024;
 
 class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -46,7 +47,18 @@ function createApi(db, cfg) {
     weekGet: db.prepare('SELECT counters FROM weekly WHERE player_id = ? AND week = ?'),
     weekPut: db.prepare('INSERT INTO weekly (player_id, week, counters) VALUES (?, ?, ?) ON CONFLICT(player_id, week) DO UPDATE SET counters = excluded.counters'),
     sendGet: db.prepare('SELECT n FROM sendlog WHERE player_id = ? AND day = ? AND kind = ?'),
-    sendAdd: db.prepare('INSERT INTO sendlog (player_id, day, kind, n) VALUES (?, ?, ?, 1) ON CONFLICT(player_id, day, kind) DO UPDATE SET n = n + 1')
+    sendAdd: db.prepare('INSERT INTO sendlog (player_id, day, kind, n) VALUES (?, ?, ?, 1) ON CONFLICT(player_id, day, kind) DO UPDATE SET n = n + 1'),
+    raidGet: db.prepare('SELECT * FROM raids WHERE pair = ? AND week = ?'),
+    raidIns: db.prepare('INSERT OR IGNORE INTO raids (pair, week, boss, tier, max, hp, dmg) VALUES (?, ?, ?, ?, ?, ?, ?)'),
+    raidKills: db.prepare('SELECT COUNT(*) AS n FROM raids WHERE pair = ? AND killed IS NOT NULL AND week < ?'),
+    raidUpd: db.prepare('UPDATE raids SET hp = ?, dmg = ?, killed = ? WHERE pair = ? AND week = ?'),
+    tradeIns: db.prepare('INSERT INTO trades (from_id, to_id, give, want, status, created, updated) VALUES (?, ?, ?, ?, \'open\', ?, ?)'),
+    tradeGet: db.prepare('SELECT * FROM trades WHERE id = ?'),
+    tradeSet: db.prepare('UPDATE trades SET status = ?, updated = ? WHERE id = ? AND status = \'open\''),
+    tradesFrom: db.prepare('SELECT * FROM trades WHERE from_id = ? AND status = \'open\' ORDER BY id DESC LIMIT 20'),
+    tradesTo: db.prepare('SELECT * FROM trades WHERE to_id = ? AND status = \'open\' ORDER BY id DESC LIMIT 20'),
+    tradeOpenN: db.prepare('SELECT COUNT(*) AS n FROM trades WHERE from_id = ? AND status = \'open\''),
+    board: db.prepare('SELECT id, name, girl, public FROM players ORDER BY last_seen DESC LIMIT 50')
   };
 
   // Saison-Start: ab hier werden neue Länder im Takt freigeschaltet
@@ -90,6 +102,28 @@ function createApi(db, cfg) {
     const h = +new Date().toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: cfg.tz }).slice(0, 2), a = +m[1], b = +m[2];
     return a > b ? (h >= a || h < b) : (h >= a && h < b);
   }
+  function used(p, kind) { return (st.sendGet.get(p.id, dayKey(), kind) || { n: 0 }).n; }
+  function pairOf(p) { const f = friendOf(p); return f ? pairKey(p.id, f.id).join(':') : p.id; }
+  function weekNum(wk) { const m = /^(\d{4})-W(\d{2})$/.exec(wk); return m ? +m[1] * 53 + +m[2] : 0; }
+  function raidRow(p) {
+    const pair = pairOf(p), wk = weekKey();
+    let r = st.raidGet.get(pair, wk);
+    if (!r) {
+      const tier = st.raidKills.get(pair, wk).n, boss = RAID_IDS[weekNum(wk) % RAID_IDS.length];
+      const max = Math.round(5000 * (1 + .6 * tier) * (pair.includes(':') ? 1 : .6) / 10) * 10;
+      st.raidIns.run(pair, wk, boss, tier, max, max, '{}'); r = st.raidGet.get(pair, wk);
+    }
+    return r;
+  }
+  function raidOut(p, r) { const d = json(r.dmg, {}), f = friendOf(p); return { week: r.week, boss: r.boss, tier: r.tier, max: r.max, hp: r.hp, killed: r.killed || null, dmg: { me: d[p.id] || 0, friend: f ? (d[f.id] || 0) : 0 } }; }
+  function cleanTrade(x) {
+    const o = { mats: {}, item: null };
+    if (x && x.mats && typeof x.mats === 'object') for (const k of Object.keys(x.mats).slice(0, 10)) { const n = Math.floor(+x.mats[k] || 0); if (/^[a-z]{2,12}$/.test(k) && n > 0 && n <= 99999) o.mats[k] = n; }
+    if (x && x.item && typeof x.item.id === 'string' && /^[A-Za-z0-9_]{1,24}$/.test(x.item.id)) o.item = { id: x.item.id, r: Math.max(0, Math.min(5, x.item.r | 0)), up: Math.max(0, Math.min(10, x.item.up | 0)) };
+    return o;
+  }
+  const isEmpty = x => !Object.keys(x.mats).length && !x.item;
+  function tradeOut(t) { return { id: t.id, from: t.from_id, to: t.to_id, give: json(t.give, {}), want: json(t.want, {}), created: t.created }; }
   function config() {
     return { version: cfg.version, needPin: !!cfg.pin, seasonStart, dropDays: cfg.dropDays, foalHours: cfg.foalHours, reminderMin: cfg.reminderMin, sleeping: sleeping(), sleepHours: cfg.sleepHours, day: dayKey(), week: weekKey(), now: Date.now() };
   }
@@ -211,6 +245,60 @@ function createApi(db, cfg) {
       if (!f) return { ghost: null };
       const g = st.ghostGet.get(f.id, +url.searchParams.get('L'));
       return { ghost: g ? { L: g.level, time: g.time, data: g.data } : null };
+    },
+
+    'GET /api/raid': (req) => { const p = auth(req); return { raid: raidOut(p, raidRow(p)), left: Math.max(0, RAID_TRIES - used(p, 'raid')) }; },
+
+    'POST /api/raid/hit': (req, body) => {
+      const p = auth(req), r = raidRow(p);
+      if (body.week && body.week !== r.week) throw new HttpError(409, 'Das Abenteuer dieser Woche ist schon vorbei – ein neues wartet!');
+      const n = used(p, 'raid'); if (n >= RAID_TRIES) throw new HttpError(429, 'Für heute sind alle Versuche verbraucht – morgen geht es weiter!');
+      const dmg = Math.max(0, Math.min(8000, Math.floor(+body.dmg || 0)));
+      st.sendAdd.run(p.id, dayKey(), 'raid');
+      const d = json(r.dmg, {}); d[p.id] = (d[p.id] || 0) + dmg;
+      const hp = Math.max(0, r.hp - dmg), killed = r.killed || (hp <= 0 ? Date.now() : null);
+      st.raidUpd.run(hp, JSON.stringify(d), killed, r.pair, r.week);
+      if (killed && !r.killed) { const f = friendOf(p); if (f) st.inboxAdd.run(f.id, p.id, 'raidwin', JSON.stringify({ boss: r.boss, week: r.week }), Date.now()); }
+      if (r.pair.includes(':') && dmg > 0) { const f = friendOf(p); if (f) { const [a, b] = pairKey(p.id, f.id); st.fsAdd.run(a, b, 4); } }
+      return { raid: raidOut(p, st.raidGet.get(r.pair, r.week)), left: Math.max(0, RAID_TRIES - n - 1) };
+    },
+
+    'GET /api/trades': (req) => { const p = auth(req); return { mine: st.tradesFrom.all(p.id).map(tradeOut), forMe: st.tradesTo.all(p.id).map(tradeOut) }; },
+
+    'POST /api/trade': (req, body) => {
+      const p = auth(req), f = friendOf(p);
+      if (!f) throw new HttpError(409, 'Ihr seid noch nicht verbunden.');
+      if (used(p, 'trade') >= TRADE_DAY) throw new HttpError(429, 'Für heute sind genug Tauschangebote unterwegs – morgen geht wieder was!');
+      if (st.tradeOpenN.get(p.id).n >= TRADE_OPEN) throw new HttpError(429, 'Du hast schon viele offene Angebote. Warte, bis deine Freundin antwortet.');
+      const give = cleanTrade(body.give), want = cleanTrade(body.want);
+      if (isEmpty(give) && isEmpty(want)) throw new HttpError(400, 'Der Tausch ist leer.');
+      const t = Date.now(), r = st.tradeIns.run(p.id, f.id, JSON.stringify(give), JSON.stringify(want), t, t), id = Number(r.lastInsertRowid);
+      st.sendAdd.run(p.id, dayKey(), 'trade');
+      st.inboxAdd.run(f.id, p.id, 'trade', JSON.stringify({ tid: id, give, want }), t);
+      const [a, b] = pairKey(p.id, f.id); st.fsAdd.run(a, b, 6);
+      return { id, friendship: { xp: fsXp(p.id, f.id) } };
+    },
+
+    'POST /api/trade/answer': (req, body) => {
+      const p = auth(req), t = st.tradeGet.get(+body.id);
+      if (!t || t.to_id !== p.id) throw new HttpError(404, 'Diesen Tausch gibt es nicht.');
+      const acc = !!body.accept, n = Date.now();
+      if (!st.tradeSet.run(acc ? 'done' : 'declined', n, t.id).changes) throw new HttpError(409, 'Dieser Tausch ist nicht mehr offen.');
+      if (acc) st.inboxAdd.run(t.from_id, p.id, 'trade_done', JSON.stringify({ tid: t.id, want: json(t.want, {}) }), n);
+      else st.inboxAdd.run(t.from_id, p.id, 'trade_back', JSON.stringify({ tid: t.id, give: json(t.give, {}), why: 'declined' }), n);
+      return { ok: true, give: json(t.give, {}), want: json(t.want, {}) };
+    },
+
+    'POST /api/trade/cancel': (req, body) => {
+      const p = auth(req), t = st.tradeGet.get(+body.id);
+      if (!t || t.from_id !== p.id) throw new HttpError(404, 'Diesen Tausch gibt es nicht.');
+      if (!st.tradeSet.run('cancel', Date.now(), t.id).changes) throw new HttpError(409, 'Dieser Tausch ist nicht mehr offen.');
+      return { ok: true, give: json(t.give, {}) };
+    },
+
+    'GET /api/board': (req) => {
+      auth(req); const month = dayKey().slice(0, 7);
+      return { players: st.board.all().map(r => { const pu = json(r.public, {}) || {}; return { id: r.id, name: r.name, girl: r.girl, season: pu.season && pu.season.id === month ? pu.season.xp || 0 : 0, tower: pu.tower || 0, gs: pu.gs || 0, bosses: pu.bosses || 0, hero: pu.hero || 0 }; }) };
     },
 
     'PUT /api/week': (req, body) => {

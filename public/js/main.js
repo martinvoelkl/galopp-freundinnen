@@ -14,9 +14,9 @@ function renderTitle(dt) {
   const ph = t * 170 / 21, fp = NET.friend && NET.friend.public;
   const frLook = fp ? lookFromPublic(fp) : Object.assign({}, S && S.player.girl === 'lucie' ? GIRLS.leni : GIRLS.lucie);
   const frH = fp && fp.active ? fp.active.def : { coat: '#e6b45a', mane: '#fff4d6', pat: 'blaze', size: .97 }, frEq = fp && fp.eq ? fp.eq : Object.assign({}, DEMO_EQ, { jacke: 'j2', pad: 'd2' });
-  drawHorse(c, { x: vw * .36, y: gy - 22, s: .78, ph: ph + 1.3, mode: 'run', h: frH, eq: gearFrom(frEq, fp && fp.custom), saddled: true, rider: { girl: frLook, eq: clothFrom(frEq) }, t });
+  drawHorse(c, { x: vw * .36, y: gy - 22, s: .78, ph: ph + 1.3, mode: 'run', h: frH, eq: gearFrom(frEq, fp && fp.custom, fp && fp.rar), saddled: true, rider: { girl: frLook, eq: clothFrom(frEq, fp && fp.rar) }, t, aura: fp && fp.rar ? Math.max(1, ...Object.values(fp.rar)) : 0, glow: frH.glow });
   const meH = S ? horseDef(adultIds()[0] && !horseState().foal ? S.active : adultIds()[0]) : HORSE.hafi, meEq = S ? S.eq : DEMO_EQ;
-  drawHorse(c, { x: vw * .56, y: gy, s: .9, ph, mode: 'run', h: meH, eq: gearFrom(meEq, S && S.custom), saddled: true, rider: { girl: S ? meLook() : GIRLS.leni, eq: clothFrom(meEq) }, t });
+  drawHorse(c, { x: vw * .56, y: gy, s: .9, ph, mode: 'run', h: meH, eq: gearFrom(meEq, S && S.custom), saddled: true, rider: { girl: S ? meLook() : GIRLS.leni, eq: clothFrom(meEq), face: 'smile' }, t, aura: S ? maxRarEq() : 0, glow: meH.glow });
   for (let i = 0; i < 6; i++) { const xx = ((i * 230 - TITLE.x) % (vw + 200) + vw + 200) % (vw + 200) - 100; drawCoin(c, xx, gy - 40 - Math.sin(i) * 16, t); }
 }
 
@@ -119,10 +119,10 @@ function enterGame(first) {
       <p>Das ist <b>${esc(horseState().name)}</b>, dein erstes Pferd. Pflege es im Stall, reite um die Welt und sammle Münzen für tolle Sachen.</p>
       <div class="card" style="text-align:left"><b>Deine Freundin</b><p class="small" style="margin:4px 0 0">Ihr spielt jede auf eurem eigenen Handy. Damit ihr euch Geschenke und Briefe schicken könnt, gibt eine von euch im Tab „Freundin“ den Code der anderen ein. Dein Code:</p><div class="code">${esc(NET.code)}</div></div></div>
       <div class="acts"><button class="btn" data-m="ok">Los geht's!</button></div>`, { open: m => drawHorse(m.querySelector('.hc').getContext('2d'), { x: 150, y: 190, s: 1.4, mode: 'stand', h: horseDef(), t: 1 }) });
-  } else welcomeBack();
+  } else { welcomeBack(); if (S.seen.v2 === 'pending') v2Welcome(); }
   if (CFG.sleeping) sleepScreen();
   checkBadges(); save();
-  if (NET.token) { pollInbox(); refreshFriend().then(() => { if (G.mode === 'hub' && !ST.mode) rerender(); }); refreshLimits(); }
+  if (NET.token) { pollInbox(); refreshFriend().then(() => { if (G.mode === 'hub' && !ST.mode) rerender(); }); refreshLimits(); refreshRaid().then(() => updTop()); }
 }
 function welcomeBack() {
   const dl = dailyLogin(); if (!dl) return;
@@ -209,11 +209,13 @@ const ACT = {
   fgift: () => refreshLimits().then(giftDialog), fletter: () => letterDialog(), fsticker: () => stickerDialog(),
   fwish: () => refreshFriend().then(wishDialog), fvisit: () => refreshFriend().then(visitDialog), fcare: () => refreshFriend().then(careHelpDialog),
   fteam: () => claimTeam(),
+  ftrade: () => refreshFriend().then(tradeDialog),
+  fraid: () => { SUB.adv = 'raid'; raidT = 0; setTab('adv'); $('main').scrollTop = 0; },
   // Ziele
   gsub: v => { SUB.goals = v; rerender(); },
   asub: v => { SUB.album = v; rerender(); },
   mclaim: v => { const txt = claimMission(+v); if (txt) { SFX.win(); toast(txt); checkBadges(); save(); rerender(); } },
-  wclaim: () => { const wm = weeklyMission(); if (S.wk.claimed || (S.wk.prog[wm.k] || 0) < wm.n) return; S.wk.claimed = true; S.gems += 2; S.coins += 300; SFX.win(); toast('Wochenmission geschafft: +2 Edelsteine, +300 Münzen!'); checkBadges(); save(); rerender(); },
+  wclaim: () => { const wm = weeklyMission(); if (S.wk.claimed || (S.wk.prog[wm.k] || 0) < wm.n) return; S.wk.claimed = true; S.gems += 2; S.coins += 300; addSeasonXp(200); SFX.win(); toast('Wochenmission geschafft: +2 Edelsteine, +300 Münzen, +200 Saisonpunkte!'); checkBadges(); save(); rerender(); },
   advent: v => openAdvent(+v),
   sview: v => {
     const s = STICKER[v]; if (!s) return; const n = S.album[v] || 0, canGive = n > 1 && NET.friend;
@@ -221,6 +223,7 @@ const ACT = {
       { on: k => { if (k === 'give') doSend('sticker', { id: v }, 0, `Sticker „${s.n}“ verschenkt!`).then(ok => { if (ok) { S.album[v]--; save(); rerender(); } }); } });
   }
 };
+Object.assign(ACT, ACT_EXTRA);
 document.addEventListener('click', e => {
   if (e.target.closest('.modal')) return;
   const tb = e.target.closest('[data-tab]');

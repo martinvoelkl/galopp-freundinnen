@@ -6,6 +6,37 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [2.0.0] – 2026-12-21
+
+Das große Abenteuer-Update: Beute, Bosse und ganz viel Endgame. Spielstände aus 1.0 laufen weiter und werden beim ersten Öffnen automatisch umgestellt; wer von 1.0 kommt, bekommt eine Goldtruhe als Willkommensgeschenk.
+
+### Neu
+- **Neuer Tab „Abenteuer“** mit Heldenstufe 0–10: Wer auf einer Stufe drei verschiedene Bosspferde besiegt, schaltet die nächste frei – Gegner werden stärker, die Beute besser.
+- **Beute in fünf Seltenheiten:** Gewöhnlich, Selten, Episch, Legendär, Mythisch. Jedes Teil kann zusätzliche Eigenschaften haben; legendäre und mythische Teile haben eins von **16 Spezialeffekten** (Sternenschweif, Phönix-Feder, Wolkenlauf, Glückshufe, Schutzengel …).
+- **80 einzigartige Beute-Teile** mit eigenen Zeichnungen: Flügel, Einhorn-Horn, Feuer-, Polarlicht- und Sternenmähnen, Galaxie-Schabracken, Kronen, Sternenumhang, leuchtende Hufe.
+- **24 Bosspferde** (eins pro Land) mit Spezialangriffen – sie werfen Hindernisse, preschen vor, machen Nebel oder holen ihre Herde. Mit Funkensternen schießt du zurück. Nach zehn Siegen lässt sich jedes Bosspferd zähmen und in den eigenen Stall holen.
+- **Sternenturm:** endlos viele Etagen mit wechselnden Regeln (Nacht, Nebel, Gegenwind, Doppel-Hindernisse, Rückenwind, Goldregen …) und acht Turm-Schätzen bis Etage 200.
+- **Gemeinsames Abenteuer für zwei:** Jede Woche ein großer Boss mit gemeinsamer Lebensleiste, drei Ritte pro Tag und Spielerin. Sechs Abenteuer mit eigenem 4-teiligem Set.
+- **Truhen** (Holz bis Saison), **Schmiede** (Aufwerten bis +10, Veredeln zur nächsten Seltenheit, Eigenschaften neu würfeln, 12 Verzauberungen) und **Werkstatt** mit drei Berufen (Sammeln, Schneidern, Sattlern) und 18 Rezepten.
+- **Sechs Materialien:** Sternenstaub, Glitzerperle, Zauberfaden, Mondstein, Einhornhaar, Phönixfeder.
+- **Pferde-Stufen 1–50** mit drei Talentbäumen (Wind, Feder, Glück; 21 Talente) und **Sternenpferd-Aufstieg** in fünf Stufen.
+- **Monats-Saison** mit 40 Belohnungsstufen, einem besonderen Saison-Teil und Rangliste (Saison, Turm, Ausrüstungswert, Bosse).
+- **Tauschen** mit der Freundin: Sachen und Materialien gegeneinander anbieten, annehmen oder ablehnen. Neues Geschenk „Glückstruhe“.
+- **51 neue Abzeichen** (jetzt 197), neue Missionen, Boss-Sticker im Album.
+
+### Verbessert
+- **Pferde mit Gesichtsausdruck:** größere Köpfe, glänzende Augen, die blinzeln, staunen, sich freuen, schläfrig oder entschlossen schauen; zuckende Ohren, bebende Nüstern, Fellstriche und wandernder Glanz.
+- **Lebendige Welten:** Tiere am Wegesrand (Hasen, Füchse, Enten, Erdmännchen, Krabben …), Vogelschwärme, Sonnenstrahlen, Wimpelketten, Pfützen, Zuschauer am Ziel und Abendrot.
+- **Park mit Tageszeiten und Jahreszeiten:** Schnee, Laub und Blüten, Teich mit Enten, grasende Pferde, Katze, Hund, Hase und Schmetterlinge, Laternen in der Nacht.
+- **Stall mit Details:** Sonnenstrahl mit Staub, schwingende Laterne, Spinne, Schwalbe, schlafende Katze auf dem Heu.
+- Seltene Ausrüstung glänzt im Shop, im Stall und im Rennen.
+
+### Technik
+- Spielstand-Version 3; ältere Spielstände werden ohne Verlust umgestellt.
+- Datenbank-Migration 2 (Tabellen `raids` und `trades`) läuft beim Start automatisch.
+- Neue Schnittstellen: `GET /api/raid`, `POST /api/raid/hit`, `GET /api/trades`, `POST /api/trade`, `POST /api/trade/answer`, `POST /api/trade/cancel`, `GET /api/board`.
+- Verwaltungsbefehl `delete` entfernt auch Tauschangebote und gemeinsame Abenteuer.
+
 ## [1.0.0] – 2026-12-20
 
 Erste Version als eigenständige Web-App mit Server – zwei echte Spielerinnen auf zwei Handys.

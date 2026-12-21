@@ -28,6 +28,8 @@ VIEWS.friend = () => {
     <button class="fact" data-a="fwish">${ico('wish')}<b>${esc(f.name)}s Wunschzettel</b><span>${(p.wishes || []).length ? `${p.wishes.length} Wünsche` : 'noch leer'}</span></button>
     <button class="fact" data-a="fvisit">${ico('visit')}<b>Hof besuchen</b><span>Pferde ansehen und Herzchen dalassen</span></button>
     <button class="fact" data-a="fcare">${ico('heart', '#ff5fa2')}<b>Pflegehilfe</b><span>Kümmere dich um ihre Pferde</span></button>
+    <button class="fact" data-a="ftrade">${ico('trade')}<b>Tauschen</b><span>Materialien und Beute tauschen</span></button>
+    <button class="fact" data-a="fraid">${ico('raid')}<b>Gemeinsames Abenteuer</b><span>${NET.raid ? (NET.raid.hp > 0 ? `noch ${fmt(NET.raid.hp)} Punkte` : 'diese Woche geschafft!') : 'Jede Woche ein neues'}</span></button>
   </div>
   <h3 class="sub">Team-Ziel dieser Woche</h3><div class="card"><b>${esc(tg.d)}</b><div class="bar" style="margin:8px 0 6px;height:14px"><i style="width:${Math.min(100, sum / tg.n * 100)}%;background:linear-gradient(90deg,#ff5fa2,#7fdcc4)"></i></div>
     <div class="row small"><span>Du: <b>${fmt(myT)}</b></span><span>${esc(f.name)}: <b>${fmt(frT)}</b></span><span class="grow"></span><span>${fmt(sum)} / ${fmt(tg.n)}</span></div>
@@ -106,8 +108,8 @@ function visitDialog() {
     <div class="acts two"><button class="btn ghost" data-m="x">Tschüss</button><button class="btn" data-m="hearts">${ico('heart', '#fff')} Herzchen dalassen</button></div>`, {
     cls: 'wide',
     open: m => {
-      let alive = true; const loop = () => { if (!alive || !m.isConnected) return; const a = fitCanvas(m.querySelector('.vpark')); drawPark(a.c, a.w, a.h, G.t, p.park || {}, (p.horses || []).map(x => ({ def: x.def, foal: x.foal && x.foal < 1 })), p.deko || [], meLook());
-        const b = fitCanvas(m.querySelector('.vhorse')); b.c.clearRect(0, 0, b.w, b.h); const s = Math.min(b.w * .8 / 125, b.h * .85 / 135); if (p.active) drawHorse(b.c, { x: b.w / 2 - 6 * s, y: b.h * .95, s, mode: 'stand', h: p.active.def, eq: gearFrom(p.eq || START_EQ, p.custom), saddled: true, rider: { girl: lookFromPublic(p), eq: clothFrom(p.eq || START_EQ) }, t: G.t });
+      let alive = true; const loop = () => { if (!alive || !m.isConnected) return; const a = fitCanvas(m.querySelector('.vpark')); drawPark(a.c, a.w, a.h, G.t, p.park || {}, (p.horses || []).map(x => ({ def: x.def, foal: x.foal && x.foal < 1 })), p.deko || [], meLook(), lookFromPublic(p));
+        const b = fitCanvas(m.querySelector('.vhorse')); b.c.clearRect(0, 0, b.w, b.h); const s = Math.min(b.w * .8 / 125, b.h * .85 / 135); if (p.active) drawHorse(b.c, { x: b.w / 2 - 6 * s, y: b.h * .95, s, mode: 'stand', h: p.active.def, eq: gearFrom(p.eq || START_EQ, p.custom, p.rar), saddled: true, rider: { girl: lookFromPublic(p), eq: clothFrom(p.eq || START_EQ, p.rar) }, t: G.t, aura: Math.max(1, ...Object.values(p.rar || {})), glow: p.active.def.glow, asc: p.asc });
         requestAnimationFrame(loop); };
       loop(); m._stop = () => alive = false;
     },
@@ -128,4 +130,51 @@ function claimTeam() {
   S.wk.team = true; S.coins += 800; S.gems += 2; const sid = grantRandomSticker({}); track('team'); checkBadges(); save(); SFX.win();
   modal(`<div class="center"><span class="ic big">${ico('trophy')}</span><h2>Team-Ziel geschafft!</h2><p>Du und ${esc(NET.friend.name)} seid ein super Team.</p><p><b>+800 Münzen · +2 Edelsteine</b></p><img alt="" src="${stickerImg(sid)}" style="width:96px;border-radius:12px"></div><div class="acts"><button class="btn" data-m="ok">Juhu!</button></div>`);
   rerender();
+}
+
+// ---------- Tauschbörse ----------
+function tradeable(id) { const it = ITEMS[id]; return it && (it.price > 0 || it.uniq) && !it.ev && id !== 'dC'; }
+async function tradeDialog() {
+  const f = NET.friend.name, p = friendPub(), T = { give: { mats: {}, item: null }, want: { mats: {}, item: null } };
+  let open = { mine: [], forMe: [] };
+  try { open = await api('GET', '/api/trades'); } catch (e) { }
+  const myItems = Object.keys(S.owned).filter(id => tradeable(id) && !Object.values(S.eq).includes(id)).sort((a, b) => rarOf(b) - rarOf(a));
+  const frItems = Object.keys(p.own || {}).filter(id => tradeable(id) && (!S.owned[id] || rarOf(id) < p.own[id])).sort((a, b) => p.own[b] - p.own[a]);
+  const step = k => k === 'staub' ? 10 : 1;
+  const side = (key, items, rar) => `<div class="tside"><div class="tmats">${MATS.map(m => { const v = T[key].mats[m.id] || 0, max = key === 'give' ? (S.mat[m.id] || 0) : 999; return `<div class="tm ${v ? 'on' : ''}"><span class="ic sm">${ico(m.id)}</span><span class="grow small">${esc(m.n)}${key === 'give' ? ` <span class="muted">(${fmt(S.mat[m.id] || 0)})</span>` : ''}</span><button class="btn ghost sm" data-m="${key}:${m.id}:-" ${v ? '' : 'disabled'}>−</button><b>${v}</b><button class="btn ghost sm" data-m="${key}:${m.id}:+" ${v + step(m.id) <= max ? '' : 'disabled'}>+</button></div>`; }).join('')}</div>
+    ${items.length ? `<div class="titems">${items.slice(0, 40).map(id => `<button class="ti ${T[key].item && T[key].item.id === id ? 'on' : ''} r${rar(id)}" data-m="${key}:item:${id}" title="${esc(ITEMS[id].n)}">${itemIco(ITEMS[id])}</button>`).join('')}</div>${T[key].item ? `<p class="small center" style="margin:4px 0 0">${esc(ITEMS[T[key].item.id].n)} ${rarTag(T[key].item.r)}</p>` : ''}` : `<p class="muted small">${key === 'give' ? 'Keine Sachen zum Tauschen (angezogene Sachen bleiben bei dir).' : `${esc(f)} hat nichts, was dir fehlt.`}</p>`}</div>`;
+  const offers = () => `${open.forMe.length ? `<h3 class="sub">Angebote von ${esc(f)}</h3>${open.forMe.map(t => `<div class="inbox-it"><div class="grow small">Gibt: <b>${esc(tradeTxt(t.give))}</b><br>Wünscht sich: <b>${esc(tradeTxt(t.want))}</b></div><button class="btn sm mint" data-m="acc:${t.id}">Annehmen</button><button class="btn sm ghost" data-m="dec:${t.id}">Nein</button></div>`).join('')}` : ''}
+    ${open.mine.length ? `<h3 class="sub">Deine offenen Angebote</h3>${open.mine.map(t => `<div class="inbox-it"><div class="grow small">Du gibst: <b>${esc(tradeTxt(t.give))}</b><br>Du wünschst dir: <b>${esc(tradeTxt(t.want))}</b></div><button class="btn sm ghost" data-m="can:${t.id}">Zurücknehmen</button></div>`).join('')}` : ''}`;
+  const render = m => { m.querySelector('.tbody').innerHTML = `${offers()}<h3 class="sub">Ich gebe</h3>${side('give', myItems, id => rarOf(id))}<h3 class="sub">Ich wünsche mir</h3>${side('want', frItems, id => p.own[id])}`; fillIcons(m); };
+  modal(`<h2>Tauschen mit ${esc(f)}</h2><p class="muted center small">Stell dir ein Angebot zusammen. ${esc(f)} kann es annehmen oder ablehnen. Willst du nur schenken, lass „Ich wünsche mir“ leer.</p><div class="tbody"></div>
+    <div class="acts two"><button class="btn ghost" data-m="x">Schließen</button><button class="btn" data-m="send">Angebot schicken</button></div>`, {
+    cls: 'wide', open: render,
+    on: (k, b, m) => {
+      const [a, c, d] = k.split(':');
+      if (a === 'give' || a === 'want') {
+        if (c === 'item') { const r = a === 'give' ? rarOf(d) : p.own[d]; T[a].item = T[a].item && T[a].item.id === d ? null : { id: d, r, up: a === 'give' ? (S.up[d] || 0) : 0 }; }
+        else { const v = (T[a].mats[c] || 0) + (d === '+' ? step(c) : -step(c)); T[a].mats[c] = Math.max(0, v); if (!T[a].mats[c]) delete T[a].mats[c]; }
+        SFX.pop(); render(m); return false;
+      }
+      if (a === 'acc' || a === 'dec') { const t = open.forMe.find(x => x.id === +c); answerTrade({ tid: t.id, give: t.give, want: t.want }, a === 'acc').then(ok => { if (ok) { open.forMe = open.forMe.filter(x => x.id !== t.id); render(m); } }); return false; }
+      if (a === 'can') { api('POST', '/api/trade/cancel', { id: +c }).then(r => { tradeTake(r.give); save(); open.mine = open.mine.filter(x => x.id !== +c); toast('Angebot zurückgenommen.'); render(m); }).catch(e => toast(e.message)); return false; }
+      if (a === 'send') {
+        const empty = x => !Object.keys(x.mats).length && !x.item;
+        if (empty(T.give) && empty(T.want)) { toast('Wähle etwas zum Tauschen aus.'); return false; }
+        if (!tradePay(T.give)) { toast('Das hast du gerade nicht.'); return false; }
+        save();
+        api('POST', '/api/trade', { give: T.give, want: T.want }).then(r => { if (r.friendship) NET.friendship = r.friendship; SFX.mail(); toast(empty(T.want) ? `Dein Geschenk ist unterwegs zu ${f}!` : `Dein Angebot ist unterwegs zu ${f}!`); track('social'); save(); refreshView(); })
+          .catch(e => { tradeTake(T.give); save(); toast(e.message); refreshView(); });
+      }
+    }
+  });
+}
+async function answerTrade(tp, accept) {
+  if (accept && !tradeCan(tp.want)) { toast('Dafür fehlt dir gerade etwas (angezogene Sachen kannst du nicht abgeben).'); return false; }
+  try {
+    const r = await api('POST', '/api/trade/answer', { id: tp.tid, accept });
+    if (accept) { tradePay(r.want); const got = tradeTake(r.give); SFX.win(); toast(got.length ? `Getauscht! Du bekommst: ${got.join(', ')}` : 'Getauscht!'); }
+    else toast('Tausch abgelehnt.');
+    save(); refreshView(); return true;
+  } catch (e) { toast(e.message); return e.status === 409; }
 }

@@ -8,6 +8,7 @@ const GIFTS = [
   { id: 'power', n: 'Power-Paket', p: 250, ico: 'shield', d: 'Sie startet das nächste Rennen mit Magnet und Schild' },
   { id: 'deko', n: 'Park-Deko', p: 300, ico: 'flowers', d: 'Etwas Hübsches für ihren Pferdepark', choose: 'deko' },
   { id: 'egg', n: 'Überraschungsei', p: 500, ico: 'gift', d: 'Ein zufälliges Kleidungsstück, das sie noch nicht hat' },
+  { id: 'chest', n: 'Glückstruhe', p: 600, ico: 'chest', d: 'Eine Holztruhe voller Beute für ihre Schatzkammer' },
   { id: 'coins', n: 'Münzbeutel', p: 0, ico: 'coin', d: 'Schenk ihr Münzen (100, 500 oder 1.000)', choose: 'coins' },
   { id: 'genes', n: 'Zuchtgutschein', p: 1000, ico: 'horseshoe', d: 'Sie darf eins deiner Pferde zur Fohlenzucht nutzen', choose: 'horse' }
 ];

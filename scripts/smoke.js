@@ -49,6 +49,22 @@ async function main() {
   await call('PUT', '/api/ghost', { L: 0, time: 42.5, data: 'AAAA' }, a.token);
   const g = await call('GET', '/api/ghost?L=0', null, b.token);
   ok(g.ghost && g.ghost.time === 42.5, 'Geisterrennen-Bestzeit wird geteilt');
+  // 2.0: gemeinsames Abenteuer, Tausch, Rangliste
+  const ra = await call('GET', '/api/raid', null, a.token);
+  ok(ra.raid && ra.raid.hp === ra.raid.max && ra.left === 3, `Gemeinsames Abenteuer: ${ra.raid.boss}, ${ra.raid.max} Punkte`);
+  const rh = await call('POST', '/api/raid/hit', { dmg: 700, week: ra.raid.week }, b.token);
+  const ra2 = await call('GET', '/api/raid', null, a.token);
+  ok(rh.left === 2 && ra2.raid.hp === ra.raid.max - 700 && ra2.raid.dmg.friend === 700, 'Abenteuer-Punkte werden für beide geteilt');
+  const tr = await call('POST', '/api/trade', { give: { mats: { staub: 20 } }, want: { mats: { mond: 1 } } }, a.token);
+  const ib = await call('GET', '/api/inbox', null, b.token);
+  ok(ib.items.some(i => i.type === 'trade' && i.payload.tid === tr.id), 'Tauschangebot kommt bei der Freundin an');
+  const ans = await call('POST', '/api/trade/answer', { id: tr.id, accept: true }, b.token);
+  let twice = false; try { await call('POST', '/api/trade/answer', { id: tr.id, accept: true }, b.token); } catch (e) { twice = /409/.test(e.message); }
+  ok(ans.give.mats.staub === 20 && twice, 'Tausch angenommen – und nur einmal');
+  const ia = await call('GET', '/api/inbox', null, a.token);
+  ok(ia.items.some(i => i.type === 'trade_done'), 'Die Anbieterin bekommt ihren Teil per Post');
+  const bd = await call('GET', '/api/board', null, a.token);
+  ok(bd.players.length >= 2, `Rangliste mit ${bd.players.length} Spielerinnen`);
   console.log('Alle Tests bestanden.');
 }
 main().catch(e => { console.error(e.message); process.exitCode = 1; }).finally(() => { if (child) child.kill('SIGTERM'); if (tmp) setTimeout(() => fs.rmSync(tmp, { recursive: true, force: true }), 300); });

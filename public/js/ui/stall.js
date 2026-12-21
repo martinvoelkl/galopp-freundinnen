@@ -4,7 +4,7 @@ const ST = { mode: null, anim: null, parts: [], brush: null, hooves: null, petCd
 VIEWS.stall = () => {
   const ids = Object.keys(S.horses), hs = horseState(), md = moodOf(hs), sv = statsFor(S.active), bl = bondLevel(hs);
   const foal = hs.foal;
-  let h = `<div class="hsw">${ids.length > 1 ? `<button class="btn ghost sm" data-a="hsw" data-v="-1" aria-label="Vorheriges Pferd">◀</button>` : ''}<div class="nm"><b>${esc(hs.name)}</b><span class="muted">${esc(hs.def.breed)}${foal ? ' · ' + esc(foalStage(hs)) : ''} · ${ids.indexOf(S.active) + 1}/${ids.length}</span></div>${ids.length > 1 ? `<button class="btn ghost sm" data-a="hsw" data-v="1" aria-label="Nächstes Pferd">▶</button>` : ''}</div>
+  let h = `<div class="hsw">${ids.length > 1 ? `<button class="btn ghost sm" data-a="hsw" data-v="-1" aria-label="Vorheriges Pferd">◀</button>` : ''}<div class="nm"><b>${esc(hs.name)}${hs.asc ? ` <span style="color:#ffb300">${'★'.repeat(hs.asc)}</span>` : ''}</b><span class="muted">${esc(hs.def.breed)}${foal ? ' · ' + esc(foalStage(hs)) : ` · Stufe ${hs.lvl}`} · ${ids.indexOf(S.active) + 1}/${ids.length}</span></div>${ids.length > 1 ? `<button class="btn ghost sm" data-a="hsw" data-v="1" aria-label="Nächstes Pferd">▶</button>` : ''}</div>
   <canvas class="stallc" id="cv-stall"></canvas>
   <div class="mood"><i style="background:${md.col}"></i>Laune: ${esc(md.n)} <span class="muted">· ${esc(md.d)}</span></div>
   ${foal ? `<div class="card foalbar" style="margin-top:10px"><b>${esc(hs.name)} wächst!</b> <span class="muted small">Noch etwa ${Math.max(1, Math.ceil((1 - foalProgress(hs)) * foalDuration() / 3.6e6))} Stunden. Jede Pflege lässt das Fohlen schneller wachsen.</span><div class="bar" style="margin-top:6px"><i style="width:${Math.round(foalProgress(hs) * 100)}%;background:#ff9f43"></i></div></div>` : ''}
@@ -15,13 +15,14 @@ VIEWS.stall = () => {
     <button class="btn mint" data-a="care" data-v="drink">${ico('drop')}Tränken</button>
     <button class="btn ${ST.mode === 'hoof' ? 'act' : 'mint'}" data-a="care" data-v="hoof">${ico('hoof')}Hufe</button>
     <button class="btn mint" data-a="care" data-v="pet">${ico('heart', '#ffd1e3')}Streicheln</button>
-    ${foal ? `<button class="btn ghost" disabled>${ico('foal')}Zu klein</button>` : `<button class="btn ${hs.saddled ? 'ghost' : 'sun'}" data-a="care" data-v="saddle">${ico('sattel', (ITEMS[S.eq.sattel] || ITEMS.s1).c1, '#fff')}${hs.saddled ? 'Absatteln' : 'Aufsatteln'}</button>`}
+    ${foal ? `<button class="btn ghost" disabled>${ico('foal')}Zu klein</button>` : `<button class="btn ${hs.saddled ? 'ghost' : 'sun'}" data-a="care" data-v="saddle">${(() => { const sc = (ITEMS[S.eq.sattel] || ITEMS.s1).c1; return ico('sattel', lum(sc) > .82 ? '#c9a06e' : sc, '#fff'); })()}${hs.saddled ? 'Absatteln' : 'Aufsatteln'}</button>`}
   </div>
   <p class="muted center small" id="stall-hint" style="margin:10px 0 0">${stallHint(hs)}</p>
   <h3 class="sub">Bindung & Tricks</h3><div class="card">
     <div class="bondbar"><b>Stufe ${bl}</b><div class="bar grow"><i style="width:${bl >= 10 ? 100 : Math.round((hs.bond - BOND[bl]) / (BOND[bl + 1] - BOND[bl]) * 100)}%;background:#ff5fa2"></i></div><span class="muted small">+${Math.floor(bl / 2)} auf alle Werte</span></div>
     <div class="tricks">${TRICKS.map(t => `<button class="chip ${t.lvl <= bl ? '' : ''}" data-a="trick" data-v="${t.id}" ${t.lvl <= bl && !foal ? '' : 'disabled style="opacity:.45"'}>${t.lvl <= bl ? '' : ico('lock').replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"') + ' '}${esc(t.n)}</button>`).join('')}</div>
     <p class="muted small" style="margin:8px 0 0">Bindung wächst durch Pflege und Rennen. Mit jeder Stufe lernt ${esc(hs.name)} einen neuen Trick.</p></div>
+  ${talentView(hs)}
   <h3 class="sub">Werte von ${esc(hs.name)}</h3><div class="card">${STATS.map(k => `<div class="stat">${ico(k)}<span>${STAT_N[k]}</span><div class="bar"><i style="width:${Math.min(100, sv.v[k] / 80 * 100)}%;background:${STAT_C[k]}"></i></div><b>${sv.v[k]}</b></div>`).join('')}
   <div class="perk" style="margin-top:6px"><span class="ic">${ico('star', '#ffd23f')}</span><span>${esc(hs.def.pd || PERKS[hs.def.perk] || '')}</span></div>${hs.def.parents ? `<p class="muted small" style="margin:4px 0 0">Eltern: ${esc(hs.def.parents.join(' & '))} · Generation ${hs.def.gen}</p>` : ''}</div>`;
   return h;
@@ -119,6 +120,7 @@ function drawStallBg(c, w, h, t, name) {
   c.strokeStyle = '#c9a040'; c.lineWidth = 1.5; for (let i = 0; i < w / 6; i++) { const x = i * 6 + hash(i) * 6, y = h * .82 + hash(i + 3) * h * .16; seg(c, x, y, x + 8 - hash(i + 5) * 16, y + 3); }
   c.strokeStyle = '#6b3f22'; c.lineWidth = 3; c.strokeRect(w * .86, h * .42, w * .12, h * .2); for (let i = 1; i < 4; i++) seg(c, w * .86 + i * w * .03, h * .42, w * .86 + i * w * .03, h * .62);
   c.fillStyle = '#e9c46a'; ell(c, w * .92, h * .44, w * .07, 8);
+  stallLife(c, w, h, t);
   if (S.park.deko) for (let i = 0; i < 9; i++) { const a = (Math.sin(t * 2 + i) + 1) / 2; c.fillStyle = `rgba(255,${200 + i * 5},120,${.5 + a * .5})`; circ(c, w * .05 + i * w * .11, h * .05 + Math.sin(i) * 4 + 6, 3.5); }
 }
 // Trick-Posen
@@ -148,7 +150,7 @@ DRAW.stall = (dt) => {
   const pose = ST.trick ? trickPose(ST.trick.id, ST.trick.p, t) : {};
   c.save();
   if (pose.spin != null) { c.translate(g.x, 0); c.scale(pose.spin || .01, 1); c.translate(-g.x, 0); }
-  drawHorse(c, { x: g.x, y: g.y, s: s / (hs.def.size || 1), mode: 'stand', h: hs.def, eq: hs.foal ? {} : gearEq(), saddled: hs.saddled && !hs.foal, t, ears: md.k === 'angry' || md.k === 'grumpy' ? 'back' : 'up', blink: (t % 3.7) > 3.55, emote: ST.trick ? null : em, pose });
+  drawHorse(c, { x: g.x, y: g.y, s: s / (hs.def.size || 1), mode: 'stand', h: hs.def, eq: hs.foal ? {} : gearEq(), saddled: hs.saddled && !hs.foal, t, ears: md.k === 'angry' || md.k === 'grumpy' ? 'back' : 'up', blink: (t % 3.7) > 3.55, emote: ST.trick ? null : em, pose, aura: hs.foal ? 0 : maxRarEq(), glow: hs.def.glow, asc: hs.asc, face: ST.trick || em === 'love' ? 'joy' : em === 'angry' ? 'angry' : md.k === 'grumpy' ? 'sad' : 'happy' });
   c.restore();
   c.save(); c.translate(g.x, g.y); c.scale(s, s);
   ensureDirt(hs);
@@ -182,4 +184,46 @@ function doTrick(id) {
   if (!tricksOf(hs).some(t => t.id === id)) { const tr = TRICKS.find(t => t.id === id); toast(`Diesen Trick lernt ${hs.name} bei Bindung Stufe ${tr.lvl}.`); return; }
   ST.trick = { id, p: 0 }; SFX.neigh(); track('trick'); addCare(hs, 'liebe', 3); save();
   const cvs = $('cv-stall'); if (cvs) cvs.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// ---------- Stufe, Talente, Sternenpferd ----------
+function talentView(hs) {
+  if (hs.foal) return `<h3 class="sub">Stufe & Talente</h3><div class="card"><p class="muted small" style="margin:0">Fohlen sammeln noch keine Erfahrung. Sobald ${esc(hs.name)} groß ist, bekommt es eigene Talente.</p></div>`;
+  const need = xpNeed(hs.lvl), max = hs.lvl >= HORSE_MAX_LVL, pts = talentPts(hs), free = talentFree(hs), rc = resetCost(hs);
+  return `<h3 class="sub">Stufe & Talente</h3><div class="card">
+    <div class="lvlbar"><b class="f">Stufe ${hs.lvl}</b>${hs.asc ? `<span class="stars2">${'★'.repeat(hs.asc)}</span>` : ''}<div class="bar grow"><i style="width:${max ? 100 : hs.xp / need * 100}%;background:#7b61ff"></i></div><span class="muted small">${max ? 'Höchststufe' : `${fmt(hs.xp)}/${fmt(need)} EP`}</span></div>
+    <p class="muted small" style="margin:6px 0 0">Talentpunkte: <b style="color:var(--rose)">${free} frei</b> von ${pts}. Jede Stufe bringt einen Punkt und +0,25 auf alle Werte. Erfahrung gibt es in jedem Rennen.</p>
+    <div class="ttrees">${TALENTS.map(tr => `<div class="ttree"><h4 style="color:${tr.col}">${esc(tr.n)} <span class="small muted">· ${talentSpent(hs, tr.id)}</span></h4>${tr.nodes.map(n => { const r = hs.tal[n.id] || 0, op = talentOpen(hs, n.id), can = canLearn(hs, n.id); return `<button class="tnode ${r >= n.max ? 'full' : ''} ${can ? 'can' : ''} ${op ? '' : 'lock'} ${n.tier === 3 ? 'cap' : ''}" data-a="tlearn" data-v="${n.id}"><span class="rk2">${r}/${n.max}</span><b>${esc(n.n)}</b><span>${esc(n.d(Math.max(1, r)))}</span>${op ? '' : `<span class="muted">ab ${n.tier * 5} Punkten in ${esc(tr.n)}</span>`}</button>`; }).join('')}</div>`).join('')}</div>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap">${rc ? `<button class="btn ghost sm" data-a="tres">Neu verteilen ${coinTxt(rc)}</button>` : ''}<span class="grow"></span>${canAscend(hs) ? `<button class="btn sun sm" data-a="asc">${ico('star', '#fff')} Sternenpferd werden</button>` : hs.asc >= MAX_ASC ? '<b class="muted small">Ein vollkommenes Sternenpferd!</b>' : `<span class="muted small">Ab Stufe ${HORSE_MAX_LVL}: Sternenpferd werden</span>`}</div></div>`;
+}
+Object.assign(ACT_EXTRA, {
+  tlearn: v => { const hs = horseState(), n = TNODE[v]; if (learnTalent(hs, v)) { SFX.power(); toast(`${n.n}: Stufe ${hs.tal[v]}`); rerender(); } else if (!talentOpen(hs, v)) toast(`Erst ${n.tier * 5} Punkte in diesem Baum verteilen.`); else if (talentFree(hs) <= 0) toast('Keine freien Talentpunkte – reite weiter, dann steigt dein Pferd auf!'); },
+  tres: () => { const hs = horseState(), c = resetCost(hs); modal(`<h2>Talente neu verteilen?</h2><p class="center">Alle Punkte von ${esc(hs.name)} kommen zurück und du kannst sie neu verteilen.</p><div class="acts two"><button class="btn ghost" data-m="x">Lieber nicht</button><button class="btn" data-m="ok" ${canPay(c) ? '' : 'disabled'}>Für ${coinTxt(c)}</button></div>`, { on: k => { if (k === 'ok' && pay(c)) { hs.tal = {}; save(); rerender(); toast('Alle Talentpunkte sind wieder frei!'); } } }); },
+  asc: () => { const hs = horseState(); modal(`<div class="center"><span class="ic big">${ico('star', '#ffb300')}</span><h2>${esc(hs.name)} wird ein Sternenpferd</h2></div><p>${esc(hs.name)} fängt wieder bei Stufe 1 an und die Talente werden zurückgesetzt. Dafür bekommt es <b>für immer</b>:</p><ul class="lines"><li><span>einen goldenen Stern ★</span><b>${hs.asc + 1}/${MAX_ASC}</b></li><li><span>auf alle Werte</span><b>+8 %</b></li><li><span>zusätzliche Talentpunkte</span><b>+2</b></li><li><span>einen goldenen Schimmer</span><b>✨</b></li></ul><div class="acts two"><button class="btn ghost" data-m="x">Noch nicht</button><button class="btn sun" data-m="ok">Aufsteigen!</button></div>`, { on: k => { if (k === 'ok' && ascendHorse(hs)) { SFX.win(); toast(`${hs.name} ist jetzt ein Sternenpferd ${'★'.repeat(hs.asc)}!`); ST.emote = 'love'; ST.emT = 3; rerender(); } } }); }
+});
+
+// ---------- Lebendiger Stall ----------
+function stallLife(c, w, h, t) {
+  // Sonnenstrahl durchs Fenster mit tanzendem Staub
+  const wx = w * .7, ww = Math.min(90, w * .22), wy = h * .1, wh = h * .22;
+  c.fillStyle = 'rgba(255,246,200,.16)'; c.beginPath(); c.moveTo(wx, wy + wh); c.lineTo(wx + ww, wy + wh); c.lineTo(wx + ww - w * .2, h * .82); c.lineTo(wx - w * .28, h * .82); c.fill();
+  for (let i = 0; i < 12; i++) { const k = (t * .05 + hash(i)) % 1, x = wx - k * w * .22 + hash(i + 3) * ww, y = wy + wh + k * (h * .6) + Math.sin(t + i) * 4; c.fillStyle = `rgba(255,250,220,${.6 * (1 - Math.abs(k - .5) * 2)})`; circ(c, x, y, 1.2); }
+  // Hufeisen über dem Fenster
+  c.strokeStyle = '#ffc53d'; c.lineWidth = 3; c.beginPath(); c.arc(wx + ww / 2, wy - 8, 6, Math.PI * .1, Math.PI * .9, true); c.stroke();
+  // Laterne
+  const lx = w * .5, sw = Math.sin(t * 1.2) * .06; c.save(); c.translate(lx, 0); c.rotate(sw); c.strokeStyle = '#5a3a22'; c.lineWidth = 1.5; seg(c, 0, 0, 0, h * .08);
+  const lg = c.createRadialGradient(0, h * .1, 2, 0, h * .1, 38); lg.addColorStop(0, 'rgba(255,214,120,.55)'); lg.addColorStop(1, 'rgba(255,214,120,0)'); c.fillStyle = lg; circ(c, 0, h * .1, 38);
+  c.fillStyle = '#5a3a22'; c.fillRect(-7, h * .08, 14, 3); c.fillStyle = '#ffe08a'; rrect(c, -5, h * .08 + 3, 10, 13, 3); c.fill(); c.fillStyle = '#5a3a22'; c.fillRect(-7, h * .08 + 16, 14, 3); c.restore();
+  // Spinnennetz in der Ecke
+  c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = .7; for (let i = 0; i < 5; i++) seg(c, w, 0, w - Math.cos(i * .39) * 34, Math.sin(i * .39) * 34); for (let r = 10; r <= 30; r += 10) { c.beginPath(); for (let i = 0; i < 5; i++) { const x = w - Math.cos(i * .39) * r, y = Math.sin(i * .39) * r; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+  c.fillStyle = '#3a2a22'; circ(c, w - 22, 14 + Math.sin(t * .8) * 6, 1.6);
+  // Schwalbe fliegt ab und zu durch
+  const sp = (t * .12) % 1; if (sp < .25) { const x = w * (1.1 - sp * 4.4), y = h * .2 + Math.sin(sp * 30) * 6, f = Math.sin(t * 16) * 4; c.fillStyle = '#2a2a40'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 8, y - f); c.lineTo(x + 4, y + 1); c.lineTo(x + 8, y + f * .5 + 2); c.closePath(); c.fill(); c.fillStyle = '#e8902a'; circ(c, x - 1, y, 1.2); }
+  // Eimer und Sattel an der Wand
+  const bx = w * .08, by = h * .86; c.fillStyle = '#5aa9e6'; c.beginPath(); c.moveTo(bx - 12, by - 18); c.lineTo(bx + 12, by - 18); c.lineTo(bx + 9, by); c.lineTo(bx - 9, by); c.fill(); c.fillStyle = '#bfe6ff'; ell(c, bx, by - 18, 12, 3); c.strokeStyle = '#8a8f99'; c.lineWidth = 1.2; c.beginPath(); c.arc(bx, by - 18, 12, Math.PI, 0); c.stroke();
+  const sd = ITEMS[S.eq.sattel] || ITEMS.s1, rx = w * .07, ry = h * .38; c.fillStyle = '#6b3f22'; c.fillRect(rx - 4, ry, 40, 4); c.fillStyle = sd.fx === 'rainbow' ? '#ff6b9a' : sd.c1; c.beginPath(); c.moveTo(rx, ry); c.quadraticCurveTo(rx + 2, ry - 14, rx + 10, ry - 12); c.quadraticCurveTo(rx + 16, ry - 8, rx + 24, ry - 12); c.quadraticCurveTo(rx + 32, ry - 14, rx + 32, ry); c.fill();
+  // Katze schläft auf dem Heuballen
+  const cx0 = w * .9, cy0 = h * .86; c.fillStyle = '#e9c46a'; rrect(c, cx0 - 30, cy0 - 22, 60, 24, 6); c.fill(); c.strokeStyle = '#c9a040'; c.lineWidth = 1.2; for (let i = 1; i < 4; i++) seg(c, cx0 - 28, cy0 - 22 + i * 6, cx0 + 28, cy0 - 22 + i * 6); c.strokeStyle = '#b5651d'; c.lineWidth = 2; seg(c, cx0 - 12, cy0 - 22, cx0 - 12, cy0 + 2); seg(c, cx0 + 12, cy0 - 22, cx0 + 12, cy0 + 2);
+  const br = 1 + Math.sin(t * 1.6) * .04; c.save(); c.translate(cx0, cy0 - 24); c.scale(br, 1 / br); c.fillStyle = '#ff9f43'; ell(c, 0, -5, 14, 7); circ(c, -11, -6, 6); c.beginPath(); c.moveTo(-15, -10); c.lineTo(-14, -16); c.lineTo(-10, -11); c.fill(); c.beginPath(); c.moveTo(-9, -11); c.lineTo(-6, -16); c.lineTo(-5, -10); c.fill(); c.fillStyle = '#e8902a'; for (let i = 0; i < 3; i++) ell(c, -2 + i * 5, -9, 1.2, 3); c.strokeStyle = '#2a1f1a'; c.lineWidth = 1; c.beginPath(); c.arc(-13, -6, 1.6, .2, Math.PI - .2); c.stroke(); c.beginPath(); c.arc(-8.5, -6, 1.6, .2, Math.PI - .2); c.stroke(); c.strokeStyle = '#ff9f43'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(12, -3); c.quadraticCurveTo(20, 2, 8, 3); c.stroke(); c.restore();
+  if ((t % 6) < 3) { const k = (t % 3) / 3; c.fillStyle = `rgba(90,58,120,${1 - k})`; c.font = '800 10px Nunito,sans-serif'; c.fillText('z', cx0 - 18 - k * 4, cy0 - 40 - k * 14); }
 }

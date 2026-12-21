@@ -13,12 +13,13 @@ VIEWS.shop = () => {
     const sel = itemFor(selId);
     h += `<canvas class="prev" id="cv-prev"></canvas>`;
     const set = setOf(sel.id);
-    h += `<div class="abar"><span class="ii">${itemIco(sel)}</span><div class="grow"><b class="f" style="font-size:18px">${esc(sel.n)}</b><div class="stc" style="justify-content:flex-start;margin-top:3px">${chips(sel.st) || '<span class="muted small">ohne Bonus</span>'}</div>${sel.fx === 'pegasus' ? '<div class="muted small">Extra: Doppelsprung in der Luft!</div>' : ''}${set ? `<div class="muted small">Teil vom ${esc(set.n)}</div>` : ''}</div>${shopBtn(sel)}</div>`;
+    const sr = rarOf(sel.id);
+    h += `<div class="abar"><span class="ii ${sr >= 3 ? 'r' + sr : ''}">${itemIco(sel)}</span><div class="grow"><b class="f" style="font-size:18px">${esc(sel.n)}${S.up[sel.id] ? ` <span class="upn2" style="font-size:14px">+${S.up[sel.id]}</span>` : ''}</b>${sr ? ' ' + rarTag(sr) : ''}<div class="stc" style="justify-content:flex-start;margin-top:3px">${chips(sr ? itemStats(sel.id) : sel.st) || '<span class="muted small">ohne Bonus</span>'}</div>${sr && sel.id !== 'dC' ? `<button class="btn ghost sm" style="margin-top:6px" data-a="itemview" data-v="${sel.id}">${ico('anvil')} Schmiede</button>` : ''}${sel.fx === 'pegasus' ? '<div class="muted small">Extra: Doppelsprung in der Luft!</div>' : ''}${set ? `<div class="muted small">Teil vom ${esc(set.n)}</div>` : ''}</div>${shopBtn(sel)}</div>`;
     if (sub === 'e') h += `<p class="muted small" style="margin:0 2px 10px">Diese Sachen gibt es nur im ${new Date().toLocaleDateString('de-DE', { month: 'long' })} – nächstes Jahr kommen sie wieder.</p>`;
     else h += `<div class="chips">${Object.keys(SLOTS).filter(k => SLOTS[k].g === sub).map(k => `<button class="chip ${slot === k ? 'on' : ''}" data-a="slot" data-v="${k}">${SLOTS[k].n}</button>`).join('')}</div>`;
     h += `<div class="items">${list.map(it0 => {
-      const it = itemFor(it0.id), own = S.owned[it.id], eq = S.eq[it.slot] === it.id, wished = S.fr.wishes.includes(it.id), st2 = setOf(it.id);
-      return `<button class="item ${eq ? 'eq' : ''} ${sel.id === it.id ? 'sel' : ''}" data-a="item" data-v="${it.id}">${wished ? `<span class="wishm">${ico('wish')}</span>` : ''}${st2 && !st2.ev ? `<span class="setm">Set</span>` : ''}<span class="ii">${itemIco(it)}</span><b>${esc(it.n)}</b><span class="stc">${chips(it.st)}</span><span class="pr">${eq ? 'Angezogen' : own ? 'Im Schrank' : it.price < 0 ? 'Geschenk' : coinTxt(it.price, it.gems)}</span></button>`;
+      const it = itemFor(it0.id), own = S.owned[it.id], eq = S.eq[it.slot] === it.id, wished = S.fr.wishes.includes(it.id), st2 = setOf(it.id), rr = rarOf(it.id);
+      return `<button class="item ${rr > 1 ? 'r' + rr : ''} ${eq ? 'eq' : ''} ${sel.id === it.id ? 'sel' : ''}" data-a="item" data-v="${it.id}">${S.up[it.id] ? `<span class="upn">+${S.up[it.id]}</span>` : ''}${wished ? `<span class="wishm">${ico('wish')}</span>` : ''}${st2 && !st2.ev ? `<span class="setm">Set</span>` : ''}<span class="ii">${itemIco(it)}</span><b>${esc(it.n)}</b><span class="stc">${chips(rr ? itemStats(it.id) : it.st)}</span>${rr > 1 ? rarTag(rr) : ''}<span class="pr">${eq ? 'Angezogen' : own ? 'Im Schrank' : it.price === -3 ? 'Beute' : it.price < 0 ? 'Geschenk' : coinTxt(it.price, it.gems)}</span></button>`;
     }).join('')}${sub !== 'e' ? ITEM_LIST.filter(i => i.slot === slot && i.price === -1 && !S.owned[i.id]).map(() => `<div class="item" style="opacity:.55"><span class="ii">${ico('gift')}</span><b>Freundschafts-Geschenk</b><span class="muted small">Kommt, wenn eure Freundschaft wächst.</span></div>`).join('') : ''}</div>`;
   }
   if (sub === 'sets') {
@@ -70,6 +71,6 @@ DRAW.shop = () => {
   else if (SUB.sel && ITEMS[SUB.sel]) eq[ITEMS[SUB.sel].slot] = SUB.sel;
   const hs = horseState(), H = hs.foal ? HORSE.hafi : hs.def, clothes = SUB.shop === 'k' || (SUB.shop === 'e' && SUB.sel && SLOTS[ITEMS[SUB.sel].slot].g === 'k');
   c.fillStyle = 'rgba(232,69,122,.08)'; ell(c, w / 2, h * .93, w * .36, 10);
-  if (clothes) { const s = Math.min(w / 120, h / 150) * 1.05; drawHorse(c, { x: w / 2 + 8 * s, y: h * 1.3, s: s * 1.35 / (H.size || 1), mode: 'stand', h: H, eq: gearFrom(eq, custom), saddled: true, rider: { girl: meLook(), eq: clothFrom(eq) }, t, noShadow: 1 }); }
-  else { const s = Math.min(w * .8 / 125, h * .8 / 135); drawHorse(c, { x: w / 2 - 6 * s, y: h * .94, s, mode: 'stand', h: H, eq: gearFrom(eq, custom), saddled: true, rider: SUB.shop === 'design' ? null : { girl: meLook(), eq: clothFrom(eq) }, t }); }
+  if (clothes) { const s = Math.min(w / 120, h / 150) * 1.05; drawHorse(c, { x: w / 2 + 8 * s, y: h * 1.3, s: s * 1.35 / (H.size || 1), mode: 'stand', h: H, eq: gearFrom(eq, custom), saddled: true, rider: { girl: meLook(), eq: clothFrom(eq) }, t, noShadow: 1, aura: maxRarEq(eq) }); }
+  else { const s = Math.min(w * .8 / 125, h * .8 / 135); drawHorse(c, { x: w / 2 - 6 * s, y: h * .94, s, mode: 'stand', h: H, eq: gearFrom(eq, custom), saddled: true, rider: SUB.shop === 'design' ? null : { girl: meLook(), eq: clothFrom(eq) }, t, aura: maxRarEq(eq), glow: H.glow }); }
 };

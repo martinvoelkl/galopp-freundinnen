@@ -13,18 +13,19 @@ function resize() {
   const s = getComputedStyle($('safe')); G.safeT = (parseFloat(s.paddingTop) || 0) / G.sc; G.safeB = (parseFloat(s.paddingBottom) || 0) / G.sc;
 }
 // ---------- Level-Generator ----------
-function genLevel(L, gemC, I) {
-  const r = rng(L * 977 + 31), D = I.D;
+function genLevel(L, gemC, I, X) {
+  const r = rng(X ? X.seed : L * 977 + 31), D = I.D, mods = (X && X.mods) || [], orbs = X && (X.hpMax || X.kind === 'raid');
+  const pairP = mods.includes('doppelt') ? .45 : 0, carP = mods.includes('karotten') ? .16 : .06;
   const obs = [], coins = [], items = [], ref = I.ev ? Math.max(0, I.L) : L;
   const kinds = [['low', 1], ['fence', 1]];
-  const lr = I.ev ? Math.round(D * (NLEV - 1)) : L;
+  const lr = I.ev || X ? Math.round(D * (NLEV - 1)) : L;
   if (lr >= 2) kinds.push(['gap', .8]); if (lr >= 4) kinds.push(['mover', .7]); if (lr >= 7) kinds.push(['high', .8]); if (lr >= 11) kinds.push(['wide', .7]);
   const tot = kinds.reduce((a, k) => a + k[1], 0);
   const pk = () => { let v = r() * tot; for (const k of kinds) { v -= k[1]; if (v <= 0) return k[0]; } return 'low'; };
   const dims = { low: [34, 28], fence: [18, 42], high: [20, 58], wide: [84, 30], mover: [28, 26] };
   const mk = (kind, x) => {
     let w, h; if (kind === 'gap') { w = Math.round(64 + D * 88 + r() * 26); h = 0; } else [w, h] = dims[kind];
-    const o = { x, w, h, kind }; if (kind === 'mover') { o.vx = 30 + r() * 30 + D * 45; o.rot = 0; }
+    const o = { x, w, h, kind }; if (kind === 'mover') { o.vx = (30 + r() * 30 + D * 45) * (mods.includes('flink') ? 1.6 : 1); o.rot = 0; }
     obs.push(o);
     if (kind !== 'mover' && r() < .75) { const n = 5, peak = Math.max(h, 18) + 36; for (let i = 0; i < n; i++) { const u = i / (n - 1); coins.push({ x: x - 34 + (w + 68) * u, y: 22 + Math.sin(u * Math.PI) * peak }); } }
     return o;
@@ -32,19 +33,22 @@ function genLevel(L, gemC, I) {
   let x = 760; const end = I.len - 520;
   while (x < end) {
     const a = mk(pk(), x); let tail = x + a.w + (a.kind === 'mover' ? 120 : 0);
-    if (lr >= 16 && r() < .1 + D * .25 && a.kind !== 'gap') { const b = mk(r() < .5 ? 'low' : 'fence', tail + 170 + r() * 50); tail = b.x + b.w; }
+    if ((lr >= 16 || pairP) && r() < .1 + D * .25 + pairP && a.kind !== 'gap') { const b = mk(r() < .5 ? 'low' : 'fence', tail + 170 + r() * 50); tail = b.x + b.w; }
     const gap = Math.round(lerp(540, 300, D) + r() * 220 + (lr < 3 ? 140 : 0));
     const c0 = tail + 110, c1 = tail + gap - 110;
     if (c1 - c0 > 60) { const pat = r(); for (let cxp = c0; cxp < c1; cxp += 29) coins.push({ x: cxp, y: pat < .55 ? 22 : pat < .8 ? 92 + 22 * D : 34 + Math.sin((cxp - c0) / 38) * 18 }); }
     const mid = tail + gap / 2, rr = r();
-    if (rr < .06) items.push({ x: mid, y: 58, t: 'carrot' });
-    else if (rr < .1) items.push({ x: mid, y: 64, t: ['magnet', 'double', 'shield'][Math.floor(r() * 3)] });
+    if (rr < carP) items.push({ x: mid, y: 58, t: 'carrot' });
+    else if (rr < carP + .04) items.push({ x: mid, y: 64, t: ['magnet', 'double', 'shield'][Math.floor(r() * 3)] });
+    else if (orbs && rr < carP + .04 + .5) items.push({ x: mid + 10, y: 46 + r() * 70, t: 'orb' });
+    const mr = r(); if (mr < .045) items.push({ x: mid - 52, y: 96 + r() * 30, t: 'perle' }); else if (mr < .11) items.push({ x: mid - 52, y: 70 + r() * 40, t: 'staub' });
     if (r() < .045 * gemC) items.push({ x: mid + 46, y: 118 + r() * 34, t: 'gem' });
     x = tail + gap;
   }
   if (!items.some(i => i.t === 'gem')) items.push({ x: I.len * .62, y: 130, t: 'gem' });
   if (!items.some(i => i.t === 'carrot')) items.push({ x: I.len * .5, y: 58, t: 'carrot' });
-  if (!items.some(i => i.t !== 'gem' && i.t !== 'carrot')) items.push({ x: I.len * .33, y: 64, t: 'magnet' });
+  if (!items.some(i => ['magnet', 'double', 'shield'].includes(i.t))) items.push({ x: I.len * .33, y: 64, t: 'magnet' });
+  if (orbs) { const n = items.filter(i => i.t === 'orb').length; for (let k = n; k < 12; k++) items.push({ x: 900 + (I.len - 1600) * (k + .5) / 12, y: 120, t: 'orb' }); }
   const ok = coins.filter(cn => !obs.some(o => o.kind !== 'gap' && o.kind !== 'mover' && cn.x > o.x - 14 && cn.x < o.x + o.w + 14 && cn.y < o.h + 12)).sort((a, b) => a.x - b.x);
   obs.sort((a, b) => a.x - b.x);
   return { obs, coins: ok, items };
@@ -68,9 +72,12 @@ function encodeGhost(px, py) { const n = px.length, b = new Uint8Array(n * 3); f
 function decodeGhost(str) { try { const s = atob(str), n = s.length / 3, px = new Float32Array(n), py = new Float32Array(n); for (let i = 0; i < n; i++) { px[i] = (s.charCodeAt(i * 3) | s.charCodeAt(i * 3 + 1) << 8) * 4; py[i] = s.charCodeAt(i * 3 + 2); } return { px, py }; } catch (e) { return null; } }
 const GHOST_DT = .2;
 // ---------- Start ----------
-async function startRace(L, ghostRaw) {
+async function startRace(L, ghostRaw, X) {
   decayAll();
-  const I = levelInfo(L), P = raceParams(S.active, I.w), lv = genLevel(L, P.gemC, I);
+  const I = X ? X.I : heroAdjust(levelInfo(L), S.hero.sel || 0), P = raceParams(S.active, I.w, X), lv = genLevel(L, P.gemC, I, X);
+  const mods = (X && X.mods) || [];
+  if (mods.includes('gegenwind')) P.spd *= .9; if (mods.includes('rueckenwind')) P.spd *= 1.12; if (mods.includes('muede')) P.drain *= 1.35;
+  if (mods.includes('herz')) P.hearts = Math.max(1, P.hearts - 1); if (mods.includes('gold')) P.coin *= 2;
   const r1 = rivalLook(L * 3 + 1), r2 = rivalLook(L * 3 + 2), r3 = rivalLook(L * 3 + 5);
   const rivals = [
     { name: I.ev ? 'Mia' : I.w.rivals[0], x: -80, v: I.r1, look: r1, lane: -26, ph: 2, col: '#3d8bd9' },
@@ -81,11 +88,12 @@ async function startRace(L, ghostRaw) {
     const g = decodeGhost(ghostRaw.data), pub = NET.friend.public || {};
     if (g && g.px.length > 3) {
       const fh = pub.active && pub.active.def ? pub.active.def : HORSE.hafi;
-      ghost = { name: NET.friend.name, ghost: g, time: ghostRaw.time, x: 0, look: { h: fh, girl: lookFromPublic(pub), eq: clothFrom(pub.eq || START_EQ), gear: gearFrom(pub.eq || START_EQ, pub.custom) }, lane: -14, ph: 1, col: '#ff5fa2', friend: true };
+      ghost = { name: NET.friend.name, ghost: g, time: ghostRaw.time, x: 0, look: { h: fh, girl: lookFromPublic(pub), eq: clothFrom(pub.eq || START_EQ, pub.rar), gear: gearFrom(pub.eq || START_EQ, pub.custom, pub.rar) }, lane: -14, ph: 1, col: '#ff5fa2', friend: true };
       rivals.unshift(ghost);
     }
   }
   if (!ghost) rivals.unshift({ name: 'Lotte', x: -40, v: (I.r1 + I.r2) / 2 * .97, look: r3, lane: -14, ph: 1, col: '#ff9f43' });
+  if (X) { rivals.length = 0; rivals.push(specialRival(X, I)); }
   rivals.forEach(r => { r.y = 0; r.vy = 0; r.fin = null; });
   Object.assign(R, {
     L, I, w: I.w, ghostRaw, obs: lv.obs, coins: lv.coins, items: lv.items, len: I.len, nCoins: lv.coins.length, P, rivals, ghost,
@@ -93,7 +101,7 @@ async function startRace(L, ghostRaw) {
     shN: P.startShield ? 1 : 0, shT: P.startShield ? 999 : 0, mag: P.startMagnet ? 8 : 0, dbl: 0, turbo: P.startTurbo,
     coinV: 0, coinN: 0, gems: 0, crashes: 0, jumps: 0, pups: 0, turboT: 0, t: 0, ph: 0, fin: false, over: false, endT: 0, stumble: 0, exh: false, jbuf: 0,
     fx: [], fl: [], amb: [], help: false, paused: false, banner: null, shake: 0, place: 0, fplace: 0, done: false,
-    gx: [], gy: [], gT: 0,
+    gx: [], gy: [], gT: 0, X: X || null, boss: X && (X.hpMax || X.kind === 'raid') ? rivals[0] : null, mods, coinCnt: 0, phoenix: P.phoenix || 0, mpick: {}, dmg: 0, shots: [], fogT: 0, cleared: 0, hopV: 0, trailT: 0, bonusV: 0,
     tut: L === 0 && !S.tut.race ? { step: 0, t: 0 } : null
   });
   if (S.boost) { S.boost = null; save(); }
@@ -101,7 +109,8 @@ async function startRace(L, ghostRaw) {
   for (let i = 0; i < (AMBN[R.w.part] || 0); i++) R.amb.push(newAmb(true));
   G.mode = 'race'; showScreen('racehud');
   if (R.tut) setBanner('Wische nach rechts → schneller!\nJe schneller, desto mehr Münzen.', 99);
-  else setBanner(ghost ? `Geisterrennen gegen ${ghost.name}!\nIhre Bestzeit: ${ghost.time.toFixed(1)} s` : `${I.w.land === 'Event' ? 'Event' : I.w.land} · ${I.name}`, 2.6);
+  else if (X) setBanner(X.kind === 'raid' ? `${X.name}!\nSammle Funkensterne und wirf sie!` : X.kind === 'boss' ? `${X.name}\nSammle Funkensterne – sie bremsen das Bosspferd!` : `Sternenturm · ${I.name}${mods.length ? '\n' + mods.map(m => TOWER_MOD[m].n).join(' · ') : ''}`, 3);
+  else setBanner(ghost ? `Geisterrennen gegen ${ghost.name}!\nIhre Bestzeit: ${ghost.time.toFixed(1)} s` : `${I.w.land === 'Event' ? 'Event' : I.w.land} · ${I.name}${I.hero ? ' · ' + HERO_N[I.hero] : ''}`, 2.6);
   if (P.md.k === 'grumpy' || P.md.k === 'angry') float(`${horseState().name} ist ${P.md.n.toLowerCase()} …`, '#ffd1e3', 40);
   if (ghost) track('ghost');
   SFX.neigh();
@@ -214,16 +223,17 @@ function updRace(dt) {
   }
   dt *= slow; R.t += dt;
   const P = R.P;
-  let tgt = TIERS[R.tier].v * P.spd;
+  let tgt = TIERS[R.tier].v * P.spd * (R.tier === 4 ? 1 + (P.turboSpd || 0) : 1);
+  if (P.draft && R.rivals.some(r => r.x > R.px && r.x - R.px < 260)) tgt *= 1 + P.draft;
   if (R.stumble > 0) { tgt *= .45; R.stumble -= dt; }
   if (R.over) tgt = 0;
   if (R.fin) tgt = Math.max(60, R.spd * .97);
   R.spd += (tgt - R.spd) * Math.min(1, dt * 2.6);
-  let d = TIERS[R.tier].d; if (R.turbo > 0) { R.turbo -= dt; if (R.tier === 4) d = 0; }
+  let d = TIERS[R.tier].d; if (R.tier === 4) d *= 1 - (P.turboSave || 0); if (d < 0) d *= P.quelle || 1; if (R.turbo > 0) { R.turbo -= dt; if (R.tier === 4) d = 0; }
   if (R.tier === 4 && !R.fin) R.turboT += dt;
   R.st = clamp(R.st - (d > 0 ? d * P.drain : d * P.regen) * dt, 0, P.stMax);
   if (R.st <= 0 && R.tier >= 2 && !R.fin) { R.tier = 1; R.exh = true; float('Puh! Zu erschöpft …', '#ffd1e3', 10); SFX.down(); }
-  if (R.exh && R.st > P.stMax * .3) { R.exh = false; float('Wieder fit!', '#d9f7ef', 10); }
+  if (R.exh && R.st > P.stMax * .3 * (1 - Math.min(.6, P.exhRec || 0))) { R.exh = false; float('Wieder fit!', '#d9f7ef', 10); }
   R.px += R.spd * dt; R.ph += dt * R.spd / 21;
   if (!R.ground) { R.vy -= GRAV * dt; R.y += R.vy * dt; if (R.y <= 0) { R.y = 0; R.vy = 0; R.ground = true; R.airJ = 0; SFX.land(); dust(4); if (R.jbuf > 0) jump(); } }
   R.jbuf -= dt;
@@ -235,17 +245,21 @@ function updRace(dt) {
   for (const o of R.obs) {
     if (o.x > R.px + G.vw + 200) break;
     if (o.vx && o.x - R.px < G.vw + 40 && !o.hit) { o.x -= o.vx * dt; o.rot = (o.rot || 0) - o.vx * dt / 13; }
-    if (o.hit || R.fin || R.over || o.x + o.w < R.px - 40) continue;
+    if (o.dy < 0) { o.vy = (o.vy || 0) + 1100 * dt; o.dy = Math.min(0, o.dy + o.vy * dt); if (o.dy === 0) { SFX.land(); for (let i = 0; i < 6; i++) R.fx.push({ x: o.x + o.w / 2, y: 4, vx: (Math.random() - .5) * 160, vy: 40 + Math.random() * 60, t: .5, m: .5, k: 'dust', c: R.w.gr.track }); } }
+    if (!o.hit && !o.passed && o.x + o.w < R.px - 18) { o.passed = 1; R.cleared++; if (P.hopCoins) { const v = P.hopCoins * R.I.cv; R.coinV += v; R.hopV += v; R.fl.push({ x: R.px, y: R.y + 80, txt: '+' + Math.round(v), col: '#ff9ec7', t: .8 }); } if (o.thrown && R.boss && !R.fin) bossHit(R.boss, R.X.kind === 'raid' ? 15 : 4, 'Ausgewichen!'); }
+    if (o.hit || R.fin || R.over || o.x + o.w < R.px - 40 || o.dy < -12) continue;
     if (o.kind === 'gap') { if (R.ground && R.px > o.x + 14 && R.px < o.x + o.w - 14) crash(o, true); }
     else { const hx0 = R.px - 16, hx1 = R.px + 22; if (hx1 > o.x + 3 && hx0 < o.x + o.w - 3 && R.y < o.h - 3) crash(o, false); }
   }
   const cxp = R.px + 8;
   for (const cn of R.coins) {
     if (cn.got) continue; if (cn.x > R.px + 420) break; if (cn.x < R.px - 80) continue;
-    if (R.mag > 0 && Math.abs(cn.x - cxp) < 170) { cn.x += (cxp - cn.x) * Math.min(1, dt * 7); cn.y += (R.y + 45 - cn.y) * Math.min(1, dt * 7); }
+    if ((R.mag > 0 && Math.abs(cn.x - cxp) < 170) || (P.magR && Math.abs(cn.x - cxp) < P.magR && Math.abs(cn.y - R.y - 45) < P.magR + 30)) { cn.x += (cxp - cn.x) * Math.min(1, dt * 7); cn.y += (R.y + 45 - cn.y) * Math.min(1, dt * 7); }
     if (Math.abs(cn.x - cxp) < 26 && cn.y > R.y - 8 && cn.y < R.y + 98) {
-      cn.got = true; const v = R.I.cv * TIERS[R.tier].m * (R.dbl > 0 ? 2 : 1) * P.coin;
-      R.coinV += v; R.coinN++; SFX.coin(); R.fl.push({ x: cn.x, y: cn.y + 10, txt: '+' + Math.round(v), col: '#ffd23f', t: .7 });
+      cn.got = true; let v = R.I.cv * TIERS[R.tier].m * (R.dbl > 0 ? 2 : 1) * P.coin * (R.tier === 4 ? 1 + (P.starTrail || 0) : 1); R.coinCnt++;
+      const gold = P.goldhuf && R.coinCnt % 10 === 0; if (gold) v *= P.goldhuf;
+      R.coinV += v; R.coinN++; SFX.coin(); R.fl.push({ x: cn.x, y: cn.y + 10, txt: (gold ? 'Gold! +' : '+') + Math.round(v), col: gold ? '#ffb300' : '#ffd23f', t: gold ? 1 : .7, big: gold });
+      if (gold) for (let i = 0; i < 8; i++) R.fx.push({ x: cn.x, y: cn.y, vx: (Math.random() - .5) * 180, vy: (Math.random() - .5) * 180, t: .6, m: .6, k: 'spark', c: '#ffd23f' });
     }
   }
   R.coins = R.coins.filter(cn => !cn.got);
@@ -254,13 +268,19 @@ function updRace(dt) {
     it.got = true; const lv = S.pu;
     if (it.t === 'gem') { R.gems++; SFX.gem(); float('Edelstein!', '#8af0e4', 30, 1); }
     if (it.t === 'carrot') { R.st = Math.min(P.stMax, R.st + P.stMax * (.35 + lv.carrot * .12)); R.exh = false; SFX.power(); float(it.gift ? `Danke, ${NET.friend ? NET.friend.name : 'Freundin'}!` : 'Karotte: Ausdauer!', '#ffb36b', 30, 1); }
-    if (it.t === 'magnet') { R.mag = 6 + lv.magnet * 2; R.pups++; SFX.power(); float('Magnet!', '#ff8fbf', 30, 1); }
-    if (it.t === 'double') { R.dbl = 7 + lv.double * 2; R.pups++; SFX.power(); float('Doppelte Münzen!', '#ffd23f', 30, 1); }
-    if (it.t === 'shield') { R.shN = lv.shield >= 3 ? 2 : 1; R.shT = 8 + lv.shield * 3; R.pups++; SFX.power(); float('Glitzer-Schild!', '#7fd4ff', 30, 1); }
-    for (let i = 0; i < 12; i++) R.fx.push({ x: it.x, y: it.y, vx: (Math.random() - .5) * 220, vy: (Math.random() - .5) * 220, t: .7, m: .7, k: 'spark', c: '#fff3b0' });
+    const pm = P.pumul || 1, pp = P.pud || 0;
+    if (it.t === 'magnet') { R.mag = (6 + lv.magnet * 2 + pp) * pm; R.pups++; SFX.power(); float('Magnet!', '#ff8fbf', 30, 1); }
+    if (it.t === 'double') { R.dbl = (7 + lv.double * 2 + pp) * pm; R.pups++; SFX.power(); float('Doppelte Münzen!', '#ffd23f', 30, 1); }
+    if (it.t === 'shield') { R.shN = lv.shield >= 3 ? 2 : 1; R.shT = (8 + lv.shield * 3 + pp + (P.shieldPlus || 0)) * pm; R.pups++; SFX.power(); float('Glitzer-Schild!', '#7fd4ff', 30, 1); }
+    if (it.t === 'perle' || it.t === 'staub') { const n = it.t === 'staub' ? 3 : 1; R.mpick[it.t] = (R.mpick[it.t] || 0) + n; SFX.gem(); float(`+${n} ${MAT[it.t].n}`, MAT[it.t].col, 30); }
+    if (it.t === 'orb') { R.shots.push({ x: it.x, y: it.y, t: 0 }); SFX.power(); float('Funkenstern!', '#fff3b0', 30); }
+    for (let i = 0; i < 12; i++) R.fx.push({ x: it.x, y: it.y, vx: (Math.random() - .5) * 220, vy: (Math.random() - .5) * 220, t: .7, m: .7, k: 'spark', c: it.t === 'orb' ? '#ffe066' : '#fff3b0' });
   }
+  updShots(dt); emitTrail(dt);
+  if (R.fogT > 0) R.fogT -= dt;
   if (P.carrotHelp && !R.help && R.px > R.len * .45) { R.help = true; R.items.push({ x: R.px + 320, y: 50, t: 'carrot', gift: 1 }); float(`${NET.friend ? NET.friend.name : 'Deine Freundin'} wirft dir eine Karotte zu!`, '#ffd1e3', 40, 1); }
   R.rivals.forEach((r, i) => {
+    if (r.special) { updSpecial(r, dt); return; }
     if (r.ghost) {
       const g = r.ghost, f = R.t / GHOST_DT, i0 = Math.floor(f), u = f - i0, n = g.px.length;
       if (i0 >= n - 1) { r.x = g.px[n - 1] + Math.max(0, R.t - r.time) * 120; r.y = 0; } else { r.x = lerp(g.px[i0], g.px[i0 + 1], u); r.y = lerp(g.py[i0], g.py[i0 + 1], u); }
@@ -278,7 +298,7 @@ function updRace(dt) {
     R.place = 1 + times.filter(t => t < R.t).length;
     R.endT = R.t + 2.3; SFX.win();
     for (let i = 0; i < 90; i++) R.fx.push({ x: R.px + 60 + Math.random() * 200, y: 120 + Math.random() * 200, vx: (Math.random() - .5) * 200, vy: Math.random() * 150, t: 2.5, m: 2.5, k: 'conf', c: RAINBOW[i % 6], r: Math.random() * 6 });
-    setBanner(R.place === 1 ? '1. Platz!' : `${R.place}. Platz`, 3);
+    setBanner(R.X ? (R.X.kind === 'raid' ? 'Ziel erreicht!' : R.place === 1 ? 'Gewonnen!' : 'Knapp verloren!') : R.place === 1 ? '1. Platz!' : `${R.place}. Platz`, 3);
   }
   if ((R.fin || R.over) && R.t >= R.endT && !R.done) { R.done = true; finishRace(); }
   R.fx.forEach(p => { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.k === 'conf') { p.vy -= 120 * dt; p.vx *= .99; } else if (p.k === 'dust') p.vy -= 40 * dt; });
@@ -292,6 +312,7 @@ function crash(o, gap) {
   if (R.inv > 0) return;
   o.hit = true;
   if (R.shN > 0) { R.shN--; R.inv = .8; SFX.power(); float('Schild hat dich geschützt!', '#7fd4ff', 30, 1); return; }
+  if (R.phoenix > 0) { R.phoenix--; R.inv = 1; SFX.power(); float('Phönixfeder!', '#ff8a2a', 30, 1); for (let i = 0; i < 22; i++) R.fx.push({ x: R.px, y: 50, vx: (Math.random() - .5) * 240, vy: Math.random() * 220, t: .9, m: .9, k: 'fire', c: '#ff8a2a' }); return; }
   R.hearts--; R.crashes++; R.inv = 1.6; R.stumble = R.P.stumble; R.shake = 8; SFX.crash(); vib(90);
   if (gap) for (let i = 0; i < 16; i++) R.fx.push({ x: R.px, y: 4, vx: (Math.random() - .5) * 200, vy: 80 + Math.random() * 160, t: .6, m: .6, k: 'spark', c: R.w.id === 'west' ? '#c98f4f' : '#bfe6ff' });
   float(gap ? 'Platsch!' : 'Autsch!', '#ffffff', 20, 1);
@@ -304,7 +325,9 @@ function renderRace() {
   const px0 = Math.max(62, vw * .17);
   const camX = R.px - px0 + (R.shake ? (Math.random() - .5) * R.shake : 0);
   drawScene(c, w, camX, vw, vh, gy, t);
+  duskTint(c, w, vw, gy, clamp(R.px / R.len, 0, 1));
   const fx = R.len - camX;
+  if (fx > -220 && fx < vw + 220) drawFinishCrowd(c, fx, gy, t, w);
   if (fx > -60 && fx < vw + 60) {
     for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#222' : '#fff'; c.fillRect(fx - 6 + j * 6, gy - 4 + i * 3, 6, 3); }
     c.fillStyle = '#f2f2f2'; c.fillRect(fx - 50, gy - 150, 6, 150); c.fillRect(fx + 44, gy - 150, 6, 150);
@@ -312,7 +335,8 @@ function renderRace() {
     c.fillStyle = '#fff'; c.font = '800 20px "Baloo 2",sans-serif'; c.textAlign = 'center'; c.fillText('ZIEL', fx, gy - 146);
   }
   R.rivals.slice().sort((a, b) => a.lane - b.lane).forEach(r => {
-    const rx = r.x - camX; if (rx < -80 || rx > vw + 80) return;
+    const rx = r.x - camX; if (rx < -120 || rx > vw + 120) return;
+    if (r.special) { drawSpecialRival(c, r, rx, gy, t); return; }
     drawHorse(c, { x: rx, y: gy + r.lane, s: HS * (1 + r.lane / 160), ph: r.ph, mode: r.y > 1 ? 'jump' : 'run', lift: r.y, air: r.y, h: r.look.h, eq: r.look.gear, saddled: true, rider: { girl: r.look.girl, eq: r.look.eq }, t, alpha: r.ghost ? .6 : .95 });
     c.fillStyle = r.friend ? '#ff5fa2' : 'rgba(59,31,74,.75)'; c.font = '800 11px Nunito,sans-serif'; c.textAlign = 'center';
     const ty = gy + r.lane - 118 * HS - r.y, lbl = r.ghost ? r.name + ' (Geist)' : r.name, tw = c.measureText(lbl).width + 14;
@@ -323,24 +347,30 @@ function renderRace() {
   for (const it of R.items) {
     if (it.got) continue; const x = it.x - camX; if (x < -30 || x > vw + 30) continue; const y = gy - it.y + Math.sin(t * 3 + it.x) * 3;
     if (it.t === 'gem') { drawGem(c, x, y, t); continue; }
+    if (it.t === 'orb') { drawOrb(c, x, y, t, 1); continue; }
     c.fillStyle = 'rgba(255,255,255,.55)'; circ(c, x, y, 15); c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 15, 0, TAU); c.stroke();
     const im = icoImg(it.t); if (im.complete) c.drawImage(im, x - 11, y - 11, 22, 22);
   }
   const md = R.P.md, blink = R.inv > 0 && Math.floor(R.t * 12) % 2;
-  drawHorse(c, { x: px0, y: gy, s: HS, ph: R.ph, mode: R.over ? 'stand' : R.ground ? 'run' : 'jump', lift: R.y, air: R.y, tilt: R.ground ? 0 : clamp(-R.vy / 1500, -.32, .24), h: horseDef(), eq: gearEq(), saddled: true, rider: { girl: meLook(), eq: clothEq() }, t, alpha: blink ? .45 : 1, ears: md.k === 'angry' || md.k === 'grumpy' ? 'back' : 'up' });
+  const face = R.over ? 'sad' : R.stumble > 0 ? 'surprised' : R.fin && R.place === 1 ? 'joy' : R.tier >= 3 ? 'determined' : md.k === 'angry' || md.k === 'grumpy' ? 'angry' : 'happy';
+  drawHorse(c, { x: px0, y: gy, s: HS, ph: R.ph, mode: R.over ? 'stand' : R.ground ? 'run' : 'jump', lift: R.y, air: R.y, tilt: R.ground ? 0 : clamp(-R.vy / 1500, -.32, .24), h: horseDef(), eq: gearEq(), saddled: true, rider: { girl: meLook(), eq: clothEq(), face: R.over ? 'sad' : R.stumble > 0 ? 'wow' : R.fin && R.place === 1 ? 'laugh' : R.tier >= 3 ? 'focus' : 'smile' }, t, alpha: blink ? .45 : 1, ears: md.k === 'angry' || md.k === 'grumpy' ? 'back' : 'up', aura: R.P.aura, face, speed: R.tier });
   const cy = gy - R.y - 52;
   if (R.shN > 0) { c.fillStyle = 'rgba(127,212,255,.18)'; circ(c, px0 + 6, cy - 6, 62); c.strokeStyle = `rgba(190,235,255,${.6 + Math.sin(t * 6) * .3})`; c.lineWidth = 2.5; c.beginPath(); c.arc(px0 + 6, cy - 6, 62, 0, TAU); c.stroke(); sparkles(c, px0 + 6, cy - 6, 55, 55, 4, t, '#fff', 3); }
   if (R.mag > 0) { c.strokeStyle = `rgba(255,143,191,${.25 + Math.sin(t * 8) * .15})`; c.lineWidth = 2; for (let i = 0; i < 2; i++) { c.beginPath(); c.arc(px0 + 8, cy, 80 + ((t * 60 + i * 40) % 80), -.8, .8); c.stroke(); } }
   if (R.dbl > 0) sparkles(c, px0, cy - 40, 30, 10, 3, t, '#ffd23f', 7);
+  if (R.phoenix > 0) { c.fillStyle = 'rgba(255,138,42,.85)'; for (let i = 0; i < R.phoenix; i++) { const a = t * 2 + i * Math.PI; ell(c, px0 + Math.cos(a) * 30, cy - 30 + Math.sin(a) * 8, 4, 2, a); } }
+  drawShots(c, camX, gy, t);
   if (R.tier >= 3 && R.ground && !R.fin) { c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 1.5; for (let i = 0; i < (R.tier === 4 ? 8 : 4); i++) { const yy = cy - 60 + hash(i + Math.floor(t * 8)) * 120, xx = px0 - 60 - ((t * 900 + i * 97) % 260); seg(c, xx, yy, xx - 30 - R.tier * 6, yy); } }
   R.fx.forEach(p => {
     const x = p.x - camX, y = gy - p.y, a = clamp(p.t / p.m, 0, 1); c.globalAlpha = a;
     if (p.k === 'dust') { c.fillStyle = p.c; circ(c, x, y, 3 + (1 - a) * 5); }
     else if (p.k === 'conf') { c.fillStyle = p.c; c.save(); c.translate(x, y); c.rotate(p.r + p.t * 6); c.fillRect(-3, -2, 6, 4); c.restore(); }
+    else if (p.k !== 'spark' && drawTrailP(c, p, x, y, a, t)) { /* Huf-Spur */ }
     else sparkle(c, x, y, 3 + a * 2, p.c);
     c.globalAlpha = 1;
   });
   drawAmb(c);
+  drawRaceOverlay(c, px0, cy, vw, vh, gy, t);
   c.textAlign = 'center';
   R.fl.forEach(f => {
     c.globalAlpha = clamp(f.t * 2, 0, 1); c.font = f.big ? '800 19px "Baloo 2",sans-serif' : '800 14px "Baloo 2",sans-serif';
@@ -366,6 +396,7 @@ function hudRace(c) {
   const mk = (p, col, lbl, big) => { const xx = x0 + bw * clamp(p, 0, 1); c.fillStyle = col; circ(c, xx, py, big ? 9 : 7); c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(xx, py, big ? 9 : 7, 0, TAU); c.stroke(); c.fillStyle = '#fff'; c.font = '800 10px Nunito,sans-serif'; c.textAlign = 'center'; c.fillText(lbl, xx, py + 3.5); };
   R.rivals.forEach(r => mk(r.x / R.len, r.col, r.name[0], false));
   mk(R.px / R.len, '#ffc53d', S.player.name[0], true);
+  if (R.boss) hudBoss(c, vw, py + 18);
   const by = vh - G.safeB - 26, sw = Math.min(150, vw * .3);
   c.fillStyle = 'rgba(59,31,74,.6)'; rrect(c, 10, by - 18, sw + 16, 34, 12); c.fill();
   c.fillStyle = '#fff'; c.font = '800 11px Nunito,sans-serif'; c.textAlign = 'left'; c.fillText(R.exh ? 'Erschöpft!' : 'Ausdauer', 18, by - 6);
@@ -388,11 +419,12 @@ function hudRace(c) {
 }
 // ---------- Ergebnis ----------
 function finishRace() {
+  if (R.X) return finishSpecial();
   const I = R.I, ok = !R.over, hs = horseState(), fname = NET.friend ? NET.friend.name : null;
   const lines = []; let total = 0;
   const add = (n, v) => { v = Math.round(v); if (!v) return; lines.push([n, v]); total += v; };
   add(`Münzen gesammelt (${R.coinN}/${R.nCoins})`, R.coinV);
-  let stars = 0, gems = R.gems, story = null, ghostWin = false, sticker = null, cup = null;
+  let stars = 0, gems = R.gems, story = null, ghostWin = false, sticker = null, cup = null, first3 = false, worldFinal = false;
   if (ok) {
     add('Ziel erreicht', I.finish);
     add(`${R.place}. Platz`, [1, .5, .25, 0][R.place - 1] * I.finish);
@@ -403,8 +435,8 @@ function finishRace() {
       if (!S.seen.events[I.ev.id]) S.seen.events[I.ev.id] = dayKey();
     } else {
       const prev = S.lv[R.L] || 0;
-      if (stars === 3 && prev < 3) gems += 2;
-      if (prev === 0 && R.L % LPW === LPW - 1) { gems += 3; story = I.w.story[1]; }
+      if (stars === 3 && prev < 3) { gems += 2; first3 = true; }
+      if (prev === 0 && R.L % LPW === LPW - 1) { gems += 3; story = I.w.story[1]; worldFinal = true; }
       S.lv[R.L] = Math.max(prev, stars); S.maxL = Math.max(S.maxL, Math.min(NLEV - 1, R.L + 1));
     }
     if (R.place === 1) track('wins');
@@ -423,6 +455,7 @@ function finishRace() {
     lines.push([`Münzen gesammelt (${R.coinN})`, Math.round(R.coinV)], ['Rennen nicht beendet: die Hälfte', -Math.round(R.coinV) + total]);
   }
   S.coins += total; S.gems += gems; S.st.earned += total;
+  const rw = rpgReward({ kind: I.ev ? 'event' : 'world', ok, place: R.place, L: R.L, wi: I.wi, first3, worldFinal });
   track('races'); track('coins', Math.round(R.coinV)); track('jumps', R.jumps); track('gems', R.gems); track('turbo', Math.round(R.turboT)); track('powerups', R.pups);
   decayAll();
   hs.care.futter = clamp(hs.care.futter - 10, 0, 100); hs.care.wasser = clamp(hs.care.wasser - 14, 0, 100);
@@ -446,9 +479,11 @@ function finishRace() {
     ${gems ? `<p class="row center" style="margin:6px 0 0"><span class="ic sm">${ico('gem')}</span><b>+${gems} Edelstein${gems > 1 ? 'e' : ''}</b></p>` : ''}
     ${sticker ? `<div class="rsticker"><img alt="" src="${stickerImg(sticker)}"><div><b>Neuer Sticker!</b><br><span class="muted">${esc(STICKER[sticker].n)}${S.album[sticker] > 1 ? ' (doppelt – zum Tauschen)' : ''}</span></div></div>` : ''}
     ${cup ? `<div class="warn ok">Wochenpokal gewonnen! +${fmt(cup.coins)} Münzen · Aufstieg in die nächste Liga</div>` : ''}
-    ${story ? `<div class="bubble">${esc(I.w.rivals[0])}: ${esc(story)}</div>` : ''}
+    ${rpgLines(rw)}
+    ${story ? `<div class="bubble">${esc(I.w.rivals[0])}: ${esc(story)}</div>` : ''}${worldFinal && BOSSES.some(b => b.wi === I.wi) ? `<div class="warn ok">Neu im Abenteuer: ${esc(BOSSES.find(b => b.wi === I.wi).n)} wartet auf dich!</div>` : ''}
     <p class="muted center small">${esc(tip)}</p>
     <div class="acts ${next || nextWorld ? 'two' : ''}">${next ? `<button class="btn mint" data-m="next">Nächstes Rennen</button>` : nextWorld ? `<button class="btn mint" data-m="map">Nächstes Land</button>` : ''}<button class="btn ghost" data-m="again">Nochmal</button></div>
+    ${rw.chest ? `<div class="acts"><button class="btn sun" data-m="chest">${ico('chest')} ${esc(CHESTS[rw.chest].n)} öffnen</button></div>` : ''}
     <div class="acts two"><button class="btn dark sm" data-m="stall">Zum Stall</button><button class="btn dark sm" data-m="map">${I.ev ? 'Zurück' : 'Weltkarte'}</button></div>`,
-    { dismiss: false, on: k => { if (k === 'next') preRace(R.L + 1); else if (k === 'again') preRace(R.L); else goHub(k === 'stall' ? 'stall' : (I.ev ? 'goals' : 'race')); } });
+    { dismiss: false, on: k => { if (k === 'chest') { goHub(I.ev ? 'goals' : 'race'); openStoredChest(S.chests.length - 1); } else if (k === 'next') preRace(R.L + 1); else if (k === 'again') preRace(R.L); else goHub(k === 'stall' ? 'stall' : (I.ev ? 'goals' : 'race')); } });
 }

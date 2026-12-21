@@ -2,11 +2,11 @@
 // ===================== Spielstand & Spiellogik =====================
 let S = null;
 function newHorseState(id, def, name) {
-  return { id, name: name || (def.market && HORSE[def.market] ? HORSE[def.market].n : 'Fohlen'), def, care: { futter: 85, wasser: 85, sauber: 70, hufe: 80, liebe: 75 }, saddled: false, tr: { tempo: 0, ausdauer: 0, sprung: 0, glueck: 0 }, t: now(), dirt: null, bond: 0 };
+  return { id, name: name || (def.market && HORSE[def.market] ? HORSE[def.market].n : 'Fohlen'), def, care: { futter: 85, wasser: 85, sauber: 70, hufe: 80, liebe: 75 }, saddled: false, tr: { tempo: 0, ausdauer: 0, sprung: 0, glueck: 0 }, t: now(), dirt: null, bond: 0, lvl: 1, xp: 0, tal: {}, asc: 0 };
 }
 function newSave(name, girl, avatar, hname) {
   const s = {
-    v: 2, player: { name, girl, avatar }, coins: 150, gems: 0, created: now(), updated: now(),
+    v: 3, player: { name, girl, avatar }, coins: 150, gems: 0, created: now(), updated: now(),
     horses: {}, active: 'h1', hseq: 1,
     owned: Object.fromEntries(Object.values(START_EQ).map(id => [id, 1])), eq: Object.assign({}, START_EQ), custom: null,
     park: { stall: 1 }, deko: [], pu: { magnet: 0, double: 0, shield: 0, carrot: 0 },
@@ -20,7 +20,7 @@ function newSave(name, girl, avatar, hname) {
     seen: { stories: {}, events: {} }, tut: {}, set: { sound: true }
   };
   s.horses.h1 = newHorseState('h1', defFromMarket(HORSE.hafi), hname || 'Honig');
-  return s;
+  return rpgNormalize(s);
 }
 function normalizeSave(o) {
   const d = newSave(o.player ? o.player.name : 'Leni', o.player ? o.player.girl : 'leni', (o.player && o.player.avatar) || Object.assign({}, GIRLS.leni));
@@ -28,7 +28,7 @@ function normalizeSave(o) {
   for (const k of ['st', 'mis', 'wk', 'league', 'streak', 'advent', 'seen', 'fr', 'pu', 'set']) o[k] = Object.assign({}, d[k], o[k]);
   for (const k in START_EQ) if (!ITEMS[o.eq[k]]) o.eq[k] = START_EQ[k];
   if (!o.horses[o.active]) o.active = Object.keys(o.horses)[0];
-  return o;
+  return rpgNormalize(o);
 }
 function save() { if (!S) return; S.updated = now(); lsSet('gf-save', S); queueSync(); }
 const horseState = id => S.horses[id || S.active];
@@ -41,8 +41,10 @@ function adultIds() { return Object.keys(S.horses).filter(id => !S.horses[id].fo
 
 // ---------- Ausrüstung ----------
 function itemFor(id, custom) { const it = ITEMS[id]; if (id === 'dC') { const c = custom || S.custom || { c1: '#ff6fa8', c2: '#ffffff', pat: 'dots' }; return Object.assign({}, it, { c1: c.c1, c2: c.c2, custom: c }); } return it; }
-function gearFrom(eq, custom) { const o = {}; ['sattel', 'trense', 'pad', 'wraps', 'shoe', 'mane'].forEach(k => o[k] = itemFor(eq[k], custom)); return o; }
-function clothFrom(eq) { const o = {}; ['helm', 'jacke', 'hose', 'stiefel', 'hand', 'acc'].forEach(k => o[k] = ITEMS[eq[k]] || ITEMS[START_EQ[k]]); return o; }
+// rar: Seltenheit je Platz (bei der Freundin aus dem öffentlichen Profil), sonst die eigene
+function rarFor(id, k, rar) { return rar ? (rar[k] || 1) : ((S && S.owned[id]) || 1); }
+function gearFrom(eq, custom, rar) { const o = {}; ['sattel', 'trense', 'pad', 'wraps', 'shoe', 'mane'].forEach(k => { const id = ITEMS[eq[k]] ? eq[k] : START_EQ[k]; o[k] = itemR(id, rarFor(id, k, rar), custom); }); return o; }
+function clothFrom(eq, rar) { const o = {}; ['helm', 'jacke', 'hose', 'stiefel', 'hand', 'acc'].forEach(k => { const id = ITEMS[eq[k]] ? eq[k] : START_EQ[k]; o[k] = itemR(id, rarFor(id, k, rar)); }); return o; }
 const gearEq = () => gearFrom(S.eq), clothEq = () => clothFrom(S.eq);
 function activeSets(eq) {
   const worn = new Set(Object.values(eq || S.eq));
@@ -84,17 +86,19 @@ function statsFor(hid, eqo) {
   STATS.forEach(k => o[k] = def.st[k] || 0);
   for (const k in hs.tr) o[k] += hs.tr[k] * 2;
   const gm = 1 + (pk.sattelk || 0) * .08;
-  for (const sl in eq) { const it = ITEMS[eq[sl]]; if (!it) continue; const mul = SLOTS[sl].g === 'p' ? gm : 1; for (const k in it.st) o[k] += it.st[k] * mul; }
+  for (const sl in eq) { if (!ITEMS[eq[sl]]) continue; const ist = itemStats(eq[sl]), mul = SLOTS[sl].g === 'p' ? gm : 1; for (const k in ist) o[k] += ist[k] * mul; }
   activeSets(eq).forEach(x => { const b = st(x.full ? x.s.bf : x.s.b3); for (const k in b) o[k] += b[k]; });
   o.sprung += (pk.spring || 0) * 2; o.tempo += (pk.bahn || 0) * 2; o.ausdauer += (pk.halle || 0) * 2; o.schutz += (pk.schmied || 0) * 2; o.glueck += (pk.brunnen || 0) * 2;
   const bl = Math.floor(bondLevel(hs) / 2); STATS.forEach(k => o[k] += bl);
+  const tf = talentFx(hs); for (const k in tf.st) o[k] += tf.st[k];
+  const lb = ((hs.lvl || 1) - 1) * .25, am = 1 + (hs.asc || 0) * .08; STATS.forEach(k => o[k] = (o[k] + lb) * am);
   const md = moodOf(hs), v = {}; STATS.forEach(k => v[k] = Math.round(o[k] * md.m));
   return { base: o, v, md };
 }
-function raceParams(hid, w) {
+function raceParams(hid, w, X) {
   const S0 = statsFor(hid), s = S0.v, def = horseDef(hid);
   const p = {
-    spd: 1 + s.tempo * .0085, stMax: 100 + s.ausdauer * 2.5, drain: Math.max(.36, 1 - s.ausdauer * .008), jumpH: 72 + s.sprung * 1.6,
+    spd: 1 + softcap(s.tempo, 60, 45) * .0085, stMax: 100 + s.ausdauer * 2.5, drain: Math.max(.36, 1 - s.ausdauer * .008), jumpH: 72 + softcap(s.sprung, 50, 18) * 1.6,
     coin: 1 + s.glueck * .012, hearts: Math.min(8, 3 + Math.floor(s.schutz / 10)), stumble: Math.max(.22, .75 - s.schutz * .007),
     gemC: 1, regen: 1, airJ: 0, startTurbo: 0, startShield: false, startMagnet: false, teamMul: 1, s, md: S0.md
   };
@@ -118,7 +122,7 @@ function raceParams(hid, w) {
   p.friendCoin = fl * .03 * p.teamMul; p.carrotHelp = fl >= 2; if (fl >= 5) p.startShield = true; if (fl >= 8) p.startMagnet = true;
   if (S.buff) p.coin *= 1 + S.buff.v;
   if (S.boost) { p.startShield = true; p.startMagnet = true; }
-  return p;
+  return rpgParams(p, hid, w, X);
 }
 
 // ---------- Fohlenzucht ----------
@@ -141,6 +145,11 @@ function mixGenes(A, B) {
   def.st = {}; STATS.forEach(k => { const v = ((A.st[k] || 0) + (B.st[k] || 0)) / 2 + Math.floor(r() * 4) - 1 + (r() < .08 ? 2 : 0); def.st[k] = clamp(Math.round(v), k === 'schutz' ? 0 : 1, 16); });
   if (r() < .04) { def.perk = 'magic'; def.glitter = 1; def.pd = 'Glitzerfohlen: ' + PERKS.magic; }
   else { const src = r() < .5 ? A : B; def.perk = src.perk; def.pd = (src.pd || PERKS[src.perk] || '').replace(/^[^:]*:\s*/, 'Geerbt: '); def.glitter = (A.glitter && B.glitter) ? 1 : 0; }
+  { const src = def.perk === A.perk ? A : B; if (def.perk === 'leg' && src.leg) { def.leg = src.leg; def.pd = `Geerbt: ${LEGFX[src.leg].n} – ${LEGFX[src.leg].d(1)}`; } }
+  if ((A.wings || B.wings) && r() < .3) def.wings = A.wings || B.wings;
+  if ((A.horn || B.horn) && r() < .3) def.horn = 1;
+  if ((A.glow || B.glow) && r() < .5) def.glow = A.glow || B.glow;
+  if ((A.pat === 'zebra' || B.pat === 'zebra') && def.pat !== 'zebra' && r() < .2) { def.pat = 'zebra'; def.pc = '#1d1c24'; }
   const ba = (A.breed || 'Pferd').split(/[ -]/)[0], bb = (B.breed || 'Pferd').split(/[ -]/)[0];
   def.breed = ba === bb ? A.breed : `${ba}-${bb}-Mix`; def.gen = Math.max(A.gen || 0, B.gen || 0) + 1;
   return def;
@@ -166,7 +175,7 @@ function ensureDaily() {
 }
 function genMissions(d) {
   const r = rng(seedOf(d + (NET.id || S.player.name))), hasFoal = Object.values(S.horses).some(h => h.foal);
-  const pool = MISSIONS.filter(m => (!m.friend || NET.friend) && (!m.foal || hasFoal)), out = [];
+  const pool = MISSIONS.filter(m => (!m.friend || NET.friend) && (!m.foal || hasFoal) && (!m.need || m.need())), out = [];
   while (out.length < 3 && pool.length) { const m = pool.splice(Math.floor(r() * pool.length), 1)[0]; let n = m.n[Math.floor(r() * m.n.length)]; if (m.scale) n = Math.round(n * (1 + Math.floor(S.maxL / LPW) * .6) / 50) * 50; out.push({ k: m.k, n, d: m.d.replace('{n}', fmt(n)) }); }
   return out;
 }
@@ -178,7 +187,7 @@ function track(k, n) {
 function missionReward() { return 80 + 40 * Math.floor(S.maxL / LPW); }
 function claimMission(i) {
   const m = S.mis.list[i]; if (!m || S.mis.claimed.includes(i) || (S.mis.prog[m.k] || 0) < m.n) return false;
-  S.mis.claimed.push(i); const c = missionReward(); S.coins += c; let txt = `+${fmt(c)} Münzen`;
+  S.mis.claimed.push(i); const c = missionReward(); S.coins += c; addSeasonXp(60); let txt = `+${fmt(c)} Münzen · +60 Saisonpunkte`;
   if (S.mis.claimed.length === 3 && !S.mis.bonus) { S.mis.bonus = true; S.gems += 1; const sid = grantRandomSticker({}); txt += ` · Alle Missionen geschafft: +1 Edelstein und ein Sticker (${STICKER[sid].n})!`; }
   save(); return txt;
 }
@@ -202,7 +211,7 @@ function dailyLogin() {
   if (!s.last) s.n = 1;
   else { const gap = daysBetween(s.last, d); if (gap === 1) s.n++; else if (gap - 1 <= s.freeze) { saved = gap - 1; s.freeze -= saved; s.n++; } else s.n = 1; }
   s.last = d; s.best = Math.max(s.best || 0, s.n);
-  const coins = 50 + Math.min(s.n, 7) * 30, gems = s.n % 7 === 0 ? 2 : 0;
+  const coins = 50 + Math.min(s.n, 7) * 30, gems = s.n % 7 === 0 ? 2 : 0; addSeasonXp(50);
   S.coins += coins; S.gems += gems; checkBadges(); save();
   return { n: s.n, coins, gems, saved, freeze: s.freeze };
 }
@@ -246,7 +255,7 @@ function badgeValue(b) {
     case 'event': return S.seen.events[b.v] ? 1 : 0;
     case 'sets': return setsOwnedFull();
     case 'streakBest': return S.streak.best || 0;
-    default: return S.st[b.key] || 0;
+    default: { const v = rpgBadgeValue(b.key); return v != null ? v : S.st[b.key] || 0; }
   }
 }
 function badgeDone(b) { const v = badgeValue(b); return (b.key === 'world' || b.key === 'event') ? v >= 1 : v >= b.v; }
@@ -267,7 +276,7 @@ function checkFriendMilestones() {
   while (S.fr.claimed < l) {
     S.fr.claimed++; const g = FGIFT[S.fr.claimed];
     if (g.t === 'coins') S.coins += g.v; if (g.t === 'gems') S.gems += g.v;
-    if (g.t === 'item') { S.owned[g.v] = 1; if (g.gems) S.gems += g.gems; }
+    if (g.t === 'item') { ownItem(g.v); if (g.gems) S.gems += g.gems; }
     if (g.t === 'horse' && !Object.values(S.horses).some(h => h.def.market === g.v)) { const id = 'h' + (++S.hseq); S.horses[id] = newHorseState(id, defFromMarket(HORSE[g.v])); S.horses[id].gift = 1; }
     const lvl = S.fr.claimed;
     modal(`<div class="center"><div class="duo"><canvas class="g1" width="180" height="180"></canvas><canvas class="g2" width="180" height="180"></canvas></div>
@@ -284,6 +293,7 @@ function checkFriendMilestones() {
 function giftBoost() { return 1 + (S.park.picknick || 0) * .15; }
 function applyInbox(it) {
   const p = it.payload || {}, f = it.from, h = horseState(), gb = giftBoost();
+  const x = rpgInbox(it); if (x) { checkBadges(); save(); return x; }
   const r = { title: '', text: '', ico: 'gift' };
   switch (it.type) {
     case 'linked': Object.assign(r, { title: `${f} ist jetzt mit dir verbunden!`, text: 'Ab jetzt könnt ihr euch Geschenke, Briefe und Sticker schicken.', ico: 'link' }); break;
@@ -294,8 +304,8 @@ function applyInbox(it) {
       if (p.kind === 'luck') { S.buff = { v: .2, n: 1, d: `Glücksbringer von ${f}: +20 % Münzen im nächsten Rennen` }; r.text = 'Dein nächstes Rennen bringt 20 % mehr Münzen.'; r.ico = 'clover'; }
       if (p.kind === 'power') { S.boost = { from: f }; r.text = 'Du startest das nächste Rennen mit Magnet und Schild.'; r.ico = 'shield'; }
       if (p.kind === 'deko') { S.deko.push({ k: p.k, from: f }); r.text = `${(DEKO.find(d => d.id === p.k) || {}).n || 'Deko'} steht jetzt in deinem Pferdepark.`; r.ico = 'flowers'; }
-      if (p.kind === 'egg') { const pool = ITEM_LIST.filter(i => i.price > 0 && i.price <= 3500 && !i.ev && !S.owned[i.id]); if (pool.length) { const i = pick(pool); S.owned[i.id] = 1; r.text = `Im Ei steckt: ${i.n}!`; r.item = i.id; } else { S.coins += 500; r.text = 'Im Ei stecken 500 Münzen!'; } r.ico = 'egg'; }
-      if (p.kind === 'item' && ITEMS[p.id]) { S.owned[p.id] = 1; S.fr.wishes = S.fr.wishes.filter(w => w !== p.id); r.text = `${ITEMS[p.id].n} – direkt von deinem Wunschzettel!`; r.item = p.id; }
+      if (p.kind === 'egg') { const pool = ITEM_LIST.filter(i => i.price > 0 && i.price <= 3500 && !i.ev && !S.owned[i.id]); if (pool.length) { const i = pick(pool); ownItem(i.id); r.text = `Im Ei steckt: ${i.n}!`; r.item = i.id; } else { S.coins += 500; r.text = 'Im Ei stecken 500 Münzen!'; } r.ico = 'egg'; }
+      if (p.kind === 'item' && ITEMS[p.id]) { ownItem(p.id); S.fr.wishes = S.fr.wishes.filter(w => w !== p.id); r.text = `${ITEMS[p.id].n} – direkt von deinem Wunschzettel!`; r.item = p.id; }
       break;
     }
     case 'coins': S.coins += Math.max(0, Math.min(5000, p.n | 0)); Object.assign(r, { title: `${f} schenkt dir ${fmt(p.n)} Münzen!`, ico: 'coin' }); break;
@@ -316,9 +326,12 @@ function publicProfile() {
   return {
     name: S.player.name, girl: S.player.girl, avatar: S.player.avatar, eq: S.eq, custom: S.custom,
     active: { id: S.active, name: hs.name, def: hs.def },
-    horses: Object.values(S.horses).slice(0, 24).map(h => ({ id: h.id, name: h.name, def: h.def, care: h.care, t: h.t, foal: h.foal ? foalProgress(h) : 0, bond: bondLevel(h) })),
+    horses: Object.values(S.horses).slice(0, 40).map(h => ({ id: h.id, name: h.name, def: h.def, care: h.care, t: h.t, foal: h.foal ? foalProgress(h) : 0, bond: bondLevel(h), lvl: h.lvl, asc: h.asc })),
     park: S.park, deko: S.deko.slice(-12), stars: Object.values(S.lv).reduce((a, b) => a + b, 0), maxL: S.maxL, tier: S.league.tier,
     album: Object.keys(S.album), dups: Object.keys(S.album).filter(k => S.album[k] > 1), badges: Object.keys(S.badges).length,
-    wishes: S.fr.wishes, league: leagueTotal(), streak: S.streak.n, v: APP_VERSION
+    wishes: S.fr.wishes, league: leagueTotal(), streak: S.streak.n, v: APP_VERSION,
+    rar: Object.fromEntries(Object.keys(S.eq).map(k => [k, rarOf(S.eq[k]) || 1])), gs: gearScore(), hero: S.hero.max, tower: S.tower.best,
+    season: { id: S.season.id, xp: S.season.xp, tier: seasonTier() }, bosses: rpgBadgeValue('bossKinds'), tamed: rpgBadgeValue('tamed'), lvl: hs.lvl, asc: hs.asc,
+    own: Object.fromEntries(Object.keys(S.owned).filter(k => ITEMS[k] && (ITEMS[k].price > 0 || ITEMS[k].uniq) && !ITEMS[k].ev).map(k => [k, S.owned[k]]))
   };
 }
