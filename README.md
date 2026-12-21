@@ -48,6 +48,21 @@ Weil das Repository privat ist, ist auch das Image zunächst privat. Zwei Mögli
 
 Im Heimnetz ist das Spiel jetzt unter `http://<NAS-IP>:8095` erreichbar.
 
+**Alternative per SSH, ohne Container-Manager-Oberfläche und ohne Token:** Quellcode mit dem GitHub-SSH-Schlüssel holen und das Image direkt auf der NAS bauen.
+```sh
+cd /volume1/docker
+git clone git@github.com:martinvoelkl/galopp-freundinnen.git && cd galopp-freundinnen
+cat > docker-compose.override.yml <<'EOF'
+services:
+  galopp:
+    build: .
+    environment:
+      GAME_PIN: "euer-familien-code"
+EOF
+sudo docker compose up -d --build
+```
+Die `docker-compose.override.yml` wird automatisch mitgelesen und von Git ignoriert. Update später: `git pull && sudo docker compose up -d --build`.
+
 ### 3. Von außen erreichbar machen (HTTPS)
 
 Lucie spielt bei sich zu Hause – der Server muss also aus dem Internet erreichbar sein, und zwar über **HTTPS**. Nur dann lässt sich das Spiel als App auf den Home-Bildschirm legen und offline spielen.

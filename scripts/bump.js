@@ -1,6 +1,6 @@
 'use strict';
 // Neue Versionsnummer setzen:  node scripts/bump.js patch|minor|major|1.4.0
-// Ändert VERSION und package.json und legt im CHANGELOG einen neuen Abschnitt an.
+// Ändert VERSION, package.json und das Image in docker-compose.yml und legt im CHANGELOG einen neuen Abschnitt an.
 const fs = require('node:fs');
 const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
@@ -18,4 +18,6 @@ fs.writeFileSync(pkgPath, pkg.replace(/"version":\s*"[^"]+"/, `"version": "${nex
 const clPath = path.join(ROOT, 'CHANGELOG.md'), cl = fs.readFileSync(clPath, 'utf8');
 const day = new Date().toISOString().slice(0, 10);
 fs.writeFileSync(clPath, cl.replace(/^## \[/m, `## [${next}] – ${day}\n\n- …\n\n## [`));
-console.log(`Version ${cur} → ${next}. Jetzt CHANGELOG ausfüllen, committen und taggen:\n  git commit -am "Version ${next}" && git tag v${next} && git push && git push --tags`);
+const dcPath = path.join(ROOT, 'docker-compose.yml'), dc = fs.readFileSync(dcPath, 'utf8');
+fs.writeFileSync(dcPath, dc.replace(/(galopp-freundinnen:)\d+\.\d+\.\d+/, `$1${next}`));
+console.log(`Version ${cur} → ${next}. Jetzt CHANGELOG ausfüllen, committen und taggen:\n  git commit -am "Version ${next}" && git push`);
