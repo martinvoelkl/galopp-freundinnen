@@ -6,6 +6,19 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [2.2.0-optik.3] – 2026-12-22
+
+Vorschau, nicht veröffentlicht: die letzten Teile im neuen Look. Spielstände laufen weiter.
+
+### Neu
+- **Pferdepark neu gemalt** und größer: Bergkulisse, Wege, Weide, Teich mit Enten, alle Gebäude und alle Geschenke. Der Park richtet sich nach Jahreszeit und Tageszeit – im Winter liegt Schnee und der Teich ist zugefroren, nachts leuchten die Fenster. Der Besuch bei der Freundin zeigt denselben Look.
+- **Alle 131 Sticker neu gemalt**, mit Stanzrand, Namensband und Glanz. Glitzer-Sticker haben einen schillernden Rand, Länder-Sticker zeigen die neuen Landschaften. Das Album sieht jetzt wie ein richtiges Sammelheft aus.
+- **Alle kleinen Tiere neu gemalt**, auf der Rennbahn, am Wegrand, im Stall und im Park: Hühner, Schafe, Pandas, Waschbären, Kängurus, Papageien, Eichhörnchen und viele mehr.
+
+### Behoben
+- Weltkarte: Der Weg macht an den Ländergrenzen keinen Knick mehr. Er läuft als eine geschwungene Linie durch alle Länder, und die Übergänge zwischen den Ländern sind weicher.
+- Album: Die Bilder werden nacheinander gemalt, dadurch öffnet sich die Seite sofort.
+
 ## [2.2.0-optik.2] – 2026-12-22
 
 Vorschau, nicht veröffentlicht: der neue Look für das ganze Spiel. Spielstände laufen weiter.

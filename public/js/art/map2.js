@@ -36,13 +36,21 @@ const MAP2 = {
 };
 const MAPH = 380, MAPL = 176; // Höhe eines offenen und eines verhüllten Landes
 const MAP_U = [.13, .305, .5, .695, .87]; // Stellen der fünf Rennen auf dem Weg
-function mapPt(wi, u, W, H) { const sg = wi % 2 ? -1 : 1, e = Math.sin(u * TAU) * Math.pow(Math.abs(Math.sin(u * Math.PI)), .55) * 1.17; return [W * .5 + sg * Math.min(W * .3, 170) * e, u * H]; }
+// Der Weg ist eine einzige Schlangenlinie über alle Länder. Jedes dritte Land ist ein großer Bogen (ein Wendepunkt statt zwei),
+// danach schwingt der Weg zur anderen Seite. So wechseln die Seiten, ohne dass an einer Grenze ein Knick entsteht.
+const mapForm = wi => wi % 3 === 2 ? 1 : 2, mapSg = wi => Math.floor(wi / 3) % 2 ? -1 : 1;
+function mapPt(wi, u, W, H, nb) {
+  const A = Math.min(W * .3, 170), E = [], add = (i, y0, h, lk) => { const a = A * (lk ? .62 : 1), sg = mapSg(i); if (mapForm(i) === 1) E.push([y0 + h * .5, sg * a]); else E.push([y0 + h * .25, sg * a], [y0 + h * .75, -sg * a]); }, p = (nb && nb.p) || { H: MAPH }, n = (nb && nb.n) || { H: MAPH };
+  if (wi) add(wi - 1, -p.H, p.H, p.lock); else E.push([-MAPH * .25, -A]); add(wi, 0, H, nb && nb.lock); if (wi < WORLDS.length - 1) add(wi + 1, H, n.H, n.lock); else E.push([H * 1.3, -E[E.length - 1][1]]);
+  const y = u * H; let k = 0; while (k < E.length - 2 && y > E[k + 1][0]) k++; const [ya, xa] = E[k], [yb, xb] = E[k + 1], q = clamp((y - ya) / (yb - ya), 0, 1);
+  return [W * .5 + xa + (xb - xa) * (1 - Math.cos(q * Math.PI)) / 2, y];
+}
 const mapT = w => { const n = { norway: 0, paris: 0, forest: 0, clouds: 0 }[w.id], X = todFor2(w, n == null ? 1 : n); X.T.uid = TUID++; return X; };
 function mapPal(wi) { const w = WORLDS[wi], X = mapT(w), g = Object.assign({}, GR_FARM, X.R2 && X.R2.ground), a = g.soft ? [g.soft[0], g.soft[1]] : [g.meadow[0], mix3(rgb3(g.meadow[1]), rgb3(g.meadow[0]), .45)]; return { T: X.T, g, a: a[0], b: a[1], w }; }
 // Malt ein Land; st: { open, lock ('' | 'zu' | 'fern'), from: letzter erreichter Punkt 0..1 }
 function paintMap(wi, W, H, K, st) {
-  const w = WORLDS[wi], P = mapPal(wi), T = P.T, up = wi ? mapPal(wi - 1) : null, dn = wi < WORLDS.length - 1 ? mapPal(wi + 1) : null, M = MAP2[w.id], sg = wi % 2 ? -1 : 1, v = mkCv(W * K, H * K), c = v.getContext('2d'); c.scale(K, K);
-  const mx = x => (sg > 0 ? x : 1 - x), wt = st.open ? (M.wt || []).map(q => [mx(q[0]) * W, q[1] * H, q[2] * W, q[3] * H]) : [], t = q2(T, 0);
+  const w = WORLDS[wi], P = mapPal(wi), T = P.T, up = wi ? mapPal(wi - 1) : null, dn = wi < WORLDS.length - 1 ? mapPal(wi + 1) : null, M = MAP2[w.id], sg = mapSg(wi), arc = mapForm(wi) === 1, nb = Object.assign({ lock: st.lock }, st.nb), v = mkCv(W * K, H * K), c = v.getContext('2d'); c.scale(K, K);
+  const mx = x => (sg > 0 ? x : 1 - x), wt = st.open ? (M.wt || []).map(q => [mx(arc && q[0] > .5 ? .56 : q[0]) * W, q[1] * H, q[2] * W * (arc ? .85 : 1), q[3] * H]) : [], t = q2(T, 0);
   // Wasserstand: > 0 = Wasser
   const wet = (x, y) => { let m = -1; const n = (fbm2(x / 34 + 9, y / 34, 999, 17 + wi, 3) - .47); for (const [a, b, rx, ry] of wt) { const q = 1 - Math.hypot((x - a) / rx, (y - b) / ry) + n * .7; if (q > m) m = q; } if (M.sea && st.open) { const s = M.sea * sg > 0 ? 1 : -1, f = Math.pow(Math.sin(clamp(y / H, 0, 1) * Math.PI), .6), cx = s > 0 ? W * (1.02 - .2 * f) : W * (.2 * f - .02), q = (s > 0 ? x - cx : cx - x) / 40 + n * 1.3; if (q > m) m = q; } return m; };
   // Boden pro Bildpunkt, an den Rändern mit dem Nachbarn verwoben
@@ -56,22 +64,31 @@ function paintMap(wi, W, H, K, st) {
     }
     ic.putImageData(I, 0, 0); c.imageSmoothingQuality = 'high'; c.drawImage(im, 0, 0, W, H); }
   // Weg: Schatten, Rand, Bahn, Spuren
-  const PT = []; for (let i = -4; i <= 84; i++) PT.push(mapPt(wi, i / 80, W, H)); const pathS = (lw, col, dx, dy, dash) => { c.strokeStyle = col; c.lineWidth = lw; c.lineCap = dash ? 'butt' : 'round'; c.lineJoin = 'round'; c.setLineDash(dash || []); c.beginPath(); PT.forEach((p, i) => i ? c.lineTo(p[0] + dx, p[1] + dy) : c.moveTo(p[0] + dx, p[1] + dy)); c.stroke(); c.setLineDash([]); };
+  const PT = []; for (let i = -4; i <= 84; i++) PT.push(mapPt(wi, i / 80, W, H, nb)); const pathS = (lw, col, dx, dy, dash) => { c.strokeStyle = col; c.lineWidth = lw; c.lineCap = dash ? 'butt' : 'round'; c.lineJoin = 'round'; c.setLineDash(dash || []); c.beginPath(); PT.forEach((p, i) => i ? c.lineTo(p[0] + dx, p[1] + dy) : c.moveTo(p[0] + dx, p[1] + dy)); c.stroke(); c.setLineDash([]); };
   const tr = P.g.track, far = p => Math.min(...PT.map(q => Math.hypot(q[0] - p[0], (q[1] - p[1]) * 1.15)));
-  pathS(27, t(shade2(tr[0], -.45), .3, .3), -1.5, 2.5); pathS(24, t(shade2(tr[0], -.12), .6), 0, 0); pathS(19, t(tr[1], .92), .6, -.8); pathS(9, t(shade2(tr[1], .3), 1, .45), 1.4, -2);
+  const lay = (f, s, al) => { const own = toneOf(T, f(tr), s, 0), g = c.createLinearGradient(0, 0, 0, H), mixN = q => css3(mix3(own, toneOf(q.T, f(q.g.track), s, 0), .5), al), e = 52 / H; g.addColorStop(0, up ? mixN(up) : css3(own, al)); g.addColorStop(e, css3(own, al)); g.addColorStop(1 - e, css3(own, al)); g.addColorStop(1, dn ? mixN(dn) : css3(own, al)); return g; };
+  pathS(27, lay(q => shade2(q[0], -.45), .3, .3), -1.5, 2.5); pathS(24, lay(q => shade2(q[0], -.12), .6), 0, 0); pathS(19, lay(q => q[1], .92), .6, -.8); pathS(9, lay(q => shade2(q[1], .3), 1, .45), 1.4, -2);
   for (let i = 0; i < 90; i++) { const p = PT[Math.floor(hash(i) * (PT.length - 1))], x = p[0] + (hash(i * 3) - .5) * 24, y = p[1] + (hash(i * 7) - .5) * 20, r = 1 + hash(i + 9) * 1.8; c.fillStyle = t(i % 3 ? P.g.stone[1] : P.g.stone[0], i % 3 ? 1 : .4, .9); ell(c, x, y, r * 1.3, r); }
   if (st.open) for (let i = 2; i < 80; i += 2) { const a = PT[i + 4], b = PT[i + 5]; if (i / 80 > st.from) break; const an = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2; for (const s of [-1, 1]) { c.save(); c.translate(a[0] + Math.cos(an) * s * 3.4 + (s > 0 ? 1 : 0), a[1] + Math.sin(an) * s * 3.4 + (s > 0 ? 3 : 0)); c.rotate(an - Math.PI / 2); c.strokeStyle = t(shade2(tr[0], -.4), .2, .55); c.lineWidth = 1.5; c.beginPath(); c.arc(0, 0, 2.3, -2.2, 2.2); c.stroke(); c.restore(); } }
   // Dinge auf der Karte, von hinten nach vorn
   const all = [], R0 = rng(wi * 53 + 11), put = (x, y, k, z, i) => all.push([y, x, k, z, i]), pal = P.g.soft;
-  const la = [mx(.235) * W, H * .415], lb = [mx(.775) * W, H * .95];
+  const la = [mx(.235) * W, H * .415], lb = [mx(arc ? .25 : .775) * W, H * .95];
   if (st.open) { put(la[0], la[1], M.a[0], M.a[1], 0); put(lb[0], lb[1], M.b[0], M.b[1], 2); } else put(W * (sg > 0 ? .24 : .76), H * .9, M.a[0], M.a[1] * .95, 0);
-  const big = st.open ? [[la[0], la[1] - 10, 66], [la[0], la[1] + 34, 58], [lb[0], lb[1] - 14, 62]] : [];
-  M.sc.forEach(([k, n, z], j) => { if (!st.open) n = Math.ceil(n * .5); for (let i = 0, tr2 = 0; i < n && tr2 < 40; tr2++) { const x = 8 + R0() * (W - 16), y = 34 + R0() * (H - 40), sm = z * 26; if (far([x, y]) < 23 + sm * .8 || wet(x, y) > -.2 || big.some(b => Math.hypot(x - b[0], (y - b[1]) * 1.3) < b[2]) || all.some(q => Math.hypot(x - q[1], (y - q[0]) * 1.6) < sm * 1.15)) continue; put(x, y, k, z * (.88 + R0() * .24), i * 3 + j); i++; } });
+  const big = st.open ? [[la[0], la[1] - 78, 58], [lb[0], lb[1] - 74, 50], [la[0], la[1] - 10, 66], [la[0], la[1] + 34, 58], [lb[0], lb[1] - 14, 62]] : [];
+  M.sc.forEach(([k, n, z], j) => { if (!st.open) n = Math.ceil(n * .5); for (let i = 0, tr2 = 0; i < n && tr2 < 40; tr2++) { const x = 8 + R0() * (W - 16), ym = Math.max(34, (HGT2[k] || 46) * z + 5), y = ym + R0() * Math.max(4, H - ym - 6), sm = z * 26; if (far([x, y]) < 23 + sm * .8 || wet(x, y) > -.2 || big.some(b => Math.hypot(x - b[0], (y - b[1]) * 1.3) < b[2]) || all.some(q => Math.hypot(x - q[1], (y - q[0]) * 1.6) < sm * 1.15)) continue; put(x, y, k, z * (.88 + R0() * .24), i * 3 + j); i++; } });
   if (M.boat && st.open) { const s = M.sea * sg > 0; put(W * (s ? .95 : .05), H * .42, 'boat', .5, 0); put(W * (s ? .93 : .07), H * .6, 'boat', .42, 1); }
   for (let i = 0; i < 70; i++) { const x = R0() * W, y = 12 + R0() * (H - 14); if (far([x, y]) < 16 || wet(x, y) > -.14) continue; if (pal) { c.fillStyle = t(P.g.stone[i % 2], i % 2 ? 1 : .5, .7); ell(c, x, y, 1.6 + hash(i), 1.1); } else if (i % 3 === 0 && P.g.fl > .4) flower2(c, T, x, y, 6 + hash(i) * 2.4, P.g.flc ? P.g.flc[i % P.g.flc.length] : i % 6, i); else blades(c, T, x, y, 4, 6, i * 7, 0, [P.g.blade[1], P.g.blade[3]], 7); }
   all.sort((a, b) => a[0] - b[0]).forEach(([y, x, k, z, i]) => { c.save(); c.translate(x, y); c.scale(z, z); prop2(c, T, 0, k, i); c.restore(); });
   // Verhüllte Länder: Nebel oder dicke Wolken
-  if (st.lock) { c.fillStyle = st.lock === 'fern' ? 'rgba(226,220,240,.42)' : 'rgba(236,232,244,.3)'; c.fillRect(0, 0, W, H); const TC = Object.assign({}, TODS.mittag, { uid: 0 }), n = st.lock === 'fern' ? 26 : 13; for (let i = 0; i < n; i++) { const x = hash(i * 3 + wi) * W, y = 24 + hash(i * 7 + wi) * (H - 20), z = 1.1 + hash(i + 4) * 1.2; c.save(); c.globalAlpha = st.lock === 'fern' ? .82 : .5; c.translate(x, y + 14); c.scale(z * 1.5, z); PROP.puff(c, TC, 0, i); c.restore(); } }
+  if (st.lock) {
+    const F = mkCv(W * K, H * K), f = F.getContext('2d'); f.scale(K, K); f.fillStyle = 'rgba(232,227,242,.4)'; f.fillRect(0, 0, W, H);
+    const TC = Object.assign({}, TODS.mittag, { uid: 0 }), fern = st.lock === 'fern', puff = (x, y, z, i, al) => { f.save(); f.globalAlpha = al; f.translate(x, y); f.scale(z * 1.5, z); PROP.puff(f, TC, 0, i); f.restore(); };
+    for (let i = 0; i < (fern ? 24 : 12); i++) puff(hash(i * 3 + wi) * W, 62 + hash(i * 7 + wi) * (H - 96), 1.1 + hash(i + 4) * 1.2, i, fern ? .82 : .5);
+    for (const [b, y0] of [[wi, 0], [wi + 1, H]]) for (let i = 0; i < 7; i++) puff((i + hash(b * 11 + i)) * W / 7, y0 + 16 + (hash(b * 5 + i * 3) - .5) * 34, 1.1 + hash(b + i) * .8, i + b, .6); // Wolken genau auf der Grenze malen beide Länder
+    f.globalCompositeOperation = 'destination-in'; if (wi && !(nb.p || {}).lock) { const g = f.createLinearGradient(0, 0, 0, 62); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.35, 'rgba(0,0,0,.35)'); g.addColorStop(1, '#000'); f.fillStyle = g; f.fillRect(0, 0, W, H); }
+    if (wi < WORLDS.length - 1 && !(nb.n || {}).lock) { const g = f.createLinearGradient(0, H - 62, 0, H); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); f.fillStyle = g; f.fillRect(0, 0, W, H); }
+    c.drawImage(F, 0, 0, W, H); F.width = 1;
+  }
   SPC.clear(); return v;
 }
 // ---------- Standbild eines Landes (Karten, Rennvorschau, Fotobox) ----------

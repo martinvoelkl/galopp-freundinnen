@@ -108,12 +108,10 @@ function drawGap2(c, S2, o, x, gy, t) {
   c.fillStyle = css3(toneOf(T, '#2c1c10', .1, 0), .45); poly2(c, c.fillStyle, [[x + k, y0 + 5], [x + W + k, y0 + 5], [x + W + k - 1, y0 + 10], [x + k - 1, y0 + 10]]); c.restore();
   for (let i = 0; i < 9; i++) { const u = i / 8; for (const sd of [-5, W + 5]) { const px = x + sd + k * (1 - u), py = y0 + u * 62; if (g2.soft) { c.fillStyle = css3(toneOf(T, g2.soft[0], .95, 0)); ell(c, px, py, 5.4, 2.4); if (i % 3 === 0) { c.fillStyle = css3(toneOf(T, g2.stone[0], .4, 0)); ell(c, px, py - 1, 3.6, 2.4); c.fillStyle = css3(toneOf(T, g2.stone[1], 1, 0)); ell(c, px + .8, py - 1.8, 2.2, 1.3); } } else blades(c, T, px, py, 3, 9, i * 17 + (sd > 0 ? 40 : 0), 0, g2.vb || GR_FARM.vb, 7); } }
 }
-// Rundung für die kleinen bewegten Figuren: oben rechts Licht, unten links Schatten
-function vol2(c, W, H) { c.save(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-atop'; let g = c.createRadialGradient(W * .72, -H * .95, 1, W * .6, -H * .6, H * .95); g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(.5, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(-16, -H - 24, W + 34, H + 32); g = c.createLinearGradient(0, -H * .75, -W * .1, 0); g.addColorStop(0, 'rgba(60,34,70,0)'); g.addColorStop(1, 'rgba(60,34,70,.5)'); c.fillStyle = g; c.fillRect(-16, -H - 24, W + 34, H + 32); c.restore(); }
 // Fertig beleuchtete Hindernisse merken: Rennen zeigen dieselben Bilder immer wieder
 function drawObs2(c, S2, k, o, w, x, gy, t, back) {
   const [kd, c1, v] = w.obs[o.kind], P = OB2[kd]; if (!!P !== !!back) return; const W = o.w, H = o.h;
-  if (!P) { litSprite(c, S2, k, x, gy, [-16, -H - 24, W + 34, H + 32], q => { if (o.hit) q.globalAlpha = .6; drawObs(q, Object.assign({}, o, { dy: 0 }), w, 0, 0, t); vol2(q, W, H); }, { lift: -(o.dy || 0), rim: 1.1, rimA: .7, sh: .6 }); return; }
+  if (!P) { litSprite(c, S2, k, x, gy, [-16, -H - 30, W + 34, H + 40], q => { if (o.hit) q.globalAlpha = .6; mover2(q, Object.assign({}, o, { dy: 0 }), w, t); }, { lift: -(o.dy || 0), rim: .8, rimA: .55, sh: S2.T.night ? .55 : .5 }); return; }
   const sd = Math.abs(Math.floor(o.x / 7)) % 3, R = Math.min(3, Math.max(1, G.sc * G.dpr * 1.2)), key = [kd, c1, v || '', W | 0, H | 0, sd, R.toFixed(1)].join('|'), bx = [-34, -H - 78, W + 90, H + 100]; S2.obs = S2.obs || new Map(); let e = S2.obs.get(key);
   if (!e) {
     const cv = mkCv(bx[2] * R, bx[3] * R), q = cv.getContext('2d'), R2 = S2.R2, bu = ((R2 && R2.rail.bunt) || []).find(a => { const n = rgb3(a); return Math.max(...n) - Math.min(...n) > 90; }), qs = GQ.q; q.setTransform(R, 0, 0, R, -bx[0] * R, -bx[1] * R); GQ.q = 0;

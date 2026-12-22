@@ -104,7 +104,7 @@ function wishDialog() {
 function visitDialog() {
   const p = friendPub(), f = NET.friend.name;
   track('visit'); save();
-  modal(`<h2>${esc(f)}s Hof</h2><canvas class="vpark" style="width:100%;height:220px;display:block;border-radius:18px"></canvas>
+  modal(`<h2>${esc(f)}s Hof</h2><canvas class="vpark" style="width:100%;height:min(330px,44vh);display:block;border-radius:18px"></canvas>
     <canvas class="vhorse" style="width:100%;height:170px;display:block;margin-top:8px;border-radius:18px;background:linear-gradient(#ffe3ee,#fff6ef)"></canvas>
     <p class="center"><b>${esc(p.active ? p.active.name : '')}</b> <span class="muted">${esc(p.active ? p.active.def.breed : '')}</span><br><span class="muted small">${p.stars || 0} Sterne · Liga ${esc((LEAGUE[p.tier || 0] || LEAGUE[0]).n)} · ${(p.album || []).length} Sticker · ${p.badges || 0} Abzeichen · ${(p.horses || []).length} Pferde</span></p>
     <div class="acts two"><button class="btn ghost" data-m="x">Tschüss</button><button class="btn" data-m="hearts">${ico('heart', '#fff')} Herzchen dalassen</button></div>`, {

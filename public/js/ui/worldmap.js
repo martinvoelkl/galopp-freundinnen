@@ -13,13 +13,16 @@ function fillStills() {
 }
 // ---------- Karte ----------
 const MAPIMG = new Map(); let mapObs = null, mapJump = false, mapLast = -1;
+const mapKey = (wi, st) => { const n = mapNb(wi); return [wi, mapW(), st.lock, st.from.toFixed(2), n.p ? n.p.lock : '-', n.n ? n.n.lock : '-'].join('|'); };
 const mapW = () => Math.min(780, Math.max(280, $('main').clientWidth - 24));
+const mapLock = wi => !worldReleased(wi) ? 'fern' : wi * LPW > S.maxL ? 'zu' : '';
+function mapNb(wi) { const f = i => i < 0 || i >= WORLDS.length ? null : { lock: mapLock(i), H: mapLock(i) ? MAPL : MAPH }; return { lock: mapLock(wi), p: f(wi - 1), n: f(wi + 1) }; }
 function mapState(wi) { const L0 = wi * LPW, rel = worldReleased(wi), open = L0 <= S.maxL && rel; return { L0, open, lock: !rel ? 'fern' : !open ? 'zu' : '', H: open ? MAPH : MAPL, from: S.maxL >= L0 + LPW ? 1 : MAP_U[clamp(S.maxL - L0, 0, 4)] }; }
 function starsRow(n) { return `<span class="ss">${[0, 1, 2].map(j => `<span class="${j < n ? '' : 'off'}">${ico('star', '#ffd23f')}</span>`).join('')}</span>`; }
 function mapHTML() {
   const W = mapW(), fp = NET.friend ? friendPub() : null, fl = fp && fp.maxL != null ? Math.min(fp.maxL, NLEV - 1) : -1; let h = `<div class="wmap" id="wmap" style="width:${W}px">`;
   WORLDS.forEach((w, wi) => {
-    const st = mapState(wi), sg = wi % 2 ? -1 : 1, { L0, H } = st, stars = [0, 1, 2, 3, 4].reduce((a, i) => a + (S.lv[L0 + i] || 0), 0), rd = worldReleaseDay(wi), isNew = w.exp && !st.lock && rd && daysBetween(rd, dayKey()) < 7, R2 = L2[w.id], g = Object.assign({}, GR_FARM, R2 && R2.ground);
+    const st = mapState(wi), sg = mapSg(wi), nb = mapNb(wi), { L0, H } = st, stars = [0, 1, 2, 3, 4].reduce((a, i) => a + (S.lv[L0 + i] || 0), 0), rd = worldReleaseDay(wi), isNew = w.exp && !st.lock && rd && daysBetween(rd, dayKey()) < 7, R2 = L2[w.id], g = Object.assign({}, GR_FARM, R2 && R2.ground);
     h += `<section class="mpw ${st.lock}" data-wi="${wi}" style="height:${H}px;background:${g.soft ? g.soft[0] : g.meadow[0]}" aria-label="${esc(w.n)}"><img alt="" src="${PIX0}">`;
     const head = `<small>${w.exp ? 'Expedition' : 'Welt ' + (wi + 1)} · ${esc(w.land)}</small><b>${esc(w.n)}</b>`;
     if (st.lock) {
@@ -28,28 +31,28 @@ function mapHTML() {
     }
     h += `<div class="msign ${sg > 0 ? 'l' : 'r'}" style="top:${Math.round(H * .428)}px">${head}<i>${ico('star', '#ffd23f')}${stars}/15</i>${isNew ? '<em>Neu!</em>' : ''}</div>`;
     for (let i = 0; i < LPW; i++) {
-      const L = L0 + i, [x, y] = mapPt(wi, MAP_U[i], W, H), n = S.lv[L] || 0, cur = L === S.maxL, off = L > S.maxL;
+      const L = L0 + i, [x, y] = mapPt(wi, MAP_U[i], W, H, nb), n = S.lv[L] || 0, cur = L === S.maxL, off = L > S.maxL;
       h += `<button class="mlv ${cur ? 'cur' : ''} ${n === 3 ? 'gold' : n ? 'done' : ''}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" data-a="lvl" data-v="${L}" ${off ? 'disabled' : ''} aria-label="Rennen ${i + 1}: ${esc(w.lv[i])}">${NET.ghosts[L] != null ? `<span class="gh">${ico('ghost')}</span>` : ''}<b>${off ? ico('lock') : i + 1}</b>${off ? '' : starsRow(n)}</button>`;
-      if (cur) { const rt = i === 2 ? sg < 0 : x > W / 2; h += `<canvas class="mme ${rt ? '' : 'flip'}" id="cv-mapme" width="288" height="264" style="left:${(x + (rt ? -76 : 76)).toFixed(1)}px;top:${(y + 9).toFixed(1)}px"></canvas>`; }
-      if (L === fl) h += `<span class="mfr" style="left:${(x + (i === 2 ? sg * 38 : x > W / 2 ? 38 : -38)).toFixed(1)}px;top:${(y - 26).toFixed(1)}px" title="${esc(NET.friend.name)}"><canvas id="cv-mapfr" width="96" height="96"></canvas><i>${esc(NET.friend.name)}</i></span>`;
+      if (cur) { const rt = x > W * .62 ? true : x < W * .38 ? false : sg < 0; h += `<canvas class="mme ${rt ? '' : 'flip'}" id="cv-mapme" width="288" height="264" style="left:${(x + (rt ? -76 : 76)).toFixed(1)}px;top:${(y + 9).toFixed(1)}px"></canvas>`; }
+      if (L === fl) h += `<span class="mfr" style="left:${(x + (x > W * .62 ? 38 : x < W * .38 ? -38 : sg * 38)).toFixed(1)}px;top:${(y - 26).toFixed(1)}px" title="${esc(NET.friend.name)}"><canvas id="cv-mapfr" width="96" height="96"></canvas><i>${esc(NET.friend.name)}</i></span>`;
     }
     h += `</section>`;
   });
   return h + `</div>`;
 }
 function mapPaint(el) {
-  const wi = +el.dataset.wi, st = mapState(wi), W = mapW(), key = [wi, W, st.lock, st.from.toFixed(2)].join('|'), im = el.querySelector('img'); let u = MAPIMG.get(key);
+  const wi = +el.dataset.wi, st = mapState(wi), W = mapW(), key = mapKey(wi, st), im = el.querySelector('img'); let u = MAPIMG.get(key);
   if (u) { im.src = u; return 0; }
-  const v = paintMap(wi, W, st.H, Math.min(2, window.devicePixelRatio || 1), st); v.toBlob(b => { v.width = 1; if (!b) return; for (const [k, o] of MAPIMG) if (k.startsWith(wi + '|')) { URL.revokeObjectURL(o); MAPIMG.delete(k); } u = URL.createObjectURL(b); MAPIMG.set(key, u); if (im.isConnected) im.src = u; }, 'image/jpeg', .88); return 1;
+  const v = paintMap(wi, W, st.H, Math.min(2, window.devicePixelRatio || 1), Object.assign({ nb: mapNb(wi) }, st)); v.toBlob(b => { v.width = 1; if (!b) return; for (const [k, o] of MAPIMG) if (k.startsWith(wi + '|')) { URL.revokeObjectURL(o); MAPIMG.delete(k); } u = URL.createObjectURL(b); MAPIMG.set(key, u); if (im.isConnected) im.src = u; }, 'image/jpeg', .88); return 1;
 }
 function mapStart() {
   if (mapObs) mapObs.disconnect(); const q = new Set(); let busy = 0;
   const step = () => { busy = 0; if (TAB !== 'race' || G.mode !== 'hub') return; const mid = $('main').scrollTop + $('main').clientHeight / 2, l = [...q].filter(e => e.isConnected); if (!l.length) return; const wm = $('wmap').offsetTop, el = l.sort((a, b) => Math.abs(wm + a.offsetTop + a.offsetHeight / 2 - mid) - Math.abs(wm + b.offsetTop + b.offsetHeight / 2 - mid))[0]; q.delete(el); const n = mapPaint(el); busy = setTimeout(step, n ? 45 : 0); };
   mapObs = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting && !e.target.dataset.ok) { e.target.dataset.ok = 1; q.add(e.target); } }); if (!busy) busy = setTimeout(step, 10); }, { root: $('main'), rootMargin: '900px 0px' });
-  document.querySelectorAll('.mpw').forEach(e => { const st = mapState(+e.dataset.wi), u = MAPIMG.get([e.dataset.wi, mapW(), st.lock, st.from.toFixed(2)].join('|')); if (u) { e.querySelector('img').src = u; e.dataset.ok = 1; } else mapObs.observe(e); });
+  document.querySelectorAll('.mpw').forEach(e => { const st = mapState(+e.dataset.wi), u = MAPIMG.get(mapKey(+e.dataset.wi, st)); if (u) { e.querySelector('img').src = u; e.dataset.ok = 1; } else mapObs.observe(e); });
   const me = $('cv-mapme'); if (me) { const c = me.getContext('2d'); c.scale(2.4, 2.4); c.fillStyle = 'rgba(40,24,20,.3)'; ell(c, 58, 103, 34, 5); drawHorse(c, { x: 58, y: 103, s: .66, mode: 'stand', hq: 1, noShadow: 1, gait: 0, h: horseDef(), eq: gearEq(), saddled: true, rider: { girl: meLook(), eq: clothEq(), face: 'happy' }, t: 1 }); }
   // Nach einem gewonnenen Rennen läuft das Pferd zur nächsten Station
-  if (me && mapLast >= 0 && mapLast === S.maxL - 1 && S.maxL % LPW) { const wi = Math.floor(S.maxL / LPW), st = mapState(wi), i = S.maxL % LPW, a = mapPt(wi, MAP_U[i - 1], mapW(), st.H), b = mapPt(wi, MAP_U[i], mapW(), st.H), f = me.classList.contains('flip') ? ' scaleX(-1)' : ''; if (me.animate) me.animate([{ transform: `translate(${a[0] - b[0]}px,${a[1] - b[1]}px)${f}` }, { transform: `translate(0,0)${f}` }], { duration: 1500, delay: 350, fill: 'backwards', easing: 'cubic-bezier(.45,0,.4,1)' }); }
+  if (me && mapLast >= 0 && mapLast === S.maxL - 1 && S.maxL % LPW) { const wi = Math.floor(S.maxL / LPW), st = mapState(wi), nb = mapNb(wi), i = S.maxL % LPW, a = mapPt(wi, MAP_U[i - 1], mapW(), st.H, nb), b = mapPt(wi, MAP_U[i], mapW(), st.H, nb), f = me.classList.contains('flip') ? ' scaleX(-1)' : ''; if (me.animate) me.animate([{ transform: `translate(${a[0] - b[0]}px,${a[1] - b[1]}px)${f}` }, { transform: `translate(0,0)${f}` }], { duration: 1500, delay: 350, fill: 'backwards', easing: 'cubic-bezier(.45,0,.4,1)' }); }
   mapLast = S.maxL;
   const fr = $('cv-mapfr'); if (fr) drawGirl(fr.getContext('2d'), 48, 50, .86, lookFromPublic(friendPub()), { t: 1 });
 }

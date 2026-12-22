@@ -291,7 +291,7 @@ function drawFront2(c, S2, camX, vw, vh, gy, t) {
 // Tiere am Streckenrand, im selben Licht wie alles andere
 function drawCritters2(c, S2, k, w, camX, vw, y, t) {
   const L = critList(w), sp = 260, x0 = camX * .7, k0 = Math.floor((x0 - 100) / sp);
-  for (let i = k0; i <= k0 + Math.ceil(vw / sp) + 2; i++) { if (hash(i * 5 + 17) > .42) continue; const x = i * sp + hash(i + 3) * 120 - x0; if (x < -40 || x > vw + 40) continue; litSprite(c, S2, k, x, y, [-22, -44, 46, 48], q => { q.scale(1.25, 1.25); drawCritter(q, L[Math.floor(hash(i + 91) * L.length)], 0, 0, t + i * 1.7, w, hash(i + 7) < .5 ? 1 : -1, i); q.setTransform(k, 0, 0, k, 22 * k, 44 * k); vol2(q, 24, 24); }, { rim: .8, sh: .7 }); }
+  for (let i = k0; i <= k0 + Math.ceil(vw / sp) + 2; i++) { if (hash(i * 5 + 17) > .42) continue; const x = i * sp + hash(i + 3) * 120 - x0; if (x < -40 || x > vw + 40) continue; litSprite(c, S2, k, x, y, [-22, -44, 46, 48], q => { q.scale(1.25, 1.25); drawCritter(q, L[Math.floor(hash(i + 91) * L.length)], 0, 0, t + i * 1.7, w, hash(i + 7) < .5 ? 1 : -1, i); }, { rim: .8, sh: .7 }); }
 }
 
 // ---------- Figuren im selben Licht: Schlagschatten, Abdunklung, Lichtkante ----------
