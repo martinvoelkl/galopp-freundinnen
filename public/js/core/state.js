@@ -176,7 +176,7 @@ function ensureDaily() {
 function genMissions(d) {
   const r = rng(seedOf(d + (NET.id || S.player.name))), hasFoal = Object.values(S.horses).some(h => h.foal);
   const pool = MISSIONS.filter(m => (!m.friend || NET.friend) && (!m.foal || hasFoal) && (!m.need || m.need())), out = [];
-  while (out.length < 3 && pool.length) { const m = pool.splice(Math.floor(r() * pool.length), 1)[0]; let n = m.n[Math.floor(r() * m.n.length)]; if (m.scale) n = Math.round(n * (1 + Math.floor(S.maxL / LPW) * .6) / 50) * 50; out.push({ k: m.k, n, d: m.d.replace('{n}', fmt(n)) }); }
+  while (out.length < 3 && pool.length) { const m = pool.splice(Math.floor(r() * pool.length), 1)[0]; let n = m.n[Math.floor(r() * m.n.length)]; if (m.scale) n = Math.round(n * (1 + Math.floor(S.maxL / LPW) * .12) / 50) * 50; out.push({ k: m.k, n, d: m.d.replace('{n}', fmt(n)) }); }
   return out;
 }
 function track(k, n) {
@@ -185,15 +185,15 @@ function track(k, n) {
   S.st[k] = (S.st[k] || 0) + n;
   if (k === 'care') blitzCare();
 }
-function missionReward() { return 80 + 40 * Math.floor(S.maxL / LPW); }
+function missionReward() { return 80 + 15 * Math.floor(S.maxL / LPW); }
 function claimMission(i) {
   const m = S.mis.list[i]; if (!m || S.mis.claimed.includes(i) || (S.mis.prog[m.k] || 0) < m.n) return false;
   S.mis.claimed.push(i); const c = missionReward(); S.coins += c; addSeasonXp(60); addHuf(HUF_SRC.mission); addBlitz(BLITZ_PTS.mission); let txt = `+${fmt(c)} Münzen · +1 Hufeisen · +${BLITZ_PTS.mission} Blitz-Punkte`;
-  if (S.mis.claimed.length === 3 && !S.mis.bonus) { S.mis.bonus = true; S.gems += 1; addHuf(HUF_SRC.allThree); const sid = grantRandomSticker({}); txt += ` · Alle Missionen geschafft: +1 Edelstein, +1 Hufeisen und ein Sticker (${STICKER[sid].n})!`; }
+  if (S.mis.claimed.length === 3 && !S.mis.bonus) { S.mis.bonus = true; S.gems += 1; addHuf(HUF_SRC.allThree); addShard(DREAM_SRC.missions); const sid = grantRandomSticker({}); txt += ` · Alle Missionen geschafft: +1 Traumsplitter, +1 Edelstein, +1 Hufeisen und ein Sticker (${STICKER[sid].n})!`; }
   save(); return txt;
 }
 function weeklyMission() { const m = WEEKLY[S.wk.mi]; return { k: m.k, n: m.n, d: m.d.replace('{n}', fmt(m.n)) }; }
-function teamGoal() { const g = TEAM_GOALS[seedOf(S.wk.week + 'team') % TEAM_GOALS.length]; const n = g.k === 'coins' ? Math.round(g.n * (1 + Math.floor(S.maxL / LPW) * .4) / 1000) * 1000 : g.n; return { k: g.k, n, d: g.d.replace('{n}', fmt(n)) }; }
+function teamGoal() { const g = TEAM_GOALS[seedOf(S.wk.week + 'team') % TEAM_GOALS.length]; const n = g.k === 'coins' ? Math.round(g.n * (1 + Math.floor(S.maxL / LPW) * .08) / 1000) * 1000 : g.n; return { k: g.k, n, d: g.d.replace('{n}', fmt(n)) }; }
 
 // ---------- Liga ----------
 function leagueRaces() {
@@ -309,9 +309,11 @@ function applyInbox(it) {
       if (p.kind === 'power') { S.boost = { from: f }; r.text = 'Du startest das nächste Rennen mit Magnet und Schild.'; r.ico = 'shield'; }
       if (p.kind === 'deko') { S.deko.push({ k: p.k, from: f }); r.text = `${(DEKO.find(d => d.id === p.k) || {}).n || 'Deko'} steht jetzt in deinem Pferdepark.`; r.ico = 'flowers'; }
       if (p.kind === 'egg') { const pool = ITEM_LIST.filter(i => i.price > 0 && i.price <= 3500 && !i.ev && !S.owned[i.id]); if (pool.length) { const i = pick(pool); ownItem(i.id); r.text = `Im Ei steckt: ${i.n}!`; r.item = i.id; } else { S.coins += 500; r.text = 'Im Ei stecken 500 Münzen!'; } r.ico = 'egg'; }
+      if (p.kind === 'bond' && ITEMS[p.id] && ITEMS[p.id].src === 'bond') { const got = grantItem(p.id, ITEMS[p.id].r0); r.text = got && got.kind === 'dust' ? `${ITEMS[p.id].n} hattest du schon. Dafür gibt es ${got.dust} Sternenstaub.` : `${ITEMS[p.id].n} – so etwas kann man nicht kaufen, nur geschenkt bekommen!`; r.item = p.id; r.ico = 'gift'; chron('bond' + p.id, `Freundschaftsstück von ${f}: ${ITEMS[p.id].n}`, 'heart'); }
       if (p.kind === 'item' && ITEMS[p.id]) { ownItem(p.id); S.fr.wishes = S.fr.wishes.filter(w => w !== p.id); r.text = `${ITEMS[p.id].n} – direkt von deinem Wunschzettel!`; r.item = p.id; }
       break;
     }
+    case 'shard': addShard(DREAM_SRC.friend); S.dream.mail = dayKey(); Object.assign(r, { title: `${f} schenkt dir einen Traumsplitter!`, text: S.dream.id ? `Für dein Traumstück „${ITEMS[S.dream.id].n}“: ${Math.min(S.dream.n, dreamNeed(S.dream.id))} von ${dreamNeed(S.dream.id)}${dreamReady() ? ' – es ist fertig! Hol es dir im Shop.' : '.'}` : 'Such dir im Shop ein Traumstück aus, dann zählt er dafür.', ico: 'dream' }); break;
     case 'coins': S.coins += Math.max(0, Math.min(5000, p.n | 0)); Object.assign(r, { title: `${f} schenkt dir ${fmt(p.n)} Münzen!`, ico: 'coin' }); break;
     case 'sticker': { const g = grantSticker(p.id); Object.assign(r, { title: `${f} schenkt dir einen Sticker!`, text: g && g.isNew ? 'Er ist neu in deinem Album!' : 'Den hattest du schon – jetzt hast du ihn doppelt zum Tauschen.', sticker: p.id, ico: 'book' }); break; }
     case 'letter': Object.assign(r, { title: `Ein Brief von ${f}`, letter: p, ico: 'letter' }); break;
@@ -337,6 +339,6 @@ function publicProfile() {
     rar: Object.fromEntries(Object.keys(S.eq).map(k => [k, rarOf(S.eq[k]) || 1])), gs: gearScore(), hero: S.hero.max, tower: S.tower.best,
     season: { id: S.season.id, xp: S.season.xp, tier: seasonTier() }, bosses: rpgBadgeValue('bossKinds'), tamed: rpgBadgeValue('tamed'), lvl: hs.lvl, asc: hs.asc,
     own: Object.fromEntries(Object.keys(S.owned).filter(k => ITEMS[k] && (ITEMS[k].price > 0 || ITEMS[k].uniq) && !ITEMS[k].ev).map(k => [k, S.owned[k]])),
-    ...routinePublic()
+    ...routinePublic(), ...dreamPublic()
   };
 }

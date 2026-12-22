@@ -114,12 +114,12 @@ function enterGame(first) {
   decayAll(); ensureDaily();
   goHub(first ? 'race' : TAB);
   if (first) {
-    S.seen.v21 = 1; S.seen.v22 = 1; dailyLogin();
+    S.seen.v21 = 1; S.seen.v22 = 1; S.seen.v23 = 1; dailyLogin();
     modal(`<div class="center"><canvas class="hc" width="300" height="200" style="width:240px;height:160px"></canvas><h2>Hallo ${esc(S.player.name)}!</h2>
       <p>Das ist <b>${esc(horseState().name)}</b>, dein erstes Pferd. Pflege es im Stall, reite um die Welt und sammle Münzen für tolle Sachen.</p>
       <div class="card" style="text-align:left"><b>Deine Freundin</b><p class="small" style="margin:4px 0 0">Ihr spielt jede auf eurem eigenen Handy. Damit ihr euch Geschenke und Briefe schicken könnt, gibt eine von euch im Tab „Freundin“ den Code der anderen ein. Dein Code:</p><div class="code">${esc(NET.code)}</div></div></div>
       <div class="acts"><button class="btn" data-m="ok">Los geht's!</button></div>`, { open: m => drawHorse(m.querySelector('.hc').getContext('2d'), { x: 150, y: 190, s: 1.4, mode: 'stand', h: horseDef(), t: 1 }) });
-  } else { welcomeBack(); if (S.seen.v2 === 'pending') v2Welcome(); if (S.seen.v21 === 'pending') v21Welcome(); if (S.seen.v22 === 'pending') v22Welcome(); }
+  } else { welcomeBack(); if (S.seen.v2 === 'pending') v2Welcome(); if (S.seen.v21 === 'pending') v21Welcome(); if (S.seen.v22 === 'pending') v22Welcome(); if (S.seen.v23 === 'pending') v23Welcome(); }
   if (CFG.sleeping) sleepScreen();
   checkBadges(); save();
   if (NET.token) { pollInbox(); refreshFriend().then(() => { if (G.mode === 'hub' && !ST.mode) rerender(); }); refreshLimits(); refreshRaid().then(() => updTop()); if (CFG.tourney) refreshTourney().then(() => updTop()); }

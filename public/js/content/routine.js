@@ -5,7 +5,7 @@ const HUF_SRC = { login: 1, mission: 1, allThree: 1, weekly: 3, team: 3 };
 const HUF_STAGES = [
   { n: 5, chest: 'holz' },
   { n: 12, chest: 'silber' },
-  { n: 20, chest: 'gold' },
+  { n: 20, chest: 'gold', shard: 2 },
   { n: 30, chest: 'gold', gems: 3, sticker: 1 }
 ];
 const HUF_DUO = 20; // haben beide Freundinnen 20 Hufeisen, bekommt jede eine Freundschaftstruhe

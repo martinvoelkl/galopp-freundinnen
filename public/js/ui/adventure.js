@@ -9,7 +9,8 @@ function itemSrc(it) {
   if (it.src === 'tower') return `Sternenturm, Etage ${it.floor}`;
   if (it.src === 'season') return 'Saison-Stufe 40';
   if (it.src === 'craft') return 'Werkstatt';
-  if (it.price > 0) return 'Reitershop und Truhen';
+  if (it.src === 'bond') return `Nur als Geschenk von deiner Freundin, immer im ${monthName(it.month)}`;
+  if (it.price > 0) return it.price < TOP_PRICE ? 'Reitershop und Truhen' : 'Reitershop oder als Traumstück';
   return 'Geschenk';
 }
 function matBar() { return `<div class="matbar">${MATS.map(m => `<button class="mt" data-a="matinfo" data-v="${m.id}" aria-label="${esc(m.n)}">${ico(m.id)}${fmt(S.mat[m.id] || 0)}</button>`).join('')}</div>`; }
@@ -18,7 +19,7 @@ VIEWS.adv = () => {
   const sub = SUB.adv, h = S.hero.sel || 0, gs = gearScore(), rec = heroRec(h);
   const nCh = S.chests.length, nSe = seasonOpen();
   let o = `<div class="herocard"><div class="grow"><span class="small muted2">Heldenstufe</span><div class="hsel"><button class="btn ghost sm" data-a="hero" data-v="-1" ${h <= 0 ? 'disabled' : ''} aria-label="Leichter">◀</button><b class="f">${HERO_N[h]}</b><button class="btn ghost sm" data-a="hero" data-v="1" ${h >= S.hero.max ? 'disabled' : ''} aria-label="Schwerer">▶</button></div>
-    <span class="small muted2">${h ? `Gegnerinnen +${h * 6} % schneller · Münzen +${h * 25} % · bessere Beute` : 'Besiege 3 Bosspferde, um Heldenstufe I freizuschalten.'}</span></div>
+    <span class="small muted2">${h ? `Gegnerinnen +${h * 6} % schneller · Münzen +${h * 10} % · bessere Beute` : 'Besiege 3 Bosspferde, um Heldenstufe I freizuschalten.'}</span></div>
     <div class="gsbox ${rec && gs < rec ? 'low' : ''}"><span class="small">Ausrüstungswert</span><b class="f">${fmt(gs)}</b>${rec ? `<span class="small">empfohlen ${fmt(rec)}</span>` : ''}</div></div>`;
   o += matBar();
   o += `<div class="chips">${[['boss', 'Bosspferde'], ['turm', 'Sternenturm'], ['raid', 'Gemeinsam'], ['schatz', 'Schatzkammer', nCh], ['werk', 'Werkstatt'], ['saison', 'Saison', nSe], ['rang', 'Rangliste']].map(([k, n, b]) => `<button class="chip ${sub === k ? 'on' : ''}" data-a="advsub" data-v="${k}">${n}${b ? `<span class="nb">${b}</span>` : ''}</button>`).join('')}</div>`;
@@ -98,11 +99,11 @@ function viewTreasure() {
 }
 function itemModal(id) {
   const it = ITEMS[id]; if (!it) return;
-  const r = rarOf(id), own = r > 0, up = S.up[id] || 0, eq = S.eq[it.slot] === id, sts = itemStats(id, r || it.r0 || (it.uniq ? 4 : 1)), aff = own ? affixesOf(id, r) : [], lg = legOf(id, own ? r : (it.uniq ? 4 : 0)), en = own && S.ench[id] && ENCHANT[S.ench[id]];
+  const r = rarOf(id), own = r > 0, up = S.up[id] || 0, eq = S.eq[it.slot] === id, sts = itemStats(id, r || baseR(it)), aff = own ? affixesOf(id, r) : [], lg = legOf(id, own ? r : (it.uniq ? baseR(it) : 0)), en = own && S.ench[id] && ENCHANT[S.ench[id]];
   const ucost = own && up < 10 ? upgradeCostOf(r, up) : null, rcost = own && r < 5 ? REFINE[r + 1] : null, xcost = own && r >= 2 ? rerollCostOf(r) : null;
   const grp = slotGroup(id), pl = profLevel(grp), pn = PROFS.find(p => p.id === grp).n;
-  modal(`<div class="center"><div class="bigii r${r || (it.uniq ? 4 : 1)}">${itemIco(it)}</div><h2>${esc(it.n)}${up ? ` <span class="upn2">+${up}</span>` : ''}</h2>
-    <p class="muted" style="margin:4px 0">${rarTag(r || (it.uniq ? 4 : 1))} ${SLOTS[it.slot].n}${own ? ` · Wert ${itemPower(id)}` : ''}</p></div>
+  modal(`<div class="center"><div class="bigii r${r || baseR(it)}">${itemIco(it)}</div><h2>${esc(it.n)}${up ? ` <span class="upn2">+${up}</span>` : ''}</h2>
+    <p class="muted" style="margin:4px 0">${rarTag(r || baseR(it))} ${SLOTS[it.slot].n}${own ? ` · Wert ${itemPower(id)}` : ''}</p></div>
     <div class="stc">${chips(sts) || '<span class="muted small">ohne Grundwerte</span>'}</div>
     ${aff.length ? `<div class="afl">${aff.map(a => `<div>${ico('sparkle')}<span>${esc(a.t)}</span></div>`).join('')}</div>` : ''}
     ${lg ? `<div class="legbox"><b>${ico('star', '#ffb300')} ${esc(lg.n)}</b><span>${esc(lg.d)}</span></div>` : ''}
@@ -142,7 +143,7 @@ function chestModal(res) {
   const best = Math.max(1, ...res.items.map(g => g.r)), C = CHESTS[res.kind];
   SFX.unwrap();
   modal(`<div class="center"><canvas class="chestc" width="320" height="220"></canvas><h2 class="chestt">${esc(C.n)}</h2></div>
-    <div class="chestres">${lootCards(res.items)}<p class="center" style="margin:10px 0 0">${matTxt(Object.assign({ coins: res.coins }, res.mats), 'got')}</p></div>
+    <div class="chestres">${lootCards(res.items)}<p class="center" style="margin:10px 0 0">${matTxt(Object.assign({ coins: res.coins }, res.mats), 'got')}</p>${res.shard ? shardLine(res.shard, 'für dein Traumstück') : ''}</div>
     <div class="acts"><button class="btn" data-m="ok">Super!</button></div>`, {
     cls: 'chestm r' + best, open: m => {
       const cvs = m.querySelector('.chestc'), c = cvs.getContext('2d'), t0 = performance.now(); let shown = false;
@@ -237,7 +238,7 @@ function preSpecial(X) {
   if (X.kind === 'raid') info = `<p class="center small">${esc(X.rd.d)}</p><p class="center small muted">Sammle Funkensterne und weiche den Angriffen aus – jeder Treffer zählt fürs ganze Team.</p>`;
   modal(`<div class="center"><canvas class="pboss" width="360" height="220"></canvas><h2>${esc(X.kind === 'tower' ? `Sternenturm · Etage ${X.f}` : X.name)}</h2><p class="muted" style="margin:2px 0 0">${X.kind === 'boss' ? esc(X.b.t) : X.kind === 'raid' ? `Gemeinsames Abenteuer · Stufe ${X.rs.tier + 1}` : X.guard ? 'Turmwächterin' : 'Wettlauf'}${h ? ' · ' + HERO_N[h] : ''}</p></div>${info}
     <div class="card" style="padding:10px 12px"><div class="row"><div class="grow"><b class="f" style="font-size:19px">${esc(hs.name)}</b> <span class="muted small">Stufe ${hs.lvl}${hs.asc ? ' ' + '★'.repeat(hs.asc) : ''}</span></div><span class="sc" style="background:${md.col}">${esc(md.n)}</span></div>
-    <p class="small" style="margin:6px 0 0">Ausrüstungswert <b>${fmt(gs)}</b>${rec ? ` · empfohlen ${fmt(rec)}` : ''}${rec && gs < rec ? ' – das wird schwer!' : ''}</p></div>
+    <p class="small" style="margin:6px 0 0">Ausrüstungswert <b>${fmt(gs)}</b>${rec ? ` · empfohlen ${fmt(rec)}` : ''}${rec && gs < rec ? ' – das wird schwer!' : ''}</p></div>${X.kind === 'raid' ? '' : raceDayTxt()}
     <div class="acts">${hs.saddled ? `<button class="btn" data-m="go">Los geht's!</button>` : `<button class="btn sun" data-m="saddle">Aufsatteln</button><button class="btn" data-m="go" disabled id="b-go2">Los geht's!</button>`}<button class="btn ghost sm" data-m="x">Zurück</button></div>`, {
     cls: 'wide', open: m => { const c = m.querySelector('.pboss').getContext('2d'); drawHorse(c, { x: 180, y: 210, s: 1.45, mode: 'stand', h: X.h || HORSE.hafi, t: 1, glow: X.h && X.h.glow, face: X.kind === 'tower' && !X.guard ? 'happy' : 'determined', noShadow: 0 }); },
     on: (k, b, mm) => {
@@ -287,9 +288,10 @@ Object.assign(ACT_EXTRA, {
     const rs = NET.raid; if (!rs || rs.hp > 0 || S.raidC[raidKey(rs)] || !(rs.dmg.me > 0)) return;
     S.raidC[raidKey(rs)] = 1; S.st.raidKills = (S.st.raidKills || 0) + 1;
     grantSticker('x_' + rs.boss);
-    const res = openChest('raid', { uniq: RAID[rs.boss].items, uniqP: .35 + rs.tier * .05, myth: rs.tier >= 2, luck: .2 + rs.tier * .05 });
+    const res = openChest('raid', { uniq: RAID[rs.boss].items, uniqP: Math.min(.3, .15 + rs.tier * .02), myth: rs.tier >= 2, luck: Math.min(.6, .2 + rs.tier * .05) });
+    addShard(DREAM_SRC.raid);
     if (rs.tier >= 2 && Math.random() < .3) res.mats.phoenix = (res.mats.phoenix || 0) + addMat('phoenix', 1);
-    res.kind = 'raid'; checkBadges(); save(); rerender(); chestModal(res);
+    res.kind = 'raid'; res.shard = DREAM_SRC.raid; checkBadges(); save(); rerender(); chestModal(res);
   },
   chestopen: v => openStoredChest(+v),
   forgef: v => { SUB.forge = v; rerender(); },

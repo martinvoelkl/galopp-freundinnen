@@ -1,15 +1,16 @@
 'use strict';
 // ===================== Legendäre Optik: Auren, Flügel, Horn, Spezial-Mähnen, Kronen, Umhänge =====================
-// Aura hinter Pferd und Reiterin (in Pferde-Koordinaten). r = höchste Seltenheit, glow = Farbe (Bosspferde), asc = Sterne
-function drawAura(c, r, glow, asc, t) {
+// Aura hinter Pferd und Reiterin (in Pferde-Koordinaten). r = höchste Seltenheit, glow = Farbe (Bosspferde), asc = Sterne, n = Anzahl legendärer Teile (mehr Teile, mehr Glanz)
+function drawAura(c, r, glow, asc, t, cnt) {
+  const pw = glow || cnt == null ? 1 : .22 + .78 * Math.min(1, cnt / 9);
   const col = glow || (r >= 5 ? null : r >= 4 ? '#ffb300' : null);
   if (col || r >= 5) {
-    const p = .75 + Math.sin(t * 2.2) * .25, g = c.createRadialGradient(-4, -62, 8, -4, -62, 86);
+    const p = (.75 + Math.sin(t * 2.2) * .25) * pw, g = c.createRadialGradient(-4, -62, 8, -4, -62, 86);
     if (r >= 5 && !glow) { const h = (t * 40) % 360; g.addColorStop(0, `hsla(${h},100%,75%,${.38 * p})`); g.addColorStop(.6, `hsla(${(h + 80) % 360},100%,70%,${.16 * p})`); g.addColorStop(1, 'hsla(0,0%,100%,0)'); }
     else { g.addColorStop(0, rgba(col, .4 * p)); g.addColorStop(.6, rgba(col, .14 * p)); g.addColorStop(1, rgba(col, 0)); }
-    c.fillStyle = g; ell(c, -4, -62, 86, 70);
+    c.save(); c.translate(-4, -62); c.scale(1, .84); c.translate(4, 62); c.fillStyle = g; circ(c, -4, -62, 86); c.restore();
   }
-  const n = r >= 5 ? 7 : r >= 4 ? 5 : r >= 3 ? 3 : 0;
+  const n = r >= 4 ? Math.round(2 + pw * (r >= 5 ? 8 : 6)) : r >= 3 ? 2 : 0;
   for (let i = 0; i < n; i++) {
     const a = t * 1.3 + i * TAU / n, x = -4 + Math.cos(a) * 62, y = -60 + Math.sin(a) * 26, k = (Math.sin(t * 4 + i) + 1) / 2;
     if (Math.sin(a) < -.2) continue;

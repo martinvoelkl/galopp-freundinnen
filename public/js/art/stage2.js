@@ -307,7 +307,7 @@ function litSprite(c, S2, k, x, y, box, draw, o) {
   if (!SPR.a) { SPR.a = mkCv(1, 1); SPR.b = mkCv(1, 1); SPR.s = mkCv(1, 1); }
   for (const n of ['a', 'b']) if (SPR[n].width < W || SPR[n].height < H) { SPR[n].width = Math.max(W, SPR[n].width); SPR[n].height = Math.max(H, SPR[n].height); }
   const A = SPR.a.getContext('2d'), B = SPR.b.getContext('2d'), lift = o.lift || 0;
-  A.setTransform(1, 0, 0, 1, 0, 0); A.globalCompositeOperation = 'source-over'; A.globalAlpha = 1; A.clearRect(0, 0, W, H); A.setTransform(k, 0, 0, k, -bx * k, -by * k); draw(A);
+  A.setTransform(1, 0, 0, 1, 0, 0); A.globalCompositeOperation = 'source-over'; A.globalAlpha = 1; A.clearRect(0, 0, W, H); A.setTransform(k, 0, 0, k, -bx * k, -by * k); const gq = GLOWQ; GLOWQ = []; draw(A); const GL = GLOWQ; GLOWQ = gq;
   A.setTransform(1, 0, 0, 1, 0, 0); A.globalAlpha = 1;
   // Schlagschatten: Umriss klein kopieren (macht ihn weich), auf den Boden legen
   if (o.shadow !== false) {
@@ -319,6 +319,6 @@ function litSprite(c, S2, k, x, y, box, draw, o) {
     const e = (o.rim || 1.5) * k; B.setTransform(1, 0, 0, 1, 0, 0); B.globalCompositeOperation = 'source-over'; B.clearRect(0, 0, W, H); B.drawImage(SPR.a, 0, 0, W, H, 0, 0, W, H); B.globalCompositeOperation = 'source-in'; B.fillStyle = T.rim; B.fillRect(0, 0, W, H); B.globalCompositeOperation = 'destination-out'; B.drawImage(SPR.a, 0, 0, W, H, -e * .8, e, W, H);
     A.globalAlpha = o.rimA || (T.k === 'mittag' ? .5 : .8); A.drawImage(SPR.b, 0, 0, W, H, 0, 0, W, H); A.globalAlpha = 1;
   }
-  A.globalCompositeOperation = 'source-over';
-  c.save(); if (o.alpha != null) c.globalAlpha = o.alpha; c.drawImage(SPR.a, 0, 0, W, H, x + bx, y + by - lift, W / k, H / k); c.restore();
+  A.globalCompositeOperation = 'source-over'; if (GL.length) glowFlush(A, GL);
+  A.setTransform(1, 0, 0, 1, 0, 0); c.save(); if (o.alpha != null) c.globalAlpha = o.alpha; c.drawImage(SPR.a, 0, 0, W, H, x + bx, y + by - lift, W / k, H / k); c.restore();
 }

@@ -6,6 +6,25 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [2.3.0] – 2026-12-22
+
+Das Traumstück-Update: Ausrüstung hält jetzt über Monate, und legendäre Teile sind wieder etwas Besonderes. Spielstände laufen weiter, alle Münzen und Sachen bleiben erhalten. An der Datenbank ändert sich nichts.
+
+### Neu
+- **Traumstück:** Jede sucht sich im Shop ein Lieblingsteil aus und sammelt dafür Traumsplitter. Mit genug Splittern gibt es das Teil legendär, mit eigenem Feier-Fenster. Den Fortschritt zeigen Stall, Shop und jedes Rennergebnis („noch 3 von 15 Splittern“). Splitter gibt es für alle drei Tagesmissionen, das erste Bosspferd des Tages, die Wochenkiste (20 Hufeisen), das Doppel-Ziel und das gemeinsame Abenteuer. Beim Wechseln bleiben die Splitter erhalten.
+- **Splitter verschenken:** Einmal am Tag kann jede der Freundin einen Traumsplitter für ihr Traumstück schicken. Wie weit die Freundin ist, steht in ihrem Tab.
+- **24 Freundschaftsstücke**, jeden Monat zwei andere: Man kann sie nicht für sich selbst kaufen, nur verschenken. Vor dem Verschenken sieht man, wie die Freundin damit aussieht und ob sie das Teil schon hat. Je sechs Stücke ergeben ein Jahreszeiten-Set.
+- **Legendäres leuchtet:** Jedes legendäre Teil strahlt an seinem Platz, mythische Teile in Regenbogenfarben. Je mehr legendäre Teile man trägt, desto heller wird der Schein um Pferd und Reiterin.
+- **Volle Sets haben eigene Effekte** im Stall und auf der Rennbahn: Schneeflocken, Herzen, Blitze, Feuerfunken, Blütenblätter, bunte Blätter, Seifenblasen und mehr.
+- Einmaliges Fenster „Dein Traumstück wartet!“ für alle, die schon spielen, mit 3 Traumsplittern zum Start.
+
+### Geändert
+- **Münzen sind wertvoller:** Rennen in späteren Ländern und mit sehr guter Ausrüstung bringen deutlich weniger als vorher. Tempo-Stufen zählen ×1 bis ×2 (vorher bis ×3), Münz-Boni wirken ab +25 % immer schwächer. Missionen, Team-Ziele und Liga sind angepasst.
+- **Volle Münzen für die ersten zehn Rennen am Tag**, danach die Hälfte. So kaufen auch lange Ferientage den Shop nicht leer. Sticker, Splitter, Erfahrung, Saison und Liga zählen immer voll. Vor jedem Rennen steht, wie viele volle Rennen heute noch übrig sind.
+- **Die zwölf besten Shop-Teile** kosten 36.000 bis 52.500 Münzen (vorher 24.000 bis 35.000) und mehr Edelsteine. Sie liegen nicht mehr in Truhen: Man kauft sie, bekommt sie geschenkt oder macht sie zum Traumstück.
+- **Legendäres ist seltener** in Truhen und bei Bosspferden. Nach einem legendären Fund dauert es ein paar Tage, bis der nächste wieder wahrscheinlich wird, egal wie viel jemand spielt. Jeder 15. Sieg über dasselbe Bosspferd bringt dessen Einzelstück sicher (vorher jeder 8.).
+- Veredeln zu Legendär und Mythisch braucht mehr Material.
+
 ## [2.2.0] – 2026-12-22
 
 Das Alles-neu-gemalt-Update: Das ganze Spiel hat einen neuen Look. Spielstände laufen weiter, an der Datenbank ändert sich nichts.

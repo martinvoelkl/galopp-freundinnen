@@ -15,12 +15,14 @@ function st(str) {
   return o;
 }
 // Tempo-Stufen: v = Grundtempo, d = Ausdauerverbrauch/s (negativ = Erholung), m = Münz-Multiplikator
+const COIN_V = .7; // Grundwert einer Münze auf der Strecke (2.3: Shop und Park sollen über Monate reichen)
+const FULL_RACES = 10; // so viele Rennen am Tag bringen volle Münzen, danach die Hälfte
 const TIERS = [
   { n: 'Schritt', v: 105, d: -12, m: 1 },
-  { n: 'Trab', v: 158, d: -6, m: 1.25 },
-  { n: 'Galopp', v: 212, d: 2.2, m: 1.5 },
-  { n: 'Renngalopp', v: 268, d: 7.5, m: 2 },
-  { n: 'Turbo', v: 334, d: 14, m: 3 }
+  { n: 'Trab', v: 158, d: -6, m: 1.2 },
+  { n: 'Galopp', v: 212, d: 2.2, m: 1.4 },
+  { n: 'Renngalopp', v: 268, d: 7.5, m: 1.7 },
+  { n: 'Turbo', v: 334, d: 14, m: 2 }
 ];
 const GIRLS = {
   leni: { n: 'Leni', hair: '#f2c95f', hair2: '#d9a93a', style: 'braid', eye: '#3d6bb3', top: '#ff6fa8', skin: '#f8d6c0' },

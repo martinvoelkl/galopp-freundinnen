@@ -13,13 +13,13 @@ Ein Pferderennspiel fürs Handy für zwei Freundinnen: reiten, springen, Münzen
 | Länder | 24 (12 sofort, 12 Expeditionen – alle 14 Tage kommt eins dazu) |
 | Rennen | 120 + 3 Event-Rennen pro Monat |
 | Events | 12 (eins pro Monat, kommen jedes Jahr wieder) + Adventskalender |
-| Kleidung & Pferdezubehör | 212 Teile in 12 Kategorien, 28 Sets, 5 Seltenheiten (bis Legendär und Mythisch) |
+| Kleidung & Pferdezubehör | 236 Teile in 12 Kategorien, 32 Sets mit eigenen Effekten, 5 Seltenheiten (bis Legendär und Mythisch), Traumstück mit Splittern |
 | Pferde | 14 Rassen, 24 zähmbare Bosspferde, 6 Abenteuer-Pferde + unbegrenzt viele selbst gezüchtete Fohlen; Stufe 1–50, 21 Talente, 5 Sternenpferd-Stufen |
 | Upgrades | über 250 (Kleidung, 14 Gebäude mit 77 Ausbaustufen, Training, Power-Ups) |
 | Abenteuer | 24 Bosse, Heldenstufen 0–10, endloser Sternenturm, wöchentliches gemeinsames Abenteuer, Monats-Saison mit 40 Stufen |
 | Handwerk | Truhen, Schmiede (+10, Veredeln, 12 Verzauberungen), 3 Berufe, 18 Rezepte, 6 Materialien, Tauschen |
 | Sammeln | Sticker-Album, 197 Abzeichen, 8 Tricks, 5 Liga-Stufen |
-| Freundschaft | 10 Stufen, 8 Geschenkarten, Briefe aus 28 Bausteinen, Geisterrennen, Team-Ziele |
+| Freundschaft | 10 Stufen, 8 Geschenkarten, 24 Freundschaftsstücke (jeden Monat 2, nur zum Verschenken), Traumsplitter, Briefe aus 28 Bausteinen, Geisterrennen, Team-Ziele |
 
 ## Auf der Synology einrichten
 
@@ -44,7 +44,7 @@ Weil das Repository privat ist, ist auch das Image zunächst privat. Zwei Mögli
    - Pfad: `/docker/galopp-freundinnen`
    - Quelle: *docker-compose.yml erstellen* und den Inhalt von [`docker-compose.yml`](docker-compose.yml) einfügen.
 3. **Unbedingt** `GAME_PIN` auf einen eigenen Familien-Code ändern – ohne ihn kann sich niemand neu anmelden.
-4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v2.2.0 läuft auf Port 8080` (mit der Nummer deiner Version).
+4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v2.3.0 läuft auf Port 8080` (mit der Nummer deiner Version).
 
 Im Heimnetz ist das Spiel jetzt unter `http://<NAS-IP>:8095` erreichbar.
 
@@ -158,7 +158,7 @@ Beim Start eines Turniers bekommen alle Spielerinnen Post von der „Spielleitun
 
 | Tag | Inhalt |
 |---|---|
-| `2.2.0` | genau diese Version – **für die Synology empfohlen** |
+| `2.3.0` | genau diese Version – **für die Synology empfohlen** |
 | `2.2` / `2` | jeweils neueste Version innerhalb von 2.2.x bzw. 2.x |
 | `1.0.0` | die erste Version ohne Abenteuer-Tab |
 | `latest` | neueste veröffentlichte Version |
@@ -166,6 +166,8 @@ Beim Start eines Turniers bekommen alle Spielerinnen Post von der „Spielleitun
 | `sha-abc1234` | ein bestimmter Commit |
 
 **Update auf der Synology:** In `docker-compose.yml` die Versionsnummer beim `image:` ändern, dann *Container Manager → Projekt → galopp-freundinnen → Aktion → Erstellen* (zieht das neue Image und startet neu). Spielstände bleiben im `data`-Ordner erhalten. Die Handys laden die neue Version beim nächsten Öffnen.
+
+**Von 2.2 auf 2.3:** wie gewohnt `git pull` und neu bauen (bzw. Image auf `2.3.0`). An der Datenbank ändert sich nichts. Münzen und Ausrüstung bleiben erhalten; wer mit dem neuen Tempo von vorn beginnen will, löscht den Spielstand mit `npm run admin -- delete`. Beide Handys sollten auf 2.3 sein, damit Traumsplitter und Freundschaftsstücke ankommen.
 
 **Von 2.1 auf 2.2:** wie gewohnt `git pull` und neu bauen (bzw. Image auf `2.2.0`). An der Datenbank ändert sich nichts. Auf dem iPhone die App einmal ganz schließen und neu öffnen, notfalls zweimal.
 
@@ -198,6 +200,7 @@ public/          Web-App (wird so ausgeliefert, kein Build-Schritt)
   js/content/    Spielinhalte: Länder, Events, Kleidung, Pferde, Sticker, Abzeichen …
   js/art/        Zeichnungen (Pferde, Reiterinnen, Landschaften, Hindernisse)
   js/content/loot.js  Seltenheiten, Bosse, Abenteuer, Turm, Truhen, Rezepte, Talente
+  js/content/bond.js  Traumstück (Splitter-Preise), Freundschaftsstücke, Set-Effekte
   js/core/rpg.js      Beute, Schmiede, Talente, Saison (Spiellogik ab 2.0)
   js/game/       Rennen, Bosse und Spezialrennen
   js/ui/         Stall, Shop, Park, Freundin, Ziele, Abenteuer

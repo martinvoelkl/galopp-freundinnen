@@ -18,7 +18,7 @@ function rpgNormalize(o) {
   for (const id in o.horses || {}) { const h = o.horses[id]; if (!(h.lvl >= 1)) h.lvl = 1; if (!(h.xp >= 0)) h.xp = 0; h.tal = h.tal || {}; h.asc = h.asc || 0; }
   for (const k in o.owned || {}) { const v = o.owned[k]; o.owned[k] = typeof v === 'number' && v >= 1 ? Math.min(5, Math.floor(v)) : 1; }
   if (wasOld) { o.seen = o.seen || { stories: {}, events: {} }; if (!o.seen.v2) o.seen.v2 = 'pending'; }
-  return routineNormalize(o);
+  return dreamNormalize(routineNormalize(o));
 }
 function ownItem(id, r) { S.owned[id] = Math.max(S.owned[id] || 0, r || 1); }
 
@@ -99,20 +99,22 @@ function profXp(p, n) {
 }
 
 // ---------- Beute & Truhen ----------
-function lootLuck(extra) { return Math.max(0, (extra || 0) + (S.hero.sel || 0) * .15); }
-function rollRarity(w, luck, maxR) {
-  const ww = w.map((x, r) => r >= 3 ? x * Math.pow(1 + luck, r - 2) : x);
+function lootLuck(extra) { return Math.max(0, (extra || 0) + (S.hero.sel || 0) * .1); }
+// Nach einem legendären Fund wird der nächste erst über ein paar Tage wieder wahrscheinlich. So bleibt Legendäres etwas Besonderes, egal wie viel jemand spielt.
+function legBrake() { return clamp((now() - (S.dream.leg || 0)) / (LEG_DAYS * 864e5), .04, 1); }
+function rollRarity(w, luck, maxR, lb) {
+  const ww = w.map((x, r) => r >= 3 ? x * (1 + luck) * (r >= 4 && lb != null ? lb : 1) : x);
   if (maxR < 5) { ww[4] += ww[5]; ww[5] = 0; }
   const tot = ww.reduce((a, b) => a + b, 0); let v = Math.random() * tot;
   for (let r = 1; r <= 5; r++) { v -= ww[r]; if (v <= 0) return r; }
   return 1;
 }
 function lootPool(ctx) {
-  const cap = ctx.cap || (1500 + S.maxL * 420) * (1 + (S.hero.sel || 0) * .3);
-  return ITEM_LIST.filter(i => i.price > 0 && !i.ev && i.price <= cap);
+  const cap = ctx.cap || (1500 + S.maxL * 560) * (1 + (S.hero.sel || 0) * .3);
+  return ITEM_LIST.filter(i => i.price > 0 && !i.ev && i.price <= cap && (i.price < TOP_PRICE || S.owned[i.id])); // die Spitzenstücke gibt es nur im Shop oder als Traumstück
 }
 function pickLoot(ctx, r) {
-  if (ctx.uniq && ctx.uniq.length && Math.random() < (ctx.uniqP || 0)) {
+  if (ctx.uniq && ctx.uniq.length && Math.random() < (ctx.uniqP || 0) * (ctx.uniqP >= 1 ? 1 : legBrake())) {
     const miss = ctx.uniq.filter(id => !S.owned[id]), pool = miss.length ? miss : ctx.uniq;
     return { id: pick(pool), r: Math.max(4, r) };
   }
@@ -135,11 +137,11 @@ function openChest(kind, ctx) {
   ctx = ctx || {}; const C = CHESTS[kind] || CHESTS.holz, out = { kind, items: [], mats: {}, coins: 0 };
   const luck = lootLuck(ctx.luck), maxR = ((S.hero.sel || 0) >= 3 || ctx.myth) ? 5 : 4;
   const n = C.items[0] + Math.floor(Math.random() * (C.items[1] - C.items[0] + 1));
-  for (let i = 0; i < n; i++) { const p = pickLoot(ctx, rollRarity(C.w, luck, maxR)); const g = grantItem(p.id, p.r); if (g) out.items.push(g); }
+  for (let i = 0; i < n; i++) { const p = pickLoot(ctx, rollRarity(C.w, luck, maxR, legBrake())); const g = grantItem(p.id, p.r); if (g) { out.items.push(g); if (g.r >= 4) S.dream.leg = now(); } }
   const mb = 1 + (ctx.matB || 0);
   for (const m in C.mats) { const [a, b] = C.mats[m]; const v = addMat(m, (a + Math.random() * (b - a + .99)) * mb); if (v) out.mats[m] = v; }
   if (ctx.phoenix) { out.mats.phoenix = (out.mats.phoenix || 0) + addMat('phoenix', ctx.phoenix); }
-  out.coins = Math.round((C.coins[0] + Math.random() * (C.coins[1] - C.coins[0])) * (1 + (S.hero.sel || 0) * .25)); S.coins += out.coins;
+  out.coins = Math.round((C.coins[0] + Math.random() * (C.coins[1] - C.coins[0])) * (1 + (S.hero.sel || 0) * .1)); S.coins += out.coins;
   track('chests'); checkBadges();
   return out;
 }
@@ -216,6 +218,8 @@ function canAscend(hs) { return !!hs && hs.lvl >= HORSE_MAX_LVL && (hs.asc || 0)
 function ascendHorse(hs) { if (!canAscend(hs)) return false; hs.asc = (hs.asc || 0) + 1; hs.lvl = 1; hs.xp = 0; hs.tal = {}; checkBadges(); save(); return true; }
 
 // ---------- Renn-Werte (wird am Ende von raceParams aufgerufen) ----------
+// Münz-Bonus aus Glück, Sets, Zusatzwerten und Talenten: bis +25 % voll, danach immer langsamer (höchstens +55 %)
+function coinCap(v) { return softcap(v, 1.25, .3); }
 function softcap(v, c, k) { return v <= c ? v : c + k * (1 - Math.exp(-(v - c) / k)); }
 function rpgParams(p, hid, w, X) {
   const hs = S.horses[hid], gb = gearBonus(), tf = talentFx(hs), bf = buffBonus();
@@ -240,20 +244,22 @@ function rpgParams(p, hid, w, X) {
   p.startTurbo = Math.max(p.startTurbo, (tf.startTurbo || 0) + (legs.blitzstart ? Math.round(5 * legs.blitzstart) : 0));
   if (legs.schutzengel) p.startShield = true;
   p.phoenix = legs.phoenix ? (legs.phoenix > 1 ? 2 : 1) : 0;
-  p.goldhuf = legs.goldhuf ? (legs.goldhuf > 1 ? 8 : 5) : 0;
+  p.goldhuf = legs.goldhuf ? (legs.goldhuf > 1 ? 5 : 3) : 0;
   p.magR = legs.magnetherz ? Math.round(70 * legs.magnetherz) : 0;
   p.starTrail = legs.sternschweif ? .15 * legs.sternschweif : 0;
   p.quelle = legs.quelle ? (legs.quelle > 1 ? 3 : 2) : 1;
-  p.hopCoins = legs.regenbogen ? Math.round(10 * legs.regenbogen) : 0;
+  p.hopCoins = legs.regenbogen ? Math.round(3 * legs.regenbogen) : 0;
+  p.coin = coinCap(p.coin);
   if (legs.freundschaft) p.friendCoin *= legs.freundschaft > 1 ? 3 : 2;
-  p.trail = (ITEMS[S.eq.shoe] || {}).fx || ''; p.aura = maxRarEq(); p.gs = gearScore();
+  p.friendCoin = Math.min(.4, p.friendCoin);
+  p.trail = (ITEMS[S.eq.shoe] || {}).fx || ''; p.aura = maxRarEq(); p.setFx = setFxOf(S.eq); p.gs = gearScore();
   p.hero = X && X.kind === 'tower' ? 0 : (S.hero.sel || 0);
   return p;
 }
 // Heldenstufe macht Rennen schwerer und lohnender
 function heroAdjust(I, h) {
   if (!h) return I;
-  return Object.assign({}, I, { r1: I.r1 * (1 + .06 * h), r2: I.r2 * (1 + .06 * h), D: Math.min(1.12, I.D + .035 * h), cv: Math.round(I.cv * (1 + .2 * h) * 10) / 10, finish: Math.round(I.finish * (1 + .25 * h)), hero: h });
+  return Object.assign({}, I, { r1: I.r1 * (1 + .06 * h), r2: I.r2 * (1 + .06 * h), D: Math.min(1.12, I.D + .035 * h), cv: I.cv * (1 + .1 * h), finish: Math.round(I.finish * (1 + .1 * h)), hero: h });
 }
 function heroBeat(h, bossId) {
   const a = S.hero.beat[h] || (S.hero.beat[h] = []); if (!a.includes(bossId)) a.push(bossId);
@@ -290,12 +296,12 @@ function towerSpec(f) {
   const pool = TOWER_MODS.slice();
   while (mods.length < n && pool.length) { const m = pool.splice(Math.floor(r() * pool.length), 1)[0]; if ((m.id === 'nacht' && mods.includes('nebel')) || (m.id === 'nebel' && mods.includes('nacht')) || (m.id === 'rueckenwind' && mods.includes('gegenwind')) || (m.id === 'gegenwind' && mods.includes('rueckenwind'))) continue; mods.push(m.id); }
   const len = (360 + Math.min(f, 80) * 5) * 20, v = Math.min(460, 200 + f * 3.2);
-  const I = { L: Math.min(NLEV - 1, Math.round(D * (NLEV - 1))), wi, li: 0, w, name: `Etage ${f}`, len, cv: 1 + Math.floor(f / 6), finish: 60 + f * 9, r1: v, r2: v * .9, D, tower: f };
+  const I = { L: Math.min(NLEV - 1, Math.round(D * (NLEV - 1))), wi, li: 0, w, name: `Etage ${f}`, len, cv: 1 + Math.min(f, 100) * .012, finish: 60 + Math.min(f, 100) * 5, r1: v, r2: v * .9, D, tower: f };
   const guard = f % 5 === 0;
   return { kind: 'tower', f, I, mods, v, guard, hpMax: guard ? Math.round(70 + f * 5) : 0, name: guard ? 'Turmwächterin Stella' : 'Turmläuferin Nova', ab: guard ? ['stomp', 'dash', f >= 20 ? 'fog' : 'shield'] : [], h: { coat: '#2e3b8c', mane: '#c9b8ff', pat: 'dots', pc: '#ffe066', size: 1.04, long: 1, glow: guard ? '#c9b8ff' : null }, seed: seedOf('turm' + f) };
 }
 function towerRewards(f) {
-  const o = { coins: 100 + f * 25, mats: { staub: 5 + Math.floor(f / 2) }, chest: null, uniq: null };
+  const o = { coins: 100 + Math.min(f, 100) * 8, mats: { staub: 5 + Math.floor(f / 2) }, chest: null, uniq: null };
   if (f % 5 === 0) o.mats.mond = 1 + Math.floor(f / 50);
   if (f % 10 === 0) o.chest = f >= 30 ? 'gold' : 'turm';
   const u = ITEM_LIST.find(i => i.src === 'tower' && i.floor === f); if (u) o.uniq = u.id;

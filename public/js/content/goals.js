@@ -35,8 +35,8 @@ const WEEKLY = [
 
 // Turnierliga: jede Woche ein Pokal aus 3 Rennen
 const LEAGUE = [
-  { n: 'Bronze', col: '#c98a4a', need: 700 }, { n: 'Silber', col: '#b8c0cc', need: 1300 }, { n: 'Gold', col: '#ffc53d', need: 2200 },
-  { n: 'Platin', col: '#7fe3d8', need: 3400 }, { n: 'Diamant', col: '#a78bff', need: 5000 }
+  { n: 'Bronze', col: '#c98a4a', need: 700 }, { n: 'Silber', col: '#b8c0cc', need: 1300 }, { n: 'Gold', col: '#ffc53d', need: 2600 },
+  { n: 'Platin', col: '#7fe3d8', need: 4200 }, { n: 'Diamant', col: '#a78bff', need: 6000 }
 ];
 
 // Abzeichen (über 140) – werden aus Vorlagen erzeugt

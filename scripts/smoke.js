@@ -41,6 +41,9 @@ async function main() {
   ok(l.friend && l.friend.name === 'Leni', 'Lucie hat sich mit Leni verbunden');
   await call('POST', '/api/send', { type: 'gift', payload: { kind: 'basket', label: 'Karotten-Korb' } }, b.token);
   await call('POST', '/api/send', { type: 'letter', payload: { h: 0, l: [1, 2], b: 0, s: ['heart'] } }, b.token);
+  await call('POST', '/api/send', { type: 'shard', payload: {} }, b.token);
+  let shard2 = false; try { await call('POST', '/api/send', { type: 'shard', payload: {} }, b.token); } catch (e) { shard2 = /429/.test(e.message); }
+  ok(shard2, 'Nur ein Traumsplitter am Tag');
   const inbox = await call('GET', '/api/inbox', null, a.token);
   ok(inbox.items.filter(i => i.from === 'Lucie').length >= 2, `Leni hat Post von Lucie (${inbox.items.length} Sendungen)`);
   ok(inbox.friendship.xp > 0, `Freundschaftspunkte steigen (${inbox.friendship.xp})`);

@@ -125,7 +125,7 @@ function v22Welcome() {
 // ---------- Aktionen ----------
 Object.assign(ACT_EXTRA, {
   gogoal: v => { SUB.goals = v; setTab('goals'); $('main').scrollTop = 0; },
-  hufclaim: v => { const r = claimHuf(+v); if (!r) return; rerender(); chestModal(r.res); if (r.gems) toast(`+${r.gems} Edelsteine${r.sid ? ' und ein Sticker' : ''}!`); },
+  hufclaim: v => { const r = claimHuf(+v); if (!r) return; if (r.s && r.s.shard) r.res.shard = r.s.shard; rerender(); chestModal(r.res); if (r.gems) toast(`+${r.gems} Edelsteine${r.sid ? ' und ein Sticker' : ''}!`); },
   duoclaim: () => { const res = claimDuo(); if (!res) return; rerender(); chestModal(res); },
   bzclaim: v => { const r = claimBlitz(+v); if (!r) return; SFX.win(); rerender(); if (r.res) chestModal(r.res); else toast(`${r.s.d} abgeholt!`); if (r.s.trophy) toast('Ein neuer Pokal steht in deiner Chronik!'); },
   tnclaim: () => { const r = claimTourney(); if (!r) return; SFX.win(); rerender(); chestModal(r.res); toast(`${r.rw.n} und ${r.rw.gems} Edelsteine!`); },

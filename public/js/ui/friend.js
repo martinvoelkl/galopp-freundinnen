@@ -35,6 +35,7 @@ VIEWS.friend = () => {
   <h3 class="sub">Team-Ziel dieser Woche</h3><div class="card"><b>${esc(tg.d)}</b><div class="bar" style="margin:8px 0 6px;height:14px"><i style="width:${Math.min(100, sum / tg.n * 100)}%;background:linear-gradient(90deg,#ff5fa2,#7fdcc4)"></i></div>
     <div class="row small"><span>Du: <b>${fmt(myT)}</b></span><span>${esc(f.name)}: <b>${fmt(frT)}</b></span><span class="grow"></span><span>${fmt(sum)} / ${fmt(tg.n)}</span></div>
     ${S.wk.team ? '<p class="muted small" style="margin:8px 0 0">Geschafft! Nächste Woche gibt es ein neues Ziel.</p>' : `<button class="btn wide" style="margin-top:10px" data-a="fteam" ${sum >= tg.n ? '' : 'disabled'}>Belohnung abholen: 800 Münzen, 2 Edelsteine, 1 Sticker</button>`}</div>
+  ${friendDreamHtml(f, p)}
   ${friendChronHtml(f, p)}
   <h3 class="sub">Geisterrennen</h3><div class="card">${ghosts.length ? ghosts.map(g => { const I = levelInfo(g.L), mine = S.best[g.L]; return `<div class="row" style="padding:6px 0;border-bottom:2px dashed var(--line)"><span class="ic sm">${ico('ghost')}</span><div class="grow"><b>${esc(I.name)}</b><br><span class="muted small">${esc(f.name)}: ${g.time.toFixed(1)} s · du: ${mine ? mine.toFixed(1) + ' s' : '–'}</span></div><button class="btn sm ${mine && mine <= g.time ? 'ghost' : ''}" data-a="lvl" data-v="${g.L}">${mine && mine <= g.time ? 'Nochmal' : 'Herausfordern'}</button></div>`; }).join('') : `<p class="muted small" style="margin:0">Sobald ${esc(f.name)} Rennen beendet, kannst du hier gegen ihre Bestzeit reiten – sie erscheint als Geist auf der Strecke.</p>`}</div>
   <h3 class="sub">Was eure Freundschaft bringt</h3><div class="card">${[[1, `Team-Bonus: +${Math.max(1, l) * 3} % Münzen in jedem Rennen`], [2, `Karotten-Wurf: ${esc(f.name)} wirft dir im Rennen eine Karotte zu`], [5, 'Start-Schild in jedem Rennen'], [8, 'Start-Magnet in jedem Rennen']].map(([n, d]) => `<div class="perk ${l >= n ? '' : 'off'}"><span class="ic">${l >= n ? ico('heart', '#ff5fa2') : ico('lock')}</span><span>${d}${l >= n ? '' : ` <span class="muted">(ab Stufe ${n})</span>`}</span></div>`).join('')}
@@ -56,13 +57,14 @@ async function friendLink() {
 }
 async function doSend(type, payload, cost, okMsg) {
   if (cost && !canPay(cost)) return toast(`Dir fehlen noch ${fmt(cost - S.coins)} Münzen.`);
-  try { await sendToFriend(type, payload); if (cost) { S.coins -= cost; SFX.buy(); } else SFX.mail(); track('social'); if (type === 'gift' || type === 'coins' || type === 'genes') { track('gifts'); S.st.gifts = S.st.gifts || 0; } if (type === 'letter') track('letters'); checkBadges(); save(); toast(okMsg); rerender(); return true; }
+  try { await sendToFriend(type, payload); if (cost) { S.coins -= cost; SFX.buy(); } else SFX.mail(); track('social'); if (type === 'gift' || type === 'coins' || type === 'genes' || type === 'shard') { track('gifts'); S.st.gifts = S.st.gifts || 0; } if (type === 'letter') track('letters'); checkBadges(); save(); toast(okMsg); rerender(); return true; }
   catch (e) { toast(e.message); return false; }
 }
 function giftDialog() {
   const f = NET.friend.name;
-  modal(`<h2>Geschenk für ${esc(f)}</h2><p class="muted center small">Sie packt es aus, wenn sie das nächste Mal in die App kommt.</p><div class="gifts">${GIFTS.map(g => `<button class="gift" data-m="${g.id}" ${g.p && S.coins < g.p ? 'disabled' : ''}>${ico(g.ico)}<b>${esc(g.n)}</b><span class="muted">${esc(g.d)}</span><span class="pr">${g.p ? `${ico('coin')}${fmt(g.p)}` : 'du wählst'}</span></button>`).join('')}</div>`, {
+  modal(`<h2>Geschenk für ${esc(f)}</h2><p class="muted center small">Sie packt es aus, wenn sie das nächste Mal in die App kommt.</p><div class="gifts">${GIFTS.map(g => `<button class="gift" data-m="${g.id}" ${g.p && S.coins < g.p ? 'disabled' : ''}>${ico(g.ico)}<b>${esc(g.n)}</b><span class="muted">${esc(g.d)}</span><span class="pr">${g.p ? `${ico('coin')}${fmt(g.p)}` : 'du wählst'}</span></button>`).join('')}<button class="gift" data-m="bond">${itemIco(ITEMS[bondNow()[1]])}<b>Freundschaftsstück</b><span class="muted">Kann sie nicht selbst kaufen</span><span class="pr">ansehen</span></button><button class="gift" data-m="shard" ${(NET.limits || {}).shard === 0 || S.coins < SHARD_PRICE ? 'disabled' : ''}>${ico('dream')}<b>Traumsplitter</b><span class="muted">${(NET.limits || {}).shard === 0 ? 'Heute schon geschenkt' : 'Für ihr Traumstück, einmal am Tag'}</span><span class="pr">${ico('coin')}${fmt(SHARD_PRICE)}</span></button></div>`, {
     cls: 'wide', on: k => {
+      if (k === 'bond') { setTimeout(bondDialog, 0); return; } if (k === 'shard') { giveShard(); return; }
       const g = GIFTS.find(x => x.id === k); if (!g) return;
       if (g.choose === 'deko') { setTimeout(() => modal(`<h2>Welche Deko?</h2>${DEKO.map(d => `<button class="opt" data-m="${d.id}">${esc(d.n)}</button>`).join('')}`, { on: dk => { const d = DEKO.find(x => x.id === dk); doSend('gift', { kind: 'deko', k: dk, label: d.n }, g.p, `${d.n} ist unterwegs zu ${f}!`); } })); return; }
       if (g.choose === 'coins') { setTimeout(() => modal(`<h2>Wie viele Münzen?</h2>${[100, 500, 1000].map(n => `<button class="opt" data-m="${n}" ${S.coins < n ? 'disabled' : ''}>${fmt(n)} Münzen</button>`).join('')}`, { on: n => doSend('coins', { n: +n }, +n, `${fmt(+n)} Münzen sind unterwegs!`) })); return; }
@@ -135,7 +137,7 @@ function claimTeam() {
 }
 
 // ---------- Tauschbörse ----------
-function tradeable(id) { const it = ITEMS[id]; return it && (it.price > 0 || it.uniq) && !it.ev && id !== 'dC'; }
+function tradeable(id) { const it = ITEMS[id]; return it && (it.price > 0 || it.uniq) && it.src !== 'bond' && !it.ev && id !== 'dC'; }
 async function tradeDialog() {
   const f = NET.friend.name, p = friendPub(), T = { give: { mats: {}, item: null }, want: { mats: {}, item: null } };
   let open = { mine: [], forMe: [] };

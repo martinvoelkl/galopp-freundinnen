@@ -362,3 +362,17 @@ img[src*="#stk-"]{background:linear-gradient(110deg,#fff 30%,#f6dfec 48%,#fff 66
 .cin{flex:1;min-height:42px;max-height:120px;resize:none;border:2px solid var(--line);border-radius:21px;padding:9px 14px;font-size:16px;line-height:1.3;background:#fff;outline:none}
 .cin:focus{border-color:#ffb3cf}
 .ccount{text-align:right;padding:0 14px;background:#fff}.ccount:empty{display:none}
+
+/* 2.3: Traumstück und Freundschaftsstücke */
+.dreamb{display:flex;align-items:center;gap:12px;width:100%;border:0;text-align:left;margin:10px 0 4px;padding:10px 14px;border-radius:20px;color:var(--plum);background:linear-gradient(100deg,#ffe9f6,#f1e6ff 60%,#fff3d6);box-shadow:0 3px 0 #ead2ee,inset 0 0 0 2px #e7c4f5}
+.dreamb .ic{width:46px;height:46px;flex:none}.dreamb .ic svg{width:46px;height:46px}.dreamb .ii{flex:none;padding:3px}.dreamb .ii svg{width:46px;height:46px;display:block}
+.dreamb b{display:block;font:800 17px/1.15 "Baloo 2",sans-serif}.dreamb small{display:block;font:700 13px/1.3 Nunito,sans-serif;color:var(--plum2)}.dreamb .bar{display:block;margin:4px 0;height:10px}.dreamb .bar i,.shards .bar i{background:linear-gradient(90deg,#c58cff,#ff5fa2)}
+.dreamb.rdy{background:linear-gradient(100deg,#ffd976,#ff9ccf);box-shadow:0 3px 0 #e7a94a,0 0 20px rgba(255,180,60,.55);animation:glint 2.4s ease-in-out infinite}
+.dreamb:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.dreamc{margin-top:10px}.dreamc .ii svg{width:54px;height:54px;display:block}.dreamc .ii{padding:4px;flex:none}
+.shards{display:flex;align-items:center;gap:8px;margin:10px 0}.shards>svg{width:26px;height:26px;flex:none}.shards .bar{flex:1;height:14px}.shards b{font:800 16px "Baloo 2",sans-serif;white-space:nowrap}
+.shardl,.dreaml{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:7px 12px;border-radius:14px;background:#f6ebff;font-size:14.5px}.shardl svg,.dreaml svg{width:24px;height:24px;flex:none}
+.dreamcv{width:min(300px,78vw);height:auto;display:block;margin:0 auto}
+.bondrow{display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:2px dashed var(--line)}.bondrow .ii,.card>.row>.ii{flex:none;padding:3px}.bondrow .ii svg,.card>.row>.ii svg{width:42px;height:42px;display:block}
+.okm{color:#1d8a7c}.perk .grow{flex:1}.gift>svg{max-width:100%}
+.bico{flex:none;padding:3px}.bico svg{width:52px;height:52px;display:block}

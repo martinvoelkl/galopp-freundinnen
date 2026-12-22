@@ -7,6 +7,7 @@ function ico(k, a, b) {
     coin: `<circle cx="24" cy="24" r="20" fill="#f6b400"/><circle cx="24" cy="24" r="15.5" fill="#ffd23f"/><path d="M17 31V22a7 7 0 0 1 14 0v9" fill="none" stroke="#e09a00" stroke-width="4" stroke-linecap="round"/>`,
     gem: `<path d="M12 17l6-8h12l6 8-12 22z" fill="#3fd6c6"/><path d="M12 17h24L24 39z" fill="#22a596"/><path d="M18 9l-2 8h16l-2-8" fill="#8af0e4"/>`,
     heart: `<path d="M24 41S6 30 6 18a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 12-18 23-18 23z" fill="${a}"/><circle cx="15" cy="17" r="3" fill="#fff" opacity=".5"/>`,
+    dream: `<path d="M24 3l11 13-11 29L13 16z" fill="#ff8fd0"/><path d="M24 3l11 13H13z" fill="#ffd6f0"/><path d="M24 16l11 0-11 29z" fill="#c96bff"/><path d="M13 16h11v29z" fill="#ff9ede"/><path d="M38 27l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM9 26l1.6 3.9 3.9 1.6-3.9 1.6L9 37l-1.6-3.9-3.9-1.6 3.9-1.6z" fill="#ffd23f"/>`,
     star: `<path d="M24 4l6 13 14 1.5-10.5 9.5 3 14L24 35l-12.5 7 3-14L4 18.5 18 17z" fill="${a}" stroke="#e09a00" stroke-width="2" stroke-linejoin="round"/>`,
     flag: `<path d="M12 6v38" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M14 8h24l-5 8 5 8H14z" fill="currentColor"/><path d="M14 8h8v8h-8zM22 16h8v8h-8z" fill="#3b1f4a" opacity=".35"/>`,
     brush: `<rect x="8" y="22" width="32" height="12" rx="5" fill="currentColor"/><path d="M12 34v6M17 34v7M22 34v6M27 34v7M32 34v6M37 34v5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M16 22v-6a8 8 0 0 1 16 0v6" fill="none" stroke="currentColor" stroke-width="4"/>`,

@@ -160,14 +160,14 @@ function levelInfo(L) {
   if (L >= 1000) { // Event-Rennen
     const ei = Math.floor((L - 1000) / 10), k = (L - 1000) % 10, ev = EVENTS[ei], w = eventWorld(ev); w.evk = k;
     const base = Math.max(3, Math.min((S ? S.maxL : 0), NLEV - 1)) + k * 2, li = levelInfo(Math.min(base, NLEV - 1));
-    return Object.assign({}, li, { L, w, wi: -1, li: k, name: ev.lv[k], ev, cv: li.cv + 1, len: Math.round(li.len * .8) });
+    return Object.assign({}, li, { L, w, wi: -1, li: k, name: ev.lv[k], ev, cv: li.cv * 1.15, len: Math.round(li.len * .8) });
   }
   const wi = Math.floor(L / LPW), li = L % LPW, w = WORLDS[wi];
   return {
     L, wi, li, w, name: w.lv[li],
     len: (480 + L * 13) * 20,
-    cv: 1 + Math.floor(wi * .75),
-    finish: 40 + L * 9,
+    cv: 1 + wi * .02, // Münzwert: wächst nur leicht, spätere Rennen sind ohnehin länger
+    finish: 40 + L * 3,
     r1: 172 + L * 1.2, r2: 158 + L * 1.05,
     D: L / (NLEV - 1)
   };

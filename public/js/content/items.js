@@ -24,7 +24,7 @@ defItems('helm', [
   ['h5', 'Einhorn-Helm', 4000, 0, 'P5 S2', '#ffffff', '#ffb3d9', 'horn'],
   ['h6', 'Regenbogen-Helm', 9000, 0, 'P6 G3', '#ff6b9a', '#6bd3ff', 'rainbow'],
   ['h7', 'Galaxie-Helm', 18000, 0, 'P7 T3', '#3a1e6e', '#c58cff', 'glitter'],
-  ['h8', 'Diamant-Krönchen-Helm', 35000, 10, 'P9 ALL2', '#e8f7ff', '#7fe3ff', 'crown'],
+  ['h8', 'Diamant-Krönchen-Helm', 52500, 30, 'P9 ALL2', '#e8f7ff', '#7fe3ff', 'crown'],
   ['h9', 'Katzenohren-Helm', 2600, 0, 'P4 G2', '#c9a7f0', '#ffffff', 'catears'],
   ['hX', 'BFF-Glitzerhelm', -1, 0, 'P8 G4 ALL1', '#ff5fa2', '#ffd23f', 'glitter']
 ]);
@@ -36,7 +36,7 @@ defItems('jacke', [
   ['j5', 'Pailletten-Jacke', 3500, 0, 'A5 G2', '#ffcf3f', '#fff3b0', 'glitter'],
   ['j6', 'Regenbogen-Bomberjacke', 8000, 0, 'A6 T2', '#ff6b9a', '#6bd3ff', 'rainbow'],
   ['j7', 'Polarlicht-Weste', 16000, 0, 'A8 P2', '#29c7a5', '#7b61ff', 'glitter'],
-  ['j8', 'Champion-Glitzersakko', 32000, 8, 'A10 ALL2', '#1b1b3a', '#ffd23f', 'glitter']
+  ['j8', 'Champion-Glitzersakko', 48000, 24, 'A10 ALL2', '#1b1b3a', '#ffd23f', 'glitter']
 ]);
 defItems('hose', [
   ['p1', 'Beige Reithose', 0, 0, 'T1', '#e9dcc3', '#c9b48f'],
@@ -46,7 +46,7 @@ defItems('hose', [
   ['p5', 'Lila Samthose', 3600, 0, 'T5 A2', '#7b3fa0', '#c58cff'],
   ['p6', 'Holo-Glitzerleggings', 8500, 0, 'T6 G2', '#c7f0ff', '#ffb3e6', 'glitter'],
   ['p7', 'Galaxie-Reithose', 17000, 0, 'T8 S2', '#2a1a5e', '#ff8fd1', 'glitter'],
-  ['p8', 'Weiße Turnierhose mit Gold', 33000, 8, 'T10 ALL2', '#ffffff', '#ffd23f']
+  ['p8', 'Weiße Turnierhose mit Gold', 49500, 24, 'T10 ALL2', '#ffffff', '#ffd23f']
 ]);
 defItems('stiefel', [
   ['b1', 'Grüne Gummistiefel', 0, 0, 'S1', '#2f5d3a', '#1f3f27'],
@@ -56,7 +56,7 @@ defItems('stiefel', [
   ['b5', 'Glitzer-Stiefel', 3700, 0, 'S5 G2', '#c58cff', '#ffffff', 'glitter'],
   ['b6', 'Turnierstiefel Schwarz-Gold', 8800, 0, 'S6 P1', '#1c1c22', '#ffd23f'],
   ['b7', 'Regenbogen-Stiefel', 17500, 0, 'S8 T2', '#ff6b9a', '#6bd3ff', 'rainbow'],
-  ['b8', 'Kristall-Stiefel', 34000, 8, 'S10 ALL2', '#bfefff', '#ffffff', 'glitter']
+  ['b8', 'Kristall-Stiefel', 51000, 24, 'S10 ALL2', '#bfefff', '#ffffff', 'glitter']
 ]);
 defItems('hand', [
   ['g1', 'Schwarze Reithandschuhe', 0, 0, 'G1', '#2b2b35', '#5b5b68'],
@@ -66,7 +66,7 @@ defItems('hand', [
   ['g5', 'Leo-Handschuhe', 3400, 0, 'G5 S1', '#e8b25a', '#5a3a1a', 'dots'],
   ['g6', 'Goldene Handschuhe', 8200, 0, 'G6 P1', '#ffd23f', '#e09a00', 'glitter'],
   ['g7', 'Regenbogen-Handschuhe', 16500, 0, 'G8 A2', '#ff6b9a', '#6bd3ff', 'rainbow'],
-  ['g8', 'Kleeblatt-Glückshandschuhe', 31000, 8, 'G12 ALL1', '#3cc46b', '#ffffff']
+  ['g8', 'Kleeblatt-Glückshandschuhe', 46500, 24, 'G12 ALL1', '#3cc46b', '#ffffff']
 ]);
 defItems('acc', [
   ['a1', 'Ohne Accessoire', 0, 0, '', '#cccccc', '#999999', 'none'],
@@ -76,7 +76,7 @@ defItems('acc', [
   ['a5', 'Glitzer-Haarspange', 2800, 0, 'G3 S1', '#ffd23f', '#ffffff', 'clip'],
   ['a6', 'Pastell-Kuschelschal', 6500, 0, 'A3 P1', '#a7e3ff', '#ffd1e3', 'scarf'],
   ['a7', 'Schmetterlingsflügel', 14000, 0, 'S4 G2', '#ff9ed2', '#a78bff', 'wings'],
-  ['a8', 'Sternen-Tiara', 28000, 6, 'ALL2 G2', '#fff3b0', '#ffd23f', 'tiara'],
+  ['a8', 'Sternen-Tiara', 42000, 18, 'ALL2 G2', '#fff3b0', '#ffd23f', 'tiara'],
   ['aX', 'Freundschaftsarmband', -1, 0, 'G4 A2', '#ff5fa2', '#22a596', 'bracelet']
 ]);
 defItems('sattel', [
@@ -86,7 +86,7 @@ defItems('sattel', [
   ['s4', 'Westernsattel mit Nieten', 2200, 0, 'A4 P2', '#a0602a', '#e0e0e0', 'dots'],
   ['s5', 'Rosa Dressursattel', 5500, 0, 'T3 A4', '#ff6fa8', '#ffffff'],
   ['s6', 'Gold-Turniersattel', 13000, 0, 'T4 A5 S2', '#1c1c22', '#ffd23f'],
-  ['s7', 'Wolkensattel', 30000, 8, 'ALL3 A3', '#ffffff', '#a7e3ff', 'glitter']
+  ['s7', 'Wolkensattel', 45000, 24, 'ALL3 A3', '#ffffff', '#a7e3ff', 'glitter']
 ]);
 defItems('trense', [
   ['t1', 'Einfache Trense', 0, 0, 'T1', '#4a2a18', '#9a9aa5'],
@@ -95,7 +95,7 @@ defItems('trense', [
   ['t4', 'Turnier-Lederzaum', 2000, 0, 'T4 P1', '#2b1a10', '#ffd23f'],
   ['t5', 'Strass-Trense', 5000, 0, 'T5 G2', '#8a6fd1', '#ffffff', 'glitter'],
   ['t6', 'Regenbogen-Trense', 12000, 0, 'T6 S2', '#ff6b9a', '#6bd3ff', 'rainbow'],
-  ['t7', 'Sternen-Trense', 28000, 6, 'T8 ALL2', '#2e3b8c', '#ffe066', 'stars']
+  ['t7', 'Sternen-Trense', 42000, 18, 'T8 ALL2', '#2e3b8c', '#ffe066', 'stars']
 ]);
 defItems('pad', [
   ['d1', 'Graue Schabracke', 0, 0, 'G1', '#9aa0aa', '#ffffff'],
@@ -104,7 +104,7 @@ defItems('pad', [
   ['d4', 'Herzchen-Schabracke', 1800, 0, 'G3 P1', '#ffd1e3', '#e8457a', 'hearts'],
   ['d5', 'Einhorn-Schabracke', 4500, 0, 'G4 S2', '#ffffff', '#c58cff', 'stars'],
   ['d6', 'Pegasus-Schabracke', 11000, 0, 'G4 S3', '#a7e3ff', '#ffffff', 'pegasus'],
-  ['d7', 'Galaxie-Schabracke', 26000, 6, 'G6 ALL2', '#2a1a5e', '#ff8fd1', 'glitter'],
+  ['d7', 'Galaxie-Schabracke', 39000, 18, 'G6 ALL2', '#2a1a5e', '#ff8fd1', 'glitter'],
   ['dX', 'Freundinnen-Schabracke', -1, 0, 'G5 A3', '#ff5fa2', '#ffd23f', 'hearts']
 ]);
 defItems('wraps', [
@@ -114,7 +114,7 @@ defItems('wraps', [
   ['w4', 'Springgamaschen', 1900, 0, 'P2 S3', '#2b2b35', '#7fdcc4'],
   ['w5', 'Glitzergamaschen', 4800, 0, 'P3 S3', '#ff8fbf', '#ffffff', 'glitter'],
   ['w6', 'Profi-Gamaschen', 11500, 0, 'P5 S4', '#1c4fa0', '#ffffff'],
-  ['w7', 'Kristall-Gamaschen', 27000, 6, 'P6 S5', '#bfefff', '#ffffff', 'glitter']
+  ['w7', 'Kristall-Gamaschen', 40500, 18, 'P6 S5', '#bfefff', '#ffffff', 'glitter']
 ]);
 defItems('shoe', [
   ['f1', 'Standard-Hufeisen', 0, 0, 'T1', '#8a8f99', '#5b5b68'],
@@ -123,7 +123,7 @@ defItems('shoe', [
   ['f4', 'Glücks-Hufeisen', 2300, 0, 'G4 T2', '#3cc46b', '#ffffff'],
   ['f5', 'Silber-Hufeisen', 5800, 0, 'T4 S2', '#dfe6ee', '#ffffff', 'glitter'],
   ['f6', 'Gold-Hufeisen', 14000, 0, 'T6 G2', '#ffd23f', '#ffffff', 'glitter'],
-  ['f7', 'Sternenstaub-Hufeisen', 31000, 8, 'T8 ALL2', '#c58cff', '#fff3b0', 'glitter'],
+  ['f7', 'Sternenstaub-Hufeisen', 46500, 24, 'T8 ALL2', '#c58cff', '#fff3b0', 'glitter'],
   ['fX', 'Kleeblatt-Hufeisen', -1, 0, 'G6 T3', '#3cc46b', '#ffd23f']
 ]);
 defItems('mane', [
@@ -133,7 +133,7 @@ defItems('mane', [
   ['m4', 'Glitzerspray', 1600, 0, 'G3', '#ffffff', '#ffd23f', 'glitter'],
   ['m5', 'Perlenzöpfe', 4200, 0, 'G3 A2', '#ffffff', '#ffd1e3', 'pearls'],
   ['m6', 'Regenbogen-Strähnen', 10000, 0, 'G4 T2', '#ff6b9a', '#6bd3ff', 'rainbow'],
-  ['m7', 'Feenstaub', 24000, 5, 'G6 S2', '#c58cff', '#fff3b0', 'fairy']
+  ['m7', 'Feenstaub', 36000, 15, 'G6 S2', '#c58cff', '#fff3b0', 'fairy']
 ]);
 // Event-Sachen (gibt es nur im jeweiligen Monat zu kaufen – jedes Jahr wieder)
 const EVENT_ITEMS = {

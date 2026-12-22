@@ -7,6 +7,7 @@ const WORDS = ['PONY', 'STERN', 'HERZ', 'MOND', 'BLUME', 'APFEL', 'KEKS', 'WOLKE
 // Was darf verschickt werden: Tageslimit und Freundschaftspunkte
 const SEND = {
   gift: { limit: 3, xp: 15 },
+  shard: { limit: 1, xp: 10 },
   sticker: { limit: 3, xp: 8 },
   letter: { limit: 10, xp: 5 },
   hearts: { limit: 3, xp: 2 },

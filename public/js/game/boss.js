@@ -70,10 +70,12 @@ function emitTrail(dt) {
   const P = R.P; R.trailT -= dt; if (R.trailT > 0) return; R.trailT = .04;
   if (R.over || (R.fin && R.spd < 90)) return;
   if (TRAIL_FX[P.trail] && R.spd > 100 && R.y < 24) R.fx.push({ x: R.px - 14 + Math.random() * 30, y: 3 + Math.random() * 6, vx: -30 - Math.random() * 60, vy: P.trail === 'fire' ? 40 + Math.random() * 40 : 8 + Math.random() * 30, t: .6, m: .6, k: 'tr_' + P.trail, r: Math.random() * 6 });
+  if (P.setFx && R.spd > 100 && (R.setT = (R.setT || 0) + 1) % 3 === 0) R.fx.push({ x: R.px - 30 - Math.random() * 40, y: R.y + 14 + Math.random() * 78, vx: -50 - Math.random() * 70, vy: P.setFx === 'fire' || P.setFx === 'bubble' || P.setFx === 'heart' ? 26 : -14, t: 1, m: 1, k: 'set_' + P.setFx, r: Math.random() * 6 });
   if (P.starTrail && R.tier === 4) R.fx.push({ x: R.px - 40 - Math.random() * 20, y: R.y + 40 + Math.random() * 46, vx: -140, vy: (Math.random() - .5) * 40, t: .9, m: .9, k: 'tr_star', r: Math.random() * 6 });
   if (P.turboSpd && R.tier === 4 && Math.random() < .5) R.fx.push({ x: R.px - 30, y: R.y + 20 + Math.random() * 70, vx: -260, vy: 0, t: .4, m: .4, k: 'tr_wind' });
 }
 function drawTrailP(c, p, x, y, a, t) {
+  if (p.k.startsWith('set_')) { setBit(c, p.k.slice(4), x, y, 3.4 + (p.r % 1) * 2, t * 2 + p.r, Math.min(1, a * 1.6), p.r | 0); return true; }
   switch (p.k) {
     case 'tr_fire': case 'fire': { const r = 2 + a * 4; c.fillStyle = a > .5 ? '#ffe066' : '#ff8a2a'; circ(c, x, y, r); c.fillStyle = 'rgba(255,90,40,.35)'; circ(c, x, y, r * 1.8); return true; }
     case 'tr_frost': c.strokeStyle = '#e6f8ff'; c.lineWidth = 1.2; for (let i = 0; i < 3; i++) { const an = i * Math.PI / 3 + p.r; seg(c, x - Math.cos(an) * 4 * a, y - Math.sin(an) * 4 * a, x + Math.cos(an) * 4 * a, y + Math.sin(an) * 4 * a); } return true;
@@ -146,6 +148,7 @@ function finishSpecial() {
   const lines = []; let total = Math.round(R.coinV * (ok ? 1 : .5));
   lines.push([`Münzen gesammelt (${R.coinN})`, Math.round(R.coinV)]); if (!ok) lines.push(['Rennen nicht beendet: die Hälfte', total - Math.round(R.coinV)]);
   if (win && X.kind !== 'raid') { const fb = I.finish * 2; lines.push([X.kind === 'boss' ? 'Bosspferd besiegt' : 'Etage geschafft', fb]); total += fb; }
+  if (X.kind !== 'raid') total = dayCoins(total, lines);
   S.coins += total; S.gems += R.gems; S.st.earned += total;
   track('races'); track('coins', Math.round(R.coinV)); track('jumps', R.jumps); track('gems', R.gems); track('turbo', Math.round(R.turboT)); track('powerups', R.pups);
   if (win) track('wins'); if (ok && !R.crashes) track('perfect');
@@ -155,11 +158,11 @@ function finishSpecial() {
   if (X.kind === 'boss') {
     const b = X.b, bs = bossState(b);
     if (win) {
-      bs.w++; if (bs.w === 1) chron('boss' + b.id, `${b.n} zum ersten Mal besiegt`, 'castle'); bs.hw[h] = (bs.hw[h] || 0) + 1; const before = bs.tr; bs.tr = Math.min(10, bs.tr + (R.crashes ? 1 : 2)); track('bosswin');
+      bs.w++; if (bs.w === 1) chron('boss' + b.id, `${b.n} zum ersten Mal besiegt`, 'castle'); bs.hw[h] = (bs.hw[h] || 0) + 1; const before = bs.tr; bs.tr = Math.min(10, bs.tr + (R.crashes ? 1 : 2)); track('bosswin'); const ds = dreamBoss(); if (ds) body += shardLine(ds, 'Erstes Bosspferd heute');
       if (bs.w === 1) { grantSticker('b_' + b.id); body += `<div class="rsticker"><img alt="" src="${stickerImg('b_' + b.id)}"><div><b>Neuer Sticker!</b><br><span class="muted">${esc(b.n)} im Album „Bosspferde“</span></div></div>`; }
       const up = heroBeat(h, b.id);
-      const pity = !S.owned[b.drop[1]] && bs.w % 8 === 0;
-      storeChest('boss', { uniq: [b.drop[1]], uniqP: pity ? 1 : .12 + (P.lootB || 0) * .1 + h * .02, luck: P.lootB, matB: P.matB, cap: 2000 + b.wi * 1600, myth: h >= 3 }); chest = 'boss';
+      const pity = !S.owned[b.drop[1]] && bs.w % 15 === 0;
+      storeChest('boss', { uniq: [b.drop[1]], uniqP: pity ? 1 : .03 + (P.lootB || 0) * .02 + h * .01, luck: P.lootB, matB: P.matB, cap: 2000 + b.wi * 1600, myth: h >= 3 }); chest = 'boss';
       title = 'Bosspferd besiegt!';
       body += `<div class="card trust"><b>Vertrauen von ${esc(b.n)}</b><div class="hearts">${Array.from({ length: 10 }, (_, i) => `<span class="${i < bs.tr ? '' : 'off'}">${ico('heart', '#ff5fa2')}</span>`).join('')}</div><p class="muted small" style="margin:4px 0 0">${bs.tamed ? `${esc(b.n)} wohnt schon bei dir im Stall.` : bs.tr >= 10 ? `${esc(b.n)} vertraut dir ganz und möchte mit dir nach Hause kommen!` : `Bei 10 Herzen kommt ${esc(b.n)} mit in deinen Stall. Ohne Zusammenstoß gibt es 2 Herzen.`}</p>${bs.tr >= 10 && !bs.tamed ? `<button class="btn mint wide" data-m="tame" style="margin-top:8px">${esc(b.n)} mitnehmen</button>` : ''}</div>`;
       if (up) body += `<div class="warn ok">Heldenstufe ${S.hero.max} ist freigeschaltet! Höhere Stufen sind schwerer, bringen aber bessere Beute.</div>`;
@@ -190,7 +193,7 @@ function finishSpecial() {
   modal(`<h2>${esc(title)}</h2>${stH}<p class="muted center">${esc(X.kind === 'tower' ? `Sternenturm · ${I.name}` : X.name)}${X.kind !== 'tower' && h ? ' · ' + HERO_N[h] : ''}</p>
     <ul class="lines">${lines.map(([n, v]) => `<li><span>${esc(n)}</span><b>${v > 0 ? '+' : ''}${fmt(v)}</b></li>`).join('')}<li><span>Gesamt</span><span class="row" style="gap:6px"><span class="ic sm">${ico('coin')}</span>${fmt(total)}</span></li></ul>
     ${R.gems ? `<p class="row center" style="margin:6px 0 0"><span class="ic sm">${ico('gem')}</span><b>+${R.gems} Edelstein${R.gems > 1 ? 'e' : ''}</b></p>` : ''}
-    ${body}${rpgLines(rw)}${v21Lines(bz, recs, null)}
+    ${body}${rpgLines(rw)}${v21Lines(bz, recs, null)}${dreamLine()}
     ${chest ? `<div class="acts"><button class="btn sun" data-m="chest">${ico('chest')} ${esc(CHESTS[chest].n)} öffnen</button></div>` : ''}
     <div class="acts two">${next ? `<button class="btn mint" data-m="next">Etage ${next}</button>` : X.kind === 'raid' ? '' : `<button class="btn mint" data-m="again">${again}</button>`}<button class="btn ghost" data-m="adv">Zum Abenteuer</button></div>`,
     {

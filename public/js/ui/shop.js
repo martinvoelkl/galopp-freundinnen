@@ -4,7 +4,8 @@ const SUB = { shop: 'k', slot: { k: 'helm', p: 'sattel' }, sel: null, park: 'bui
 function setOf(id) { return SETS.find(s => s.items.includes(id)); }
 VIEWS.shop = () => {
   const sub = SUB.shop, ev = eventNow();
-  let h = `<h2 class="sec">Reitershop</h2><div class="chips">${[['k', 'Kleidung'], ['p', 'Pferdezubehör'], ['e', ev.n], ['sets', 'Sets'], ['design', 'Schabracke gestalten'], ['t', 'Training'], ['u', 'Power-Ups']].map(([k, n]) => `<button class="chip ${sub === k ? 'on' : ''}" data-a="sub" data-v="${k}">${esc(n)}</button>`).join('')}</div>`;
+  let h = `<h2 class="sec">Reitershop</h2>${sub === 'dream' ? '' : dreamBar()}<div class="chips">${[['dream', 'Traumstück'], ['k', 'Kleidung'], ['p', 'Pferdezubehör'], ['e', ev.n], ['sets', 'Sets'], ['design', 'Schabracke gestalten'], ['t', 'Training'], ['u', 'Power-Ups']].map(([k, n]) => `<button class="chip ${sub === k ? 'on' : ''}" data-a="sub" data-v="${k}">${esc(n)}</button>`).join('')}</div>`;
+  if (sub === 'dream') h += viewDream();
   if (sub === 'k' || sub === 'p' || sub === 'e') {
     let list, slot;
     if (sub === 'e') list = ITEM_LIST.filter(i => i.ev === ev.id);
@@ -19,14 +20,14 @@ VIEWS.shop = () => {
     else h += `<div class="chips">${Object.keys(SLOTS).filter(k => SLOTS[k].g === sub).map(k => `<button class="chip ${slot === k ? 'on' : ''}" data-a="slot" data-v="${k}">${SLOTS[k].n}</button>`).join('')}</div>`;
     h += `<div class="items">${list.map(it0 => {
       const it = itemFor(it0.id), own = S.owned[it.id], eq = S.eq[it.slot] === it.id, wished = S.fr.wishes.includes(it.id), st2 = setOf(it.id), rr = rarOf(it.id);
-      return `<button class="item ${rr > 1 ? 'r' + rr : ''} ${eq ? 'eq' : ''} ${sel.id === it.id ? 'sel' : ''}" data-a="item" data-v="${it.id}">${S.up[it.id] ? `<span class="upn">+${S.up[it.id]}</span>` : ''}${wished ? `<span class="wishm">${ico('wish')}</span>` : ''}${st2 && !st2.ev ? `<span class="setm">Set</span>` : ''}<span class="ii">${itemIco(it)}</span><b>${esc(it.n)}</b><span class="stc">${chips(rr ? itemStats(it.id) : it.st)}</span>${rr > 1 ? rarTag(rr) : ''}<span class="pr">${eq ? 'Angezogen' : own ? 'Im Schrank' : it.price === -3 ? 'Beute' : it.price < 0 ? 'Geschenk' : coinTxt(it.price, it.gems)}</span></button>`;
-    }).join('')}${sub !== 'e' ? ITEM_LIST.filter(i => i.slot === slot && i.price === -1 && !S.owned[i.id]).map(() => `<div class="item" style="opacity:.55"><span class="ii">${ico('gift')}</span><b>Freundschafts-Geschenk</b><span class="muted small">Kommt, wenn eure Freundschaft wächst.</span></div>`).join('') : ''}</div>`;
+      return `<button class="item ${rr > 1 ? 'r' + rr : ''} ${eq ? 'eq' : ''} ${sel.id === it.id ? 'sel' : ''}" data-a="item" data-v="${it.id}">${S.up[it.id] ? `<span class="upn">+${S.up[it.id]}</span>` : ''}${wished ? `<span class="wishm">${ico('wish')}</span>` : ''}${st2 && !st2.ev ? `<span class="setm">Set</span>` : ''}<span class="ii">${itemIco(it)}</span><b>${esc(it.n)}</b><span class="stc">${chips(rr ? itemStats(it.id) : it.st)}</span>${rr > 1 ? rarTag(rr) : ''}<span class="pr">${eq ? 'Angezogen' : own ? 'Im Schrank' : it.price === -3 ? 'Beute' : it.src === 'bond' ? 'Nur geschenkt' : it.price < 0 ? 'Geschenk' : coinTxt(it.price, it.gems)}</span></button>`;
+    }).join('')}${sub !== 'e' ? ITEM_LIST.filter(i => i.slot === slot && i.price === -1 && !S.owned[i.id]).map(() => `<div class="item" style="opacity:.55"><span class="ii">${ico('gift')}</span><b>Freundschafts-Geschenk</b><span class="muted small">Kommt, wenn eure Freundschaft wächst.</span></div>`).join('') + ITEM_LIST.filter(i => i.slot === slot && i.src === 'bond' && bondNow().includes(i.id) && !S.owned[i.id]).map(i => `<button class="item r${i.r0}" style="opacity:.75" data-a="itemview" data-v="${i.id}"><span class="ii">${itemIco(i)}</span><b>${esc(i.n)}</b><span class="muted small">Freundschaftsstück: gibt es nur geschenkt</span></button>`).join('') : ''}</div>`;
   }
   if (sub === 'sets') {
     h += `<p class="muted" style="margin:0 2px 10px">Trägst du 3 Teile eines Sets, gibt es einen Bonus. Mit dem ganzen Set gibt es einen großen Bonus und mehr Münzen.</p>`;
     h += SETS.map(s => {
       const own = s.items.filter(i => S.owned[i]).length, worn = s.items.filter(i => Object.values(S.eq).includes(i)).length;
-      return `<div class="rc" style="align-items:flex-start"><div class="grow"><b>${esc(s.n)}</b><p>ab 3 Teilen: ${chips(st(s.b3))}<br>komplett: ${chips(st(s.bf))} · +${Math.round(s.coin * 100)} % Münzen</p><div class="setrow">${s.items.map(i => `<span class="${S.owned[i] ? 'on' : ''}" title="${esc(ITEMS[i].n)}">${S.owned[i] ? itemIco(ITEMS[i]) : ico('lock')}</span>`).join('')}</div></div><span class="muted small">${own}/${s.items.length}<br>${worn ? `${worn} an` : ''}</span></div>`;
+      return `<div class="rc" style="align-items:flex-start"><div class="grow"><b>${esc(s.n)}</b><p>ab 3 Teilen: ${chips(st(s.b3))}<br>komplett: ${chips(st(s.bf))} · +${Math.round(s.coin * 100)} % Münzen<br>Effekt: ${SETFX_N[s.fx] || 'Funkeln'}</p><div class="setrow">${s.items.map(i => `<span class="${S.owned[i] ? 'on' : ''}" title="${esc(ITEMS[i].n)}">${S.owned[i] ? itemIco(ITEMS[i]) : ico('lock')}</span>`).join('')}</div></div><span class="muted small">${own}/${s.items.length}<br>${worn ? `${worn} an` : ''}</span></div>`;
     }).join('');
   }
   if (sub === 'design') {
@@ -66,6 +67,7 @@ DRAW.shop = () => {
   const cvs = $('cv-prev'); if (!cvs) return;
   const { c, w, h } = fitCanvas(cvs), t = G.t;
   c.clearRect(0, 0, w, h);
+  if (SUB.shop === 'dream') { c.fillStyle = 'rgba(232,69,122,.08)'; ell(c, w / 2, h * .93, w * .36, 10); return drawDreamPrev(c, w, h); }
   const eq = Object.assign({}, S.eq); let custom = S.custom;
   if (SUB.shop === 'design') { eq.pad = 'dC'; custom = SUB.draft; }
   else if (SUB.sel && ITEMS[SUB.sel]) eq[ITEMS[SUB.sel].slot] = SUB.sel;

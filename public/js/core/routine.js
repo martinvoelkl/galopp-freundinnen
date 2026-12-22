@@ -23,16 +23,16 @@ function addHuf(n) { ensureDaily(); S.wk.prog.huf = (S.wk.prog.huf || 0) + n; re
 function hufOpen() { return HUF_STAGES.filter((s, i) => hufN() >= s.n && !S.wk.hc.includes(i)).length; }
 function claimHuf(i) {
   const s = HUF_STAGES[i]; if (!s || S.wk.hc.includes(i) || hufN() < s.n) return null;
-  S.wk.hc.push(i); if (s.gems) S.gems += s.gems;
+  S.wk.hc.push(i); if (s.gems) S.gems += s.gems; if (s.shard) addShard(s.shard);
   const sid = s.sticker ? grantRandomSticker({}) : null, res = openChest(s.chest, { luck: i * .15 });
   if (i === HUF_STAGES.length - 1) chron('huf' + S.wk.week, 'Die große Wochenkiste ganz geöffnet', 'horseshoe');
-  checkBadges(); save(); return { res, gems: s.gems || 0, sid };
+  checkBadges(); save(); return { s, res, gems: s.gems || 0, sid };
 }
 function friendHuf() { const w = NET.fdata && NET.fdata.week; return w && w.key === S.wk.week ? ((w.friend && w.friend.huf) || 0) : 0; }
 function duoReady() { return !!NET.friend && !S.wk.duo && hufN() >= HUF_DUO && friendHuf() >= HUF_DUO; }
 function claimDuo() {
   if (!duoReady()) return null;
-  S.wk.duo = true; const res = openChest('gold', { luck: .4 });
+  S.wk.duo = true; addShard(DREAM_SRC.duo); const res = openChest('gold', { luck: .4 }); res.shard = DREAM_SRC.duo;
   chron(null, `Doppel-Ziel mit ${NET.friend.name} geschafft`, 'heart'); checkBadges(); save(); return res;
 }
 

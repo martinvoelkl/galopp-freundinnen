@@ -49,11 +49,12 @@ function drawLeg(c, key, a, col, wrap, far, socks, feather, shoe, t) {
     c.strokeStyle = rgba(wrap.c2 && wrap.c2[0] === '#' ? wrap.c2 : '#ffffff', .7); c.lineWidth = .8;
     for (let i = 1; i < 4; i++) { const u = .15 + i * .19, px = x1 + (x2 - x1) * u, py = y1 + (y2 - y1) * u; seg(c, px - 3, py - 1, px + 3, py + 1.5); }
     if (!far && wrap.fx === 'glitter') sparkles(c, (x1 + x2) / 2, (y1 + y2) / 2, 3, 5, 2, t, '#fff', key.length);
+    if (!far) pieceGlow(c, wrap, (x1 + x2) / 2, (y1 + y2) / 2, 9, 12, t, key === 'fn' ? 1 : 2);
     if (wrap.fx === 'zebra' || wrap.fx === 'scales' || wrap.fx === 'lightning') legendWrap(c, wrap, x1, y1, x2, y2, far, t);
   }
   // Huf
   c.save(); c.translate(x3, y3); c.rotate(-a3 * .4);
-  if (shoe && !far) hoofGlow(c, shoe.fx, t);
+  if (shoe && !far) { hoofGlow(c, shoe.fx, t); pieceGlow(c, shoe, .4, 2.6, 10, 7, t, key === 'fn' ? 3 : 4); }
   c.fillStyle = far ? '#241c18' : '#3a2e28';
   c.beginPath(); c.moveTo(-3.2, -1); c.lineTo(3.4, -1); c.lineTo(4.6, 4.2); c.lineTo(-4, 4.2); c.closePath(); c.fill();
   c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(-2.6, -.4, 5, 1.2); c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(1.2, .8, 1.4, 2.6);
@@ -115,7 +116,9 @@ function drawHorse(c, o) {
   HQ = !!o.hq; const jb = o.hq ? o.jb || 0 : 0, gl = o.hq && mode !== 'stand' ? clamp((o.gait == null ? 2 : o.gait) - 1, 0, 1) : 0, hqRun = o.hq && mode !== 'stand', flowQ = hqRun ? clamp(.3 + (o.gait == null ? 2 : o.gait) * .28, 0, 1) : 0;
   const bob = hqRun ? -(Math.abs(Math.sin(ph)) * 2.4 * (1 - gl) + (.5 + .5 * Math.sin(ph + .6)) * 4.2 * gl) * (1 - jb) : mode === 'run' ? -Math.abs(Math.sin(ph)) * 3 : mode === 'stand' ? Math.sin(t * 1.6) * .4 : 0;
   c.translate(0, bob);
-  if ((o.aura || 0) >= 3 || o.glow || o.asc) drawAura(c, o.aura || 0, o.glow, o.asc, t);
+  const RE = o.rider && o.saddled && o.rider.eq, sfx = o.lite || (!o.saddled && o.setFx == null) ? '' : o.setFx != null ? o.setFx : wornFx(E, RE);
+  if ((o.aura || 0) >= 3 || o.glow || o.asc) drawAura(c, o.aura || 0, o.glow, o.asc, t, o.legN != null ? o.legN : legIn(E) + legIn(RE));
+  if (sfx) drawSetRing(c, sfx, t, false);
   const tilt = (o.tilt || 0) + (pose.tilt || 0) + (hqRun ? Math.sin(ph + 2.1) * .055 * gl * (1 - jb) : 0);
   if (tilt) { const px = pose.pivot ? pose.pivot[0] : 0, py = pose.pivot ? pose.pivot[1] : -48; c.translate(px, py); c.rotate(tilt); c.translate(-px, -py); }
   const L = hqRun ? legPoseHQ(o, ph) : legPose(mode, ph, t, pose);
@@ -218,7 +221,7 @@ function drawHorse(c, o) {
     c.strokeStyle = tr.c2; c.lineWidth = 1.6; seg(c, -5.5, -6, -1.5, -8.5);
     if (tr.fx === 'glitter' || tr.fx === 'stars') sparkles(c, 4, -3, 7, 5, 2, t, '#fff', 4);
     c.fillStyle = '#c9ced6'; circ(c, 24, 6.2, 1.5);
-    legendBridle(c, tr, t);
+    legendBridle(c, tr, t); pieceGlow(c, tr, 11, 1, 19, 11, t, 5);
   }
   c.restore();
   // Ohr vorne & Stirnschopf
@@ -229,6 +232,7 @@ function drawHorse(c, o) {
   c.save(); c.translate(42, -93); c.rotate(hr); if (o.hq) { strand(c, -4, -6.6, 14, -1.6, 6, -2.6); c.fillStyle = maneDark; strand(c, -3, -7, 9.5, -1.4, 3.2, -1.6); } else { strand(c, -2, -5, 10, 2, 6, -2); c.fillStyle = maneDark; strand(c, -1, -4, 7, 4, 4, 1); } c.restore();
   // Mähnenschmuck
   drawManeDeco(c, E.mane, t, H);
+  if (E.mane && E.mane.r >= 4) for (let i = 0; i < 3; i++) { const [mx, my] = bez(CREST[0], CREST[1], CREST[2], CREST[3], .18 + i * .32); pieceGlow(c, E.mane, mx - 4, my + 2, 13, 12, t, 6 + i); }
   if ((H.mane === 'rainbow' || (E.mane && E.mane.fx === 'rainbow')) && mode === 'run') sparkles(c, -60, -44, 10, 12, 3, t, '#fff', 1);
   if (H.glitter) sparkles(c, -8, -55, 34, 16, 5, t, '#ffffff', 21);
   // nahe Beine
@@ -246,8 +250,10 @@ function drawHorse(c, o) {
   if (o.emote === 'angry') { c.fillStyle = '#e63946'; c.font = '900 16px sans-serif'; c.fillText('!!', 52, -104 + Math.sin(t * 8) * 1.5); }
   if (o.emote === 'love') { c.fillStyle = '#ff5fa2'; heartPath(c, 60, -104 - (t * 10 % 8), 4.5); }
   if (o.emote === 'zzz') { c.fillStyle = '#5b3470'; c.font = '800 10px sans-serif'; c.fillText('z', 56, -98 - (t * 6 % 6)); c.font = '800 13px sans-serif'; c.fillText('Z', 63, -106 - (t * 6 % 6)); }
+  if (sfx) glowCall(c, q => drawSetRing(q, sfx, t, true));
   c.restore(); HQ = false;
 }
+function legIn(E) { let n = 0; for (const k in E || {}) if (E[k] && E[k].r >= 4) n++; return n; }
 function patternCoat(c, H, x, y, w, h) {
   const pc = H.pc || '#2f2f35';
   if (H.pat === 'dapple') { c.strokeStyle = shade(H.coat, .28); c.lineWidth = 1.7; for (let i = 0; i < 16; i++) { c.beginPath(); c.arc(x + hash(i) * w, y + hash(i + 40) * h, 2.6 + hash(i + 9) * 2.4, 0, TAU); c.stroke(); } }
@@ -295,7 +301,7 @@ function drawTack(c, E, t, withRider) {
   if (sd.c2 && sd.fx !== 'dots') { c.strokeStyle = sd.c2; c.lineWidth = 1.1; seg(c, -13, -61, 12, -61); }
   if (sd.fx === 'dots') { c.fillStyle = sd.c2; for (let i = 0; i < 5; i++) circ(c, -11 + i * 5, -63, 1.1); }
   if (sd.fx === 'glitter') sparkles(c, 0, -66, 12, 4, 3, t, '#bfefff', 2);
-  legendSaddle(c, sd, t);
+  legendSaddle(c, sd, t); pieceGlow(c, pd, -3, -50, 23, 16, t, 9); pieceGlow(c, sd, -1, -66, 19, 10, t, 10);
   if (!withRider) { c.strokeStyle = '#3a2a22'; c.lineWidth = 1.2; seg(c, 0, -60, 1, -42); c.strokeStyle = '#b8bec8'; c.lineWidth = 2; seg(c, -2.5, -41, 4.5, -41); }
 }
 function drawCustomPad(c, pd, t) {
@@ -311,6 +317,7 @@ function drawCustomPad(c, pd, t) {
 }
 
 // ---------- Reiterin (seitlich, in Pferde-Koordinaten) ----------
+const ACC_BODY = { wings: 1, cape: 1, starcape: 1, scarf: 1 };
 function drawRider(c, R, mode, ph, t, rp) {
   const g = R.girl, E = R.eq, A = g;
   const lean = mode === 'run' ? .38 : mode === 'jump' ? .62 : (rp && rp.lean) || .05;
@@ -369,6 +376,8 @@ function drawRider(c, R, mode, ph, t, rp) {
   drawHelmet(c, E.helm, hdx, hdy, t);
   drawAccHead(c, E.acc, hdx, hdy, t);
   if (E.acc) legendAccHead(c, E.acc, hdx, hdy, t);
+  pieceGlow(c, E.hose, (hx + kx) / 2, (hy + ky) / 2, 12, 9, t, 11); pieceGlow(c, bt, (kx + fx) / 2, (ky + fy) / 2 + 3, 9, 11, t, 12); pieceGlow(c, jk, (hx + sx) / 2, (hy + sy) / 2, 13, 15, t, 13);
+  pieceGlow(c, gl, hdX, hdY, 8, 8, t, 14); pieceGlow(c, E.helm, hdx, hdy - 7, 14, 10, t, 15); if (E.acc && E.acc.fx !== 'none') pieceGlow(c, E.acc, ...(ACC_BODY[acc] ? [sx - 9, sy + 3, 17, 15] : [hdx - 2, hdy - 9, 12, 10]), t, 16);
 }
 function drawHairBack(c, style, hx, hy, hair, hair2, flow, t, E) {
   c.fillStyle = hair;

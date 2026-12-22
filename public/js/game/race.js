@@ -262,7 +262,7 @@ function updRace(dt) {
     if (cn.got) continue; if (cn.x > R.px + 420) break; if (cn.x < R.px - 80) continue;
     if ((R.mag > 0 && Math.abs(cn.x - cxp) < 170) || (P.magR && Math.abs(cn.x - cxp) < P.magR && Math.abs(cn.y - R.y - 45) < P.magR + 30)) { cn.x += (cxp - cn.x) * Math.min(1, dt * 7); cn.y += (R.y + 45 - cn.y) * Math.min(1, dt * 7); }
     if (Math.abs(cn.x - cxp) < 26 && cn.y > R.y - 8 && cn.y < R.y + 98) {
-      cn.got = true; let v = R.I.cv * TIERS[R.tier].m * (R.dbl > 0 ? 2 : 1) * P.coin * (R.tier === 4 ? 1 + (P.starTrail || 0) : 1); R.coinCnt++;
+      cn.got = true; let v = COIN_V * R.I.cv * TIERS[R.tier].m * (R.dbl > 0 ? 2 : 1) * P.coin * (R.tier === 4 ? 1 + (P.starTrail || 0) : 1); R.coinCnt++;
       const gold = P.goldhuf && R.coinCnt % 10 === 0; if (gold) v *= P.goldhuf;
       R.coinV += v; R.coinN++; SFX.coin(); R.fl.push({ x: cn.x, y: cn.y + 10, txt: (gold ? 'Gold! +' : '+') + Math.round(v), col: gold ? '#ffb300' : '#ffd23f', t: gold ? 1 : .7, big: gold });
       if (gold) for (let i = 0; i < 8; i++) R.fx.push({ x: cn.x, y: cn.y, vx: (Math.random() - .5) * 180, vy: (Math.random() - .5) * 180, t: .6, m: .6, k: 'spark', c: '#ffd23f' });
@@ -527,6 +527,7 @@ function finishRace() {
     total = Math.round(R.coinV / 2); lines.length = 0;
     lines.push([`Münzen gesammelt (${R.coinN})`, Math.round(R.coinV)], ['Rennen nicht beendet: die Hälfte', -Math.round(R.coinV) + total]);
   }
+  total = dayCoins(total, lines);
   S.coins += total; S.gems += gems; S.st.earned += total;
   const rw = rpgReward({ kind: I.ev ? 'event' : 'world', ok, place: R.place, L: R.L, wi: I.wi, first3, worldFinal });
   track('races'); track('coins', Math.round(R.coinV)); track('jumps', R.jumps); track('gems', R.gems); track('turbo', Math.round(R.turboT)); track('powerups', R.pups);
@@ -555,7 +556,7 @@ function finishRace() {
     ${sticker ? `<div class="rsticker"><img alt="" src="${stickerImg(sticker)}"><div><b>Neuer Sticker!</b><br><span class="muted">${esc(STICKER[sticker].n)}${S.album[sticker] > 1 ? ' (doppelt – zum Tauschen)' : ''}</span></div></div>` : ''}
     ${cup ? `<div class="warn ok">Wochenpokal gewonnen! +${fmt(cup.coins)} Münzen · Aufstieg in die nächste Liga</div>` : ''}
     ${rpgLines(rw)}
-    ${v21Lines(bz, recs, tnRes)}
+    ${v21Lines(bz, recs, tnRes)}${dreamLine()}
     ${story ? `<div class="bubble">${esc(I.w.rivals[0])}: ${esc(story)}</div>` : ''}${worldFinal && BOSSES.some(b => b.wi === I.wi) ? `<div class="warn ok">Neu im Abenteuer: ${esc(BOSSES.find(b => b.wi === I.wi).n)} wartet auf dich!</div>` : ''}
     <p class="muted center small">${esc(tip)}</p>
     <div class="acts ${next || nextWorld ? 'two' : ''}">${next ? `<button class="btn mint" data-m="next">Nächstes Rennen</button>` : nextWorld ? `<button class="btn mint" data-m="map">Nächstes Land</button>` : ''}<button class="btn ghost" data-m="again">Nochmal</button></div>

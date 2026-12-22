@@ -36,7 +36,7 @@ const LEGFX = {
   phoenix: { n: 'Phönixfeder', d: m => m > 1 ? 'Zweimal pro Rennen fängt eine Feuerfeder einen Zusammenstoß ab' : 'Einmal pro Rennen fängt eine Feuerfeder einen Zusammenstoß ab' },
   wolkenlauf: { n: 'Wolkensprung', d: () => 'Ein zusätzlicher Sprung in der Luft' },
   magnetherz: { n: 'Magnetherz', d: m => `Münzen in der Nähe fliegen immer zu dir (${Math.round(70 * m)} Schritte)` },
-  goldhuf: { n: 'Goldhuf', d: m => `Jede 10. Münze ist ${m > 1 ? 'acht' : 'fünf'}mal so viel wert` },
+  goldhuf: { n: 'Goldhuf', d: m => `Jede 10. Münze ist ${m > 1 ? 'fünf' : 'drei'}mal so viel wert` },
   zeitfee: { n: 'Zeitfee', d: m => `Power-Ups halten ${Math.round(50 * m)} % länger` },
   herzschlag: { n: 'Herzschlag', d: m => `+${m > 1 ? 2 : 1} Herz` },
   sturm: { n: 'Sturmlauf', d: m => `Turbo braucht ${Math.round(30 * m)} % weniger Ausdauer` },
@@ -46,7 +46,7 @@ const LEGFX = {
   blitzstart: { n: 'Blitzstart', d: m => `Start mit ${Math.round(5 * m)} Sekunden Turbo` },
   quelle: { n: 'Quellwasser', d: m => `Im Schritt und Trab ${m > 1 ? 'dreifache' : 'doppelte'} Erholung` },
   schutzengel: { n: 'Schutzengel', d: () => 'Jedes Rennen startet mit Glitzer-Schild' },
-  regenbogen: { n: 'Regenbogenbrücke', d: m => `Jedes übersprungene Hindernis bringt ${Math.round(10 * m)} Münzen` },
+  regenbogen: { n: 'Regenbogenbrücke', d: m => `Jedes übersprungene Hindernis bringt ${Math.round(3 * m)} Münzen` },
   freundschaft: { n: 'Freundschaftsband', d: m => `Freundschafts-Bonus ${m > 1 ? 'dreifach' : 'doppelt'}` }
 };
 const LEGKEYS = Object.keys(LEGFX);
@@ -165,18 +165,18 @@ function seasonReward(t) { // t = 1..40
 // ---------- Truhen ----------
 // w = Gewichte für Gewöhnlich … Mythisch
 const CHESTS = {
-  holz: { n: 'Holztruhe', col: '#b5793d', w: [0, 62, 30, 7, 1, 0], items: [1, 1], mats: { staub: [6, 14] }, coins: [80, 220] },
-  silber: { n: 'Silbertruhe', col: '#c0c8d4', w: [0, 28, 44, 22, 6, 0], items: [1, 2], mats: { staub: [14, 28], perle: [1, 2] }, coins: [200, 500] },
-  gold: { n: 'Goldtruhe', col: '#ffc53d', w: [0, 0, 42, 40, 16, 2], items: [2, 2], mats: { staub: [30, 60], perle: [2, 3], mond: [0, 1] }, coins: [500, 1100] },
-  boss: { n: 'Bosstruhe', col: '#e8457a', w: [0, 22, 44, 26, 8, 0], items: [1, 2], mats: { staub: [15, 30], faden: [1, 2] }, coins: [300, 700] },
-  turm: { n: 'Turmtruhe', col: '#7b61ff', w: [0, 18, 44, 28, 10, 0], items: [1, 2], mats: { staub: [20, 40], mond: [1, 2] }, coins: [300, 800] },
-  raid: { n: 'Abenteuertruhe', col: '#22a596', w: [0, 0, 34, 48, 16, 2], items: [2, 3], mats: { staub: [40, 80], einhorn: [2, 4], perle: [2, 4] }, coins: [800, 1600] },
-  saison: { n: 'Saisontruhe', col: '#ff5fa2', w: [0, 10, 40, 36, 13, 1], items: [1, 2], mats: { staub: [25, 50], perle: [1, 3] }, coins: [400, 900] }
+  holz: { n: 'Holztruhe', col: '#b5793d', w: [0, 64, 30, 6, 0, 0], items: [1, 1], mats: { staub: [6, 14] }, coins: [80, 220] },
+  silber: { n: 'Silbertruhe', col: '#c0c8d4', w: [0, 30, 48, 21.5, .5, 0], items: [1, 2], mats: { staub: [14, 28], perle: [1, 2] }, coins: [200, 500] },
+  gold: { n: 'Goldtruhe', col: '#ffc53d', w: [0, 0, 57, 41, 1.8, .2], items: [2, 2], mats: { staub: [30, 60], perle: [2, 3], mond: [0, 1] }, coins: [500, 1100] },
+  boss: { n: 'Bosstruhe', col: '#e8457a', w: [0, 26, 49, 24.5, .5, 0], items: [1, 2], mats: { staub: [15, 30], faden: [1, 2] }, coins: [300, 700] },
+  turm: { n: 'Turmtruhe', col: '#7b61ff', w: [0, 22, 49, 28, 1, 0], items: [1, 2], mats: { staub: [20, 40], mond: [1, 2] }, coins: [300, 800] },
+  raid: { n: 'Abenteuertruhe', col: '#22a596', w: [0, 0, 46, 51, 2.6, .4], items: [2, 3], mats: { staub: [40, 80], einhorn: [2, 4], perle: [2, 4] }, coins: [800, 1600] },
+  saison: { n: 'Saisontruhe', col: '#ff5fa2', w: [0, 14, 48, 36.3, 1.5, .2], items: [1, 2], mats: { staub: [25, 50], perle: [1, 3] }, coins: [400, 900] }
 };
 
 // ---------- Schmiede ----------
 function upgradeCostOf(r, up) { return { staub: 6 * (up + 1) * r, coins: 120 * (up + 1) * r }; }
-const REFINE = [null, null, { mond: 1, staub: 30 }, { mond: 2, staub: 60, perle: 2 }, { mond: 4, faden: 3, einhorn: 2 }, { mond: 8, einhorn: 5, phoenix: 2 }];
+const REFINE = [null, null, { mond: 1, staub: 30 }, { mond: 2, staub: 60, perle: 2 }, { mond: 14, faden: 16, einhorn: 10 }, { mond: 20, einhorn: 16, phoenix: 3 }];
 function rerollCostOf(r) { return { faden: r - 1, staub: 15 * r }; }
 const ENCH = [
   { id: 'funkel', n: 'Funkelzauber', d: '+4 % Münzen', b: { coin: 4 }, lvl: 1, cost: { perle: 2 } },
