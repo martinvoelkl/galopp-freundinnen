@@ -44,7 +44,7 @@ Weil das Repository privat ist, ist auch das Image zunächst privat. Zwei Mögli
    - Pfad: `/docker/galopp-freundinnen`
    - Quelle: *docker-compose.yml erstellen* und den Inhalt von [`docker-compose.yml`](docker-compose.yml) einfügen.
 3. **Unbedingt** `GAME_PIN` auf einen eigenen Familien-Code ändern – ohne ihn kann sich niemand neu anmelden.
-4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v2.3.0 läuft auf Port 8080` (mit der Nummer deiner Version).
+4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v2.3.1 läuft auf Port 8080` (mit der Nummer deiner Version).
 
 Im Heimnetz ist das Spiel jetzt unter `http://<NAS-IP>:8095` erreichbar.
 
@@ -158,7 +158,7 @@ Beim Start eines Turniers bekommen alle Spielerinnen Post von der „Spielleitun
 
 | Tag | Inhalt |
 |---|---|
-| `2.3.0` | genau diese Version – **für die Synology empfohlen** |
+| `2.3.1` | genau diese Version – **für die Synology empfohlen** |
 | `2.2` / `2` | jeweils neueste Version innerhalb von 2.2.x bzw. 2.x |
 | `1.0.0` | die erste Version ohne Abenteuer-Tab |
 | `latest` | neueste veröffentlichte Version |
@@ -200,6 +200,7 @@ public/          Web-App (wird so ausgeliefert, kein Build-Schritt)
   js/content/    Spielinhalte: Länder, Events, Kleidung, Pferde, Sticker, Abzeichen …
   js/art/        Zeichnungen (Pferde, Reiterinnen, Landschaften, Hindernisse)
   js/content/loot.js  Seltenheiten, Bosse, Abenteuer, Turm, Truhen, Rezepte, Talente
+  js/art/gait.js      Gangarten: Beine, Rumpf und Hals in Bewegung
   js/content/bond.js  Traumstück (Splitter-Preise), Freundschaftsstücke, Set-Effekte
   js/core/rpg.js      Beute, Schmiede, Talente, Saison (Spiellogik ab 2.0)
   js/game/       Rennen, Bosse und Spezialrennen

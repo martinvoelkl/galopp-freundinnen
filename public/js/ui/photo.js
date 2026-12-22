@@ -17,7 +17,7 @@ function drawPhoto(c, W, H, o, t) {
   if (o.bg === 'stall') drawStallBg(c, iw, ih, t, hs.name);
   else { const w = o.bg === 'event' ? eventWorld(eventNow()) : WORLDS[+String(o.bg).slice(1)] || WORLDS[0]; const im = photoBack(w, o.bg, o.seed || 0, iw, ih); c.drawImage(im, 0, 0, iw, ih); }
   const foal = !!hs.foal, rider = o.rider && !foal, sc = (foal ? 1.1 : 1.45) * Math.min(1, iw / 430), y = o.bg === 'stall' ? ih - 30 : gy;
-  drawHorse(c, { x: iw * .5 + (o.pose === 'run' ? -10 : -4), y: y - (o.pose === 'jump' ? 38 : 0), s: sc, mode: o.pose || 'stand', ph: o.pose === 'run' ? 1.2 : 0, h: def, eq: gearFrom(S.eq, S.custom), saddled: rider, rider: rider ? { girl: meLook(), eq: clothFrom(S.eq), face: 'smile' } : null, t, aura: maxRarEq(), glow: def.glow });
+  drawHorse(c, { x: iw * .5 + (o.pose === 'run' ? -10 : -4), y: y - (o.pose === 'jump' ? 38 : 0), s: sc, mode: o.pose || 'stand', ph: o.pose === 'run' ? .75 : 0, h: def, eq: gearFrom(S.eq, S.custom), saddled: rider, rider: rider ? { girl: meLook(), eq: clothFrom(S.eq), face: 'smile' } : null, t, aura: maxRarEq(), glow: def.glow });
   c.restore();
   // Rahmen
   c.save();

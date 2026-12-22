@@ -11,12 +11,7 @@ function legPose(mode, ph, t, pose) {
   if (mode === 'jump') R = { hf: [-.86, .2, .3], hn: [-.95, .25, .3], ff: [1.12, -2.15, .6], fn: [1.25, -2.3, .6] };
   else if (mode === 'stand') { const w = Math.sin(t * .7) * .02; R = { hf: [-.36, .38, .45], hn: [-.42 + w, .42, .45], ff: [.06, -.04, .45], fn: [.02, -.02, .45] }; }
   else {
-    const O = { hf: 0, hn: .55, ff: 2.35, fn: 2.9 }; R = {};
-    for (const k in O) {
-      const p = ph + O[k], s = Math.sin(p), cs = Math.cos(p), up = Math.max(0, cs);
-      if (k[0] === 'h') R[k] = [-.4 + .55 * s, .42 - 1.15 * up, .45 + .5 * up];
-      else R[k] = [.12 + .62 * s, -1.75 * Math.pow(up, 1.2), .45 + .7 * up];
-    }
+    R = legPoseRun({ gait: 2 }, ph, x => [x, 0]);
   }
   if (pose && pose.legs) Object.assign(R, pose.legs);
   return R;
@@ -24,12 +19,15 @@ function legPose(mode, ph, t, pose) {
 // zeichnet ein Bein; gibt die Huf-Position zurück
 function drawLeg(c, key, a, col, wrap, far, socks, feather, shoe, t) {
   const g = LEG[key[0]], [L1, L2, L3] = g.L, W = g.W;
-  const x0 = g.x + (key[1] === 'f' ? (key[0] === 'f' ? -2 : 3) : 0), y0 = g.y;
-  const a1 = a[0], a2 = a1 + a[1], a3 = a2 + a[2];
-  const x1 = x0 + Math.sin(a1) * L1, y1 = y0 + Math.cos(a1) * L1;
-  const x2 = x1 + Math.sin(a2) * L2, y2 = y1 + Math.cos(a2) * L2;
-  const x3 = x2 + Math.sin(a3) * L3, y3 = y2 + Math.cos(a3) * L3;
-  if (HQ) legHQ(c, key[0] === 'h', x0, y0, x1, y1, x2, y2, x3, y3, col, far, socks);
+  let x0 = g.x + (key[1] === 'f' ? (key[0] === 'f' ? -2 : 3) : 0), y0 = g.y, x1, y1, x2, y2, x3, y3, a3;
+  if (a.p) { [x0, y0, x1, y1, x2, y2, x3, y3] = a.p; a3 = a.a3; } // in Bewegung: fertige Gelenkpunkte aus gait.js
+  else {
+    const a1 = a[0], a2 = a1 + a[1]; a3 = a2 + a[2];
+    x1 = x0 + Math.sin(a1) * L1; y1 = y0 + Math.cos(a1) * L1;
+    x2 = x1 + Math.sin(a2) * L2; y2 = y1 + Math.cos(a2) * L2;
+    x3 = x2 + Math.sin(a3) * L3; y3 = y2 + Math.cos(a3) * L3;
+  }
+  if (HQ) legHQ(c, key[0] === 'h', x0, y0, x1, y1, x2, y2, x3, y3, col, far, socks, a.hip);
   else {
   c.fillStyle = col;
   tube(c, x0, y0 - 4, W[0] + 2, x1, y1, W[1]);
@@ -53,7 +51,7 @@ function drawLeg(c, key, a, col, wrap, far, socks, feather, shoe, t) {
     if (wrap.fx === 'zebra' || wrap.fx === 'scales' || wrap.fx === 'lightning') legendWrap(c, wrap, x1, y1, x2, y2, far, t);
   }
   // Huf
-  c.save(); c.translate(x3, y3); c.rotate(-a3 * .4);
+  c.save(); c.translate(x3, y3); c.rotate(a.p ? a.rot : -a3 * .4);
   if (shoe && !far) { hoofGlow(c, shoe.fx, t); pieceGlow(c, shoe, .4, 2.6, 10, 7, t, key === 'fn' ? 3 : 4); }
   c.fillStyle = far ? '#241c18' : '#3a2e28';
   c.beginPath(); c.moveTo(-3.2, -1); c.lineTo(3.4, -1); c.lineTo(4.6, 4.2); c.lineTo(-4, 4.2); c.closePath(); c.fill();
@@ -114,15 +112,17 @@ function drawHorse(c, o) {
   if (o.lift) c.translate(0, -o.lift);
   c.scale(s, s); if (o.alpha != null) c.globalAlpha = o.alpha;
   HQ = !!o.hq; const jb = o.hq ? o.jb || 0 : 0, gl = o.hq && mode !== 'stand' ? clamp((o.gait == null ? 2 : o.gait) - 1, 0, 1) : 0, hqRun = o.hq && mode !== 'stand', flowQ = hqRun ? clamp(.3 + (o.gait == null ? 2 : o.gait) * .28, 0, 1) : 0;
-  const bob = hqRun ? -(Math.abs(Math.sin(ph)) * 2.4 * (1 - gl) + (.5 + .5 * Math.sin(ph + .6)) * 4.2 * gl) * (1 - jb) : mode === 'run' ? -Math.abs(Math.sin(ph)) * 3 : mode === 'stand' ? Math.sin(t * 1.6) * .4 : 0;
+  const mv = hqRun ? bodyMove(o.gait, ph, jb) : null, bob = mv ? -mv.bob : mode === 'run' ? -Math.abs(Math.sin(ph)) * 3 : mode === 'stand' ? Math.sin(t * 1.6) * .4 : 0;
   c.translate(0, bob);
   const RE = o.rider && o.saddled && o.rider.eq, sfx = o.lite || (!o.saddled && o.setFx == null) ? '' : o.setFx != null ? o.setFx : wornFx(E, RE);
   if ((o.aura || 0) >= 3 || o.glow || o.asc) drawAura(c, o.aura || 0, o.glow, o.asc, t, o.legN != null ? o.legN : legIn(E) + legIn(RE));
   if (sfx) drawSetRing(c, sfx, t, false);
-  const tilt = (o.tilt || 0) + (pose.tilt || 0) + (hqRun ? Math.sin(ph + 2.1) * .055 * gl * (1 - jb) : 0);
+  const tilt = (o.tilt || 0) + (pose.tilt || 0) + (mv ? mv.pit : 0);
   if (tilt) { const px = pose.pivot ? pose.pivot[0] : 0, py = pose.pivot ? pose.pivot[1] : -48; c.translate(px, py); c.rotate(tilt); c.translate(-px, -py); }
-  const L = hqRun ? legPoseHQ(o, ph) : legPose(mode, ph, t, pose);
-  if (hqRun) c.translate(0, clamp(hoofGap(L), -4, 9) * lerp(1, .55, gl) * (1 - jb) - bob * lerp(1, .5, gl) * (1 - jb));
+  if (mv && mv.len) { c.translate(-4, -46); c.scale(1 + mv.len, 1 - mv.len * .6); c.translate(4, 46); }
+  // Bodenpunkt (x) in die Koordinaten des bewegten Rumpfs umrechnen, damit der Huf wirklich am Boden steht
+  const toBody = x => { const cs = Math.cos(tilt), sn = Math.sin(tilt), y = -bob + 48, X = x * cs + y * sn, Y = -x * sn + y * cs - 48; return [(X + 4) / (1 + mv.len) - 4, (Y + 46) / (1 - mv.len * .6) - 46]; };
+  const L = hqRun ? legPoseRun(o, ph, toBody) : legPose(mode, ph, t, pose);
   const wr = E.wraps && E.wraps.fx !== 'none' ? E.wraps : null, sh = E.shoe;
   const socks = H.pat === 'socks' || H.socks, feather = H.feather ? (H.mane === 'rainbow' ? '#ffffff' : H.mane) : null;
   // hintere (ferne) Beine
@@ -130,7 +130,7 @@ function drawHorse(c, o) {
   drawLeg(c, 'ff', L.ff, dark, wr, true, socks, feather, sh, t);
   // Schweif
   const tl = H.long ? 50 : 40;
-  if (o.hq) tailHQ(c, o, maneC, t, ph, flowQ, H.long, o.lite);
+  if (o.hq) tailHQ(c, o, maneC, t, ph, flowQ, H.long, o.lite, mv && mv.tail);
   else {
   c.save(); c.translate(-47, -60);
   const flow = mode === 'run' ? 1 : mode === 'jump' ? 1.1 : 0;
@@ -143,7 +143,9 @@ function drawHorse(c, o) {
   }
   if (wingC) drawWings(c, wingC, mode, t + ph * .1, true);
   // Körper
-  if (o.hq) bodyHQ(c, H, coat);
+  const nkA = mv ? mv.nk : 0, neckT = () => { c.translate(16, -58); c.rotate(nkA); c.translate(-16, 58); };
+  if (o.hq && nkA) { bodyHQ(c, H, coat, 'body'); c.save(); neckT(); bodyHQ(c, H, coat, 'neck'); c.restore(); }
+  else if (o.hq) bodyHQ(c, H, coat);
   else {
   c.fillStyle = vgrad(c, -68, -33, shade(coat, .1), shade(coat, -.12)); bodyPath(c); c.fill();
   c.fillStyle = vgrad(c, -98, -50, shade(coat, .08), coat); neckPath(c); c.fill();
@@ -167,11 +169,12 @@ function drawHorse(c, o) {
   }
   // Satteldecke & Sattel
   if (o.saddled) drawTack(c, E, t, !!o.rider);
-  // Mähne
+  // Mähne, Ohren, Kopf und Trense nicken mit dem Hals
+  c.save(); neckT();
   c.strokeStyle = maneC; c.lineWidth = 6.5; c.lineCap = 'round';
   c.beginPath(); c.moveTo(CREST[0][0], CREST[0][1] - 1); c.bezierCurveTo(CREST[1][0], CREST[1][1] - 1.5, CREST[2][0], CREST[2][1] - 1.5, CREST[3][0], CREST[3][1]); c.stroke();
   const moving = mode === 'run' || mode === 'jump';
-  if (o.hq) maneHQ(c, o, maneC, t, ph, flowQ, H.long, o.lite);
+  if (o.hq) maneHQ(c, o, maneC, t, ph, flowQ, H.long, o.lite, mv && mv.tail);
   else {
   for (let pass = 0; pass < 2; pass++) for (let i = 0; i < 13; i++) {
     const u = (i + pass * .5) / 12.5, [mx, my] = bez(CREST[0], CREST[1], CREST[2], CREST[3], u);
@@ -182,13 +185,13 @@ function drawHorse(c, o) {
   }
   if (typeof maneC === 'string') { c.strokeStyle = rgba(lum(maneC) > .5 ? '#ffffff' : '#ffffff', lum(maneC) > .5 ? .45 : .18); c.lineWidth = .8; for (let i = 2; i < 12; i += 3) { const [mx, my] = bez(CREST[0], CREST[1], CREST[2], CREST[3], i / 12.5); c.beginPath(); c.moveTo(mx, my); c.quadraticCurveTo(mx - 5, my + 3, mx - (moving ? 12 : 6), my + (moving ? 4 : 10)); c.stroke(); } }
   }
-  if (wingC) drawWings(c, wingC, mode, t + ph * .1, false);
+  if (wingC) { c.restore(); drawWings(c, wingC, mode, t + ph * .1, false); c.save(); neckT(); }
   // Ohr hinten
   const eb = o.ears === 'back', tw = Math.sin(t * .9 + (o.x || 0) * .013) > .985 ? Math.sin(t * 40) * .18 : 0;
   c.fillStyle = dark;
   c.save(); c.translate(41, -94); c.rotate((eb ? -.9 : .05) + tw * .6); c.beginPath(); c.moveTo(-3, 1); c.quadraticCurveTo(-3, -8, 0, -12); c.quadraticCurveTo(4, -6, 3.5, 1); c.fill(); c.restore();
   // Kopf
-  const hr = .95 + (pose.head || 0) + (o.headNod || 0) + (hqRun ? -.2 * flowQ + Math.sin(ph + 1.2) * .06 : 0);
+  const hr = .95 + (pose.head || 0) + (o.headNod || 0) + (mv ? -.2 * flowQ - nkA * 1.5 : 0);
   c.save(); c.translate(40, -93); c.rotate(hr); c.scale(1.1, 1.1);
   c.fillStyle = vgrad(c, -9, 13, shade(coat, .1), shade(coat, -.06)); headPath(c); c.fill();
   c.save(); headPath(c); c.clip();
@@ -233,6 +236,7 @@ function drawHorse(c, o) {
   // Mähnenschmuck
   drawManeDeco(c, E.mane, t, H);
   if (E.mane && E.mane.r >= 4) for (let i = 0; i < 3; i++) { const [mx, my] = bez(CREST[0], CREST[1], CREST[2], CREST[3], .18 + i * .32); pieceGlow(c, E.mane, mx - 4, my + 2, 13, 12, t, 6 + i); }
+  c.restore();
   if ((H.mane === 'rainbow' || (E.mane && E.mane.fx === 'rainbow')) && mode === 'run') sparkles(c, -60, -44, 10, 12, 3, t, '#fff', 1);
   if (H.glitter) sparkles(c, -8, -55, 34, 16, 5, t, '#ffffff', 21);
   // nahe Beine
@@ -240,10 +244,11 @@ function drawHorse(c, o) {
   drawLeg(c, 'fn', L.fn, coat, wr, false, socks, feather, sh, t);
   if (sh && sh.fx === 'glitter' && mode === 'run') sparkles(c, -4, -2, 32, 3, 3, t, sh.c1, 2);
   // Reiterin & Zügel
-  if (o.rider && o.saddled) drawRider(c, o.rider, mode, ph, t, o.riderPose);
+  if (o.rider && o.saddled) drawRider(c, o.rider, mode, ph, t, o.riderPose, mv);
   if (E.trense) {
-    const hx = o.rider && o.saddled ? (mode === 'stand' ? 15 : 25) : 13, hy = o.rider && o.saddled ? (mode === 'stand' ? -73 : -75) : -64;
-    const bx = 40 + 1.1 * (24 * Math.cos(hr) - 6.2 * Math.sin(hr)), by = -93 + 1.1 * (24 * Math.sin(hr) + 6.2 * Math.cos(hr));
+    const hx = o.rider && o.saddled ? (mv ? mv.hx : mode === 'stand' ? 15 : 25) : 13, hy = o.rider && o.saddled ? (mv ? mv.hy : mode === 'stand' ? -73 : -75) : -64;
+    let bx = 40 + 1.1 * (24 * Math.cos(hr) - 6.2 * Math.sin(hr)), by = -93 + 1.1 * (24 * Math.sin(hr) + 6.2 * Math.cos(hr));
+    if (nkA) { const dx = bx - 16, dy = by + 58; bx = 16 + dx * Math.cos(nkA) - dy * Math.sin(nkA); by = -58 + dx * Math.sin(nkA) + dy * Math.cos(nkA); }
     c.strokeStyle = shade(E.trense.c1 === '#ffffff' ? '#cccccc' : (E.trense.fx === 'rainbow' ? '#ff6b9a' : E.trense.c1), -.1); c.lineWidth = 1.3;
     c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo((bx + hx) / 2, Math.max(by, hy) + 7, hx, hy); c.stroke();
   }
@@ -318,10 +323,10 @@ function drawCustomPad(c, pd, t) {
 
 // ---------- Reiterin (seitlich, in Pferde-Koordinaten) ----------
 const ACC_BODY = { wings: 1, cape: 1, starcape: 1, scarf: 1 };
-function drawRider(c, R, mode, ph, t, rp) {
+function drawRider(c, R, mode, ph, t, rp, mv) {
   const g = R.girl, E = R.eq, A = g;
-  const lean = mode === 'run' ? .38 : mode === 'jump' ? .62 : (rp && rp.lean) || .05;
-  const bounce = mode === 'run' ? Math.sin(ph * 2) * 1.1 : 0;
+  const lean = mv ? mv.lean : mode === 'run' ? .38 : mode === 'jump' ? .62 : (rp && rp.lean) || .05;
+  const bounce = mv ? mv.seat : mode === 'run' ? Math.sin(ph * 2) * 1.1 : 0;
   const hx = -3, hy = -68 + bounce;
   const sx = hx + Math.sin(lean) * 21, sy = hy - Math.cos(lean) * 21;
   const kx = hx + 12, ky = hy + 9;
@@ -359,7 +364,7 @@ function drawRider(c, R, mode, ph, t, rp) {
   if (acc === 'clover') { c.fillStyle = '#3cc46b'; for (const [a2, b2] of [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]]) circ(c, sx + 2 + a2, sy + 9 + b2, 1.5); c.fillStyle = '#ffd23f'; circ(c, sx + 2, sy + 9, .8); }
   if (acc === 'scarf') { c.fillStyle = E.acc.c1; ell(c, sx + 1, sy + 1, 5.5, 2.8, lean); c.fillStyle = E.acc.c2; c.beginPath(); c.moveTo(sx - 3, sy); c.quadraticCurveTo(sx - 12 - 4 * flow, sy + 2 + Math.sin(t * 9) * 2, sx - 16 - 6 * flow, sy + 8 - 4 * flow); c.lineTo(sx - 9, sy + 6); c.fill(); }
   // Arm
-  const hdX = mode === 'stand' ? 15 : 25, hdY = mode === 'stand' ? -73 : -75;
+  const hdX = mv ? mv.hx : mode === 'stand' ? 15 : 25, hdY = mv ? mv.hy : mode === 'stand' ? -73 : -75;
   const ex = (sx + hdX) / 2 + 1, ey = (sy + hdY) / 2 + 6;
   c.fillStyle = itemPaint(c, jk, sx, sy, ex, ey); tube(c, sx + 1, sy + 3, 5.8, ex, ey, 5); tube(c, ex, ey, 5, hdX - 2.5, hdY, 4.4);
   const gl = E.hand; if (gl.fx === 'glow') { const gg = c.createRadialGradient(hdX, hdY, 1, hdX, hdY, 9); gg.addColorStop(0, rgba(gl.c1, .7)); gg.addColorStop(1, rgba(gl.c1, 0)); c.fillStyle = gg; circ(c, hdX, hdY, 9); }

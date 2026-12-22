@@ -15,11 +15,11 @@ function updSpecial(r, dt) {
   if (r.dashT > 0) { r.dashT -= dt; v *= 1.4; }
   if (r.tired) v *= .62;
   r.shT -= dt; r.hitT -= dt;
-  if (raid) { const to = Math.min(250, G.vw * .55) + Math.sin(R.t * .6) * 40 + (r.dashT > 0 ? 70 : 0); r.off = r.off == null ? to : r.off + (to - r.off) * Math.min(1, dt * 2); r.x = R.px + r.off; r.ph += dt * 9; r.y = 0; }
+  if (raid) { const to = Math.min(250, G.vw * .55) + Math.sin(R.t * .6) * 40 + (r.dashT > 0 ? 70 : 0); r.off = r.off == null ? to : r.off + (to - r.off) * Math.min(1, dt * 2); r.x = R.px + r.off; r.ph += stepPh(R.spd * dt, 2.8, r.scale || 1); r.y = 0; }
   else {
-    r.x += (r.fin == null ? v : v * .5) * dt; r.ph += dt * v / 21;
+    r.x += (r.fin == null ? v : v * .5) * dt; r.ph += stepPh((r.fin == null ? v : v * .5) * dt, 2.8, r.scale || 1);
     if (r.y === 0 && r.fin == null) { for (const o of R.obs) { if (o.x > r.x + 60) break; const dd = o.x - r.x; if (dd > 6 && dd < 44 && !(o.dy < 0)) { r.vy = 470; r.y = .1; break; } } }
-    if (r.y > 0) { r.vy -= GRAV * dt; r.y += r.vy * dt; if (r.y <= 0) { r.y = 0; r.vy = 0; } }
+    if (r.y > 0) { r.vy -= GRAV * dt; r.y += r.vy * dt; if (r.y <= 0) { r.y = 0; r.vy = 0; r.ph = LAND_PH; } }
     if (r.fin == null && r.x >= R.len) r.fin = R.t;
   }
   if (R.fin || R.over || !r.ab.length || R.tut) return;

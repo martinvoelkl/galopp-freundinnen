@@ -6,6 +6,18 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [2.3.1] – 2026-12-22
+
+Die Pferde laufen jetzt natürlich. Spielstände und Datenbank bleiben unverändert.
+
+### Verbessert
+- **Galopp nach echtem Bewegungsablauf:** Jedes Bein setzt einzeln auf, beugt sich beim Vorschwingen und streckt sich beim Abfußen. Dazwischen gibt es die Schwebephase mit den Beinen unter dem Bauch.
+- **Schritt und Trab neu:** Schritt im Viertakt, Trab mit diagonalen Beinpaaren.
+- **Die Hufe stehen fest auf dem Boden**, statt darüber zu rutschen. Die Schrittlänge passt in jedem Tempo zum Weg.
+- **Rumpf, Hals und Schweif schwingen mit:** Das Pferd wippt, streckt und sammelt sich, der Kopf nickt im Takt. Die Reiterin geht mit und trabt leicht.
+- **Sprung:** Abdrücken mit den Hinterbeinen, Vorderbeine angezogen, Landung zuerst auf den Vorderbeinen.
+- Gegnerinnen, Geisterpferde und Bosspferde nutzen dieselben Bewegungen. Die Pferde auf der Weide gehen im Schritt.
+
 ## [2.3.0] – 2026-12-22
 
 Das Traumstück-Update: Ausrüstung hält jetzt über Monate, und legendäre Teile sind wieder etwas Besonderes. Spielstände laufen weiter, alle Münzen und Sachen bleiben erhalten. An der Datenbank ändert sich nichts.

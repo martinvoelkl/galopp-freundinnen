@@ -240,8 +240,8 @@ function updRace(dt) {
   R.st = clamp(R.st - (d > 0 ? d * P.drain : d * P.regen) * dt, 0, P.stMax);
   if (R.st <= 0 && R.tier >= 2 && !R.fin) { R.tier = 1; R.exh = true; float('Puh! Zu erschöpft …', '#ffd1e3', 10); SFX.down(); }
   if (R.exh && R.st > P.stMax * .3 * (1 - Math.min(.6, P.exhRec || 0))) { R.exh = false; float('Wieder fit!', '#d9f7ef', 10); }
-  R.px += R.spd * dt; R.ph += dt * R.spd / 21;
-  if (!R.ground) { R.vy -= GRAV * dt; R.y += R.vy * dt; if (R.y <= 0) { R.y = 0; R.vy = 0; R.ground = true; R.airJ = 0; SFX.land(); dust(4); if (R.jbuf > 0) jump(); } }
+  R.px += R.spd * dt; R.ph += stepPh(R.spd * dt, R.gait, HS * (horseDef().size || 1));
+  if (!R.ground) { R.vy -= GRAV * dt; R.y += R.vy * dt; if (R.y <= 0) { R.y = 0; R.vy = 0; R.ground = true; R.airJ = 0; R.ph = LAND_PH; SFX.land(); dust(4); if (R.jbuf > 0) jump(); } }
   R.jbuf -= dt;
   if (ptr && !ptr.sw && !ptr.j && performance.now() - ptr.t > 170) { ptr.j = true; jump(); }
   if (R.ground && R.spd > 140 && Math.random() < dt * 14) dust(1);
@@ -289,13 +289,13 @@ function updRace(dt) {
     if (r.special) { updSpecial(r, dt); return; }
     if (r.ghost) {
       const g = r.ghost, f = R.t / GHOST_DT, i0 = Math.floor(f), u = f - i0, n = g.px.length;
-      if (i0 >= n - 1) { r.x = g.px[n - 1] + Math.max(0, R.t - r.time) * 120; r.y = 0; } else { r.x = lerp(g.px[i0], g.px[i0 + 1], u); r.y = lerp(g.py[i0], g.py[i0 + 1], u); }
-      r.ph += dt * 10; if (r.fin == null && R.t >= r.time) r.fin = r.time; return;
+      const x0 = r.x; if (i0 >= n - 1) { r.x = g.px[n - 1] + Math.max(0, R.t - r.time) * 120; r.y = 0; } else { r.x = lerp(g.px[i0], g.px[i0 + 1], u); r.y = lerp(g.py[i0], g.py[i0 + 1], u); }
+      const sp = r.sp = lerp(r.sp || 200, clamp((r.x - x0) / Math.max(dt, .004), 0, 460), Math.min(1, dt * 5)); r.ph += stepPh(sp * dt, gaitStep(r, raceGait(sp), dt)); if (r.fin == null && R.t >= r.time) r.fin = r.time; return;
     }
     const v = r.v * (1 + .06 * Math.sin(R.t * .45 + i * 2));
-    r.x += (r.fin == null ? v : v * .5) * dt; r.ph += dt * v / 21;
+    const sp = r.fin == null ? v : v * .5; r.x += sp * dt; r.ph += stepPh(sp * dt, gaitStep(r, raceGait(sp), dt));
     if (r.y === 0 && r.fin == null) { for (const o of R.obs) { if (o.x > r.x + 50) break; const dd = o.x - r.x; if (dd > 6 && dd < 40) { r.vy = 440; r.y = .1; break; } } }
-    if (r.y > 0) { r.vy -= GRAV * dt; r.y += r.vy * dt; if (r.y <= 0) { r.y = 0; r.vy = 0; } }
+    if (r.y > 0) { r.vy -= GRAV * dt; r.y += r.vy * dt; if (r.y <= 0) { r.y = 0; r.vy = 0; r.ph = LAND_PH; } }
     if (r.fin == null && r.x >= R.len) r.fin = R.t;
   });
   if (!R.fin && !R.over && R.px >= R.len) {
@@ -408,7 +408,7 @@ function renderRace2(c, w, t) {
   const S2 = stage2For(w, R.L), T = S2.T, port = G.vh > G.vw;
   // Gangart, Sprung und Kamera weich nachführen
   const sp = R.spd / (R.P.spd || 1), V = TIERS.map(x => x.v); let g = 0; while (g < 4 && sp > V[g + 1]) g++; const gt = g >= 4 ? 4 : clamp(g + (sp - V[g]) / (V[g + 1] - V[g]), 0, 4);
-  R.gait += (gt - R.gait) * Math.min(1, dt * 6); R.jb += ((R.ground ? 0 : 1) - R.jb) * Math.min(1, dt * (R.ground ? 13 : 16)); R.lift += (R.y - R.lift) * Math.min(1, dt * 7);
+  gaitStep(R, gt, dt); R.jb += ((R.ground ? 0 : 1) - R.jb) * Math.min(1, dt * (R.ground ? 13 : 16)); R.lift += (R.y - R.lift) * Math.min(1, dt * 7);
   const zT = (R.fin ? 1.42 : [1.38, 1.36, 1.31, 1.22, 1.1][R.tier]) * (R.ground ? 1 : .975) * (port ? 1 : .94); R.zm += (zT - R.zm) * Math.min(1, dt * 1.7);
   const Z = R.zm, vw = G.vw / Z, vh = G.vh / Z, k = G.sc * G.dpr * Z, gy = Math.round((vh * (port ? .735 : .76) + R.lift * .16) * k) / k;
   c.setTransform(k, 0, 0, k, 0, 0);
@@ -430,13 +430,13 @@ function renderRace2(c, w, t) {
     if (r.special) { drawSpecialRival(c, r, rx, gy, t); return; }
     const s = HS * (1 + r.lane / 210), v = r.y > 1 ? 1 : 0, al = r.ghost ? .6 : 1; r.jb = (r.jb || 0) + (v - (r.jb || 0)) * Math.min(1, dt * 14);
     foot(rx, gy + r.lane, s, r.y);
-    litSprite(c, S2, k, rx, gy + r.lane, HB(s), q => drawHorse(q, { x: 0, y: 0, s, ph: r.ph, mode: 'run', hq: 1, lite: 1, noShadow: 1, gait: clamp((r.v || 200) / 60 - 1.4, 1.6, 3), jb: r.jb, jv: (r.vy || 0) / 440, tilt: r.y > 1 ? clamp(-(r.vy || 0) / 1500, -.28, .22) : 0, h: r.look.h, eq: r.look.gear, saddled: true, rider: { girl: r.look.girl, eq: r.look.eq }, t: t + r.lane }), { lift: r.y, alpha: al });
+    litSprite(c, S2, k, rx, gy + r.lane, HB(s), q => drawHorse(q, { x: 0, y: 0, s, ph: r.ph, mode: 'run', hq: 1, lite: 1, noShadow: 1, gait: r.gait == null ? 2 : r.gait, jb: r.jb, jv: (r.vy || 0) / 440, tilt: r.y > 1 ? clamp(-(r.vy || 0) / 1500, -.28, .22) : 0, h: r.look.h, eq: r.look.gear, saddled: true, rider: { girl: r.look.girl, eq: r.look.eq }, t: t + r.lane }), { lift: r.y, alpha: al });
     c.fillStyle = r.friend ? '#ff5fa2' : 'rgba(59,31,74,.72)'; c.font = '800 9.5px Nunito,sans-serif'; c.textAlign = 'center';
     const ty = gy + r.lane - 128 * s - r.y, lbl = r.ghost ? r.name + ' (Geist)' : r.name, tw = c.measureText(lbl).width + 12; rrect(c, rx - tw / 2, ty - 9.5, tw, 13, 6.5); c.fill(); c.fillStyle = '#fff'; c.fillText(lbl, rx, ty);
   });
   obs.forEach(o => { if (o.kind !== 'gap') drawObs2(c, S2, k, o, w, o.x - camX, gy, t); });
   drawPickups(c, camX, vw, gy, t);
-  const md = R.P.md, blink = R.inv > 0 && Math.floor(R.t * 12) % 2, cy = gy - R.y - 58, stand = R.over && R.spd < 30;
+  const md = R.P.md, blink = R.inv > 0 && Math.floor(R.t * 12) % 2, cy = gy - R.y - 58, stand = R.spd < (R.over ? 30 : 8);
   const face = R.over ? 'sad' : R.stumble > 0 ? 'surprised' : R.fin && R.place === 1 ? 'joy' : R.tier >= 3 ? 'determined' : md.k === 'angry' || md.k === 'grumpy' ? 'angry' : 'happy';
   foot(px0, gy, HS, R.y);
   litSprite(c, S2, k, px0, gy, HB(HS), q => drawHorse(q, { x: 0, y: 0, s: HS, ph: R.ph, mode: stand ? 'stand' : 'run', hq: 1, noShadow: 1, gait: R.gait, jb: R.jb, jv: R.vy / 520, tilt: clamp(-R.vy / 1500, -.3, .22) * R.jb, h: horseDef(), eq: gearEq(), saddled: true, rider: { girl: meLook(), eq: clothEq(), face: R.over ? 'sad' : R.stumble > 0 ? 'wow' : R.fin && R.place === 1 ? 'laugh' : R.tier >= 3 ? 'focus' : 'smile' }, t, ears: md.k === 'angry' || md.k === 'grumpy' ? 'back' : 'up', aura: R.P.aura, face, speed: R.tier }), { lift: R.y, alpha: blink ? .45 : 1, rim: 1.7, main: 1 });
