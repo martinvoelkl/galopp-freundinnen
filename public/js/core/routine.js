@@ -13,6 +13,7 @@ function routineNormalize(o) {
   o.st = Object.assign({ blitzDone: 0, tourneys: 0, photos: 0, chat: 0 }, o.st || {});
   o.seen = o.seen || { stories: {}, events: {} };
   if (o.player && !o.seen.v21) o.seen.v21 = 'pending';
+  if (o.player && !o.seen.v22) o.seen.v22 = 'pending';
   return o;
 }
 

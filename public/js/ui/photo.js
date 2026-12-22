@@ -7,13 +7,15 @@ function photoBgs() {
   o.push({ k: 'event', n: eventNow().n });
   return o;
 }
+const PBACK = { key: '', v: null };
+function photoBack(w, bg, seed, iw, ih) { const key = [bg, seed, iw | 0, ih | 0].join('|'); if (PBACK.key !== key) { PBACK.v = still2(w, [1, 0, 2, 3, 4][seed % 5], iw, ih, 2, { z: .92, g: .8, cx: 200 + seed * 260 }); PBACK.key = key; } return PBACK.v; }
 function drawPhoto(c, W, H, o, t) {
   const hs = horseState(), def = hs.def, pad = o.frame === 'polaroid' ? 16 : o.frame === 'none' ? 0 : 22, bottom = o.frame === 'polaroid' ? 62 : pad;
   const iw = W - pad * 2, ih = H - pad - bottom;
   c.save(); c.beginPath(); c.rect(pad, pad, iw, ih); c.clip(); c.translate(pad, pad);
   const gy = ih - 34;
   if (o.bg === 'stall') drawStallBg(c, iw, ih, t, hs.name);
-  else { const w = o.bg === 'event' ? eventWorld(eventNow()) : WORLDS[+String(o.bg).slice(1)] || WORLDS[0]; drawScene(c, w, 1400 + (o.seed || 0) * 210, iw, ih, gy, t, { rail: false }); }
+  else { const w = o.bg === 'event' ? eventWorld(eventNow()) : WORLDS[+String(o.bg).slice(1)] || WORLDS[0]; const im = photoBack(w, o.bg, o.seed || 0, iw, ih); c.drawImage(im, 0, 0, iw, ih); }
   const foal = !!hs.foal, rider = o.rider && !foal, sc = (foal ? 1.1 : 1.45) * Math.min(1, iw / 430), y = o.bg === 'stall' ? ih - 30 : gy;
   drawHorse(c, { x: iw * .5 + (o.pose === 'run' ? -10 : -4), y: y - (o.pose === 'jump' ? 38 : 0), s: sc, mode: o.pose || 'stand', ph: o.pose === 'run' ? 1.2 : 0, h: def, eq: gearFrom(S.eq, S.custom), saddled: rider, rider: rider ? { girl: meLook(), eq: clothFrom(S.eq), face: 'smile' } : null, t, aura: maxRarEq(), glow: def.glow });
   c.restore();

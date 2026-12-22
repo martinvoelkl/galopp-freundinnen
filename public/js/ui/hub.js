@@ -6,7 +6,7 @@ const ACT_EXTRA = {};
 const AFTER = {};
 const DRAW = {};
 function showScreen(id) { document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id)); }
-function goHub(tab) { G.mode = 'hub'; showScreen('hub'); decayAll(); ensureDaily(); setTab(tab || TAB, true); $('main').scrollTop = 0; }
+function goHub(tab) { if (G.mode === 'race' && tab === 'race') VIEWS.race.jump = true; G.mode = 'hub'; showScreen('hub'); decayAll(); ensureDaily(); $('main').scrollTop = 0; setTab(tab || TAB, true); }
 function updTop() {
   if (!S) return;
   $('t-name').textContent = S.player.name;
@@ -37,34 +37,7 @@ function pay(p, g) { if (!canPay(p, g)) { toast(S.coins < p ? `Dir fehlen noch $
 function chips(o) { return Object.keys(o).filter(k => o[k]).map(k => `<span class="sc" style="background:${STAT_C[k]}">+${String(Math.round(o[k] * 10) / 10).replace('.', ',')} ${STAT_N[k]}</span>`).join(''); }
 
 // ---------- Weltkarte ----------
-const THUMBS = {};
-function thumb(w, key) {
-  key = key || w.id; if (THUMBS[key]) return THUMBS[key];
-  const cvs = document.createElement('canvas'), W = 360, H = 150, k = 1.6; cvs.width = W * k; cvs.height = H * k;
-  const c = cvs.getContext('2d'); c.scale(k, k); drawScene(c, w, 900 + (seedOf(key) % 900), W, H, H - 30, 2.2, { rail: false });
-  return THUMBS[key] = cvs.toDataURL('image/jpeg', .82);
-}
 function worldOpen(wi) { return wi * LPW <= S.maxL && worldReleased(wi); }
-VIEWS.race = () => {
-  const total = Object.values(S.lv).reduce((a, b) => a + b, 0), ev = eventNow();
-  let h = `<div class="hero"><canvas id="cv-hero" width="168" height="168"></canvas><div><h2 class="sec" style="margin:0">Weltreise</h2><p class="muted" style="margin:4px 0 0">${total} von ${NLEV * 3} Sternen · ${WORLDS.length} Länder${S.hero.sel ? `<br><b style="color:var(--rose)">${HERO_N[S.hero.sel]}</b> – im Tab Abenteuer änderbar` : ''}</p></div></div>`;
-  h += routineRaceCards();
-  h += `<button class="evcard" data-a="goevent" style="--ec:${ev.col};border:0;width:100%;text-align:left"><span class="small">Event im ${new Date().toLocaleDateString('de-DE', { month: 'long' })}</span><h3>${esc(ev.n)}</h3><span class="small">3 Event-Rennen · besondere Sachen im Shop${ev.note ? ' · ' + esc(ev.note) : ''}</span></button>`;
-  WORLDS.forEach((w, wi) => {
-    const L0 = wi * LPW, rel = worldReleased(wi), open = L0 <= S.maxL && rel, stars = [0, 1, 2, 3, 4].reduce((a, i) => a + (S.lv[L0 + i] || 0), 0);
-    const rd = worldReleaseDay(wi), isNew = w.exp && rel && rd && daysBetween(rd, dayKey()) < 7;
-    h += `<div class="wcard ${open ? '' : 'lock'}"><div class="wimg"><img alt="" src="${thumb(w)}"><div class="lbl"><span>${w.exp ? 'Expedition' : 'Welt ' + (wi + 1)} · ${esc(w.land)}</span><b>${esc(w.n)}</b></div><div class="cnt">${ico('star', '#ffd23f')}${stars}/15</div>${isNew ? '<span class="new">Neu!</span>' : ''}</div>`;
-    if (!rel) { const d = daysBetween(dayKey(), rd); h += `<div class="wlock muted">${ico('lock')}Dieses Land wird in ${d} Tag${d === 1 ? '' : 'en'} entdeckt (${new Date(rd + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}).</div>`; }
-    else if (!open) h += `<div class="wlock muted">${ico('lock')}Schaffe alle fünf Rennen in „${esc(WORLDS[wi - 1].n)}“, um hierher zu reisen.</div>`;
-    h += `<div class="lvls">` + [0, 1, 2, 3, 4].map(i => {
-      const L = L0 + i, st2 = S.lv[L] || 0, cur = L === S.maxL;
-      return `<button class="lv ${cur ? 'cur' : ''}" data-a="lvl" data-v="${L}" ${L > S.maxL ? 'disabled' : ''} aria-label="Rennen ${i + 1}: ${esc(w.lv[i])}">${NET.ghosts[L] != null ? `<span class="gh">${ico('ghost')}</span>` : ''}<b>${i + 1}</b><span class="ss">${[0, 1, 2].map(j => `<span class="${j < st2 ? '' : 'off'}">${ico('star', '#ffd23f')}</span>`).join('')}</span></button>`;
-    }).join('') + `</div></div>`;
-  });
-  h += `<p class="foot">Neue Länder entdeckst du, wenn du alle fünf Rennen einer Welt schaffst. Die Expeditions-Länder kommen nach und nach dazu.</p>`;
-  return h;
-};
-AFTER.race = () => { const c = $('cv-hero').getContext('2d'); c.clearRect(0, 0, 168, 168); drawGirl(c, 84, 90, 1.25, meLook(), { t: 1 }); };
 function storyModal(w, wi, then) {
   const look = rivalLook(wi * 31 + 7);
   modal(`<div class="center"><canvas class="sg" width="220" height="220" style="width:120px;height:120px"></canvas><h2>${esc(w.n)}</h2><p class="muted">${esc(w.land)}</p></div><div class="bubble">${esc(w.rivals[0])}: ${esc(w.story[0])}</div><div class="acts"><button class="btn" data-m="ok">Los geht's!</button></div>`,
@@ -80,7 +53,7 @@ async function preRace(L) {
   const bad = md.k === 'grumpy' || md.k === 'angry';
   const ghostT = NET.ghosts[L], myBest = S.best[L];
   const close = () => { if (G.mode === 'race' && R.done) goHub(I.ev ? 'goals' : 'race'); };
-  modal(`<img class="pthumb" alt="" src="${thumb(I.w, I.ev ? 'ev_' + I.ev.id : null)}">
+  modal(`${stillImg(I.w, I.li, 'pthumb')}
     <h2 style="margin-top:12px">${esc(I.name)}</h2><p class="muted center" style="margin:4px 0 0">${I.ev ? `Event · ${esc(I.ev.n)}` : `${I.w.exp ? 'Expedition' : 'Welt ' + (I.wi + 1)} · ${esc(I.w.n)} (${esc(I.w.land)}) · Rennen ${I.li + 1}`}</p>
     <div class="info"><div>Strecke<b>${fmt(I.len / 20)} m</b></div><div>Münzwert<b>×${I.cv}</b></div><div>Ziel-Bonus<b>+${fmt(I.finish)}</b></div><div>${ghostT != null ? `Geist von ${esc(NET.friend.name)}` : 'Deine Bestzeit'}<b>${ghostT != null ? ghostT.toFixed(1) + ' s' : myBest ? myBest.toFixed(1) + ' s' : '–'}</b></div></div>
     <div class="card" style="padding:10px 12px"><div class="row"><div class="grow"><b class="f" style="font-size:20px">${esc(hs.name)}</b> <span class="muted">${esc(hs.def.breed)}</span></div><span class="sc" style="background:${md.col}">${esc(md.n)}</span></div>

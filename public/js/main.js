@@ -7,17 +7,17 @@ window.addEventListener('resize', onResize);
 const TITLE = { x: 0 };
 const DEMO_EQ = { helm: 'h3', jacke: 'j4', hose: 'p3', stiefel: 'b3', hand: 'g2', acc: 'a2', sattel: 's2', trense: 't2', pad: 'd3', wraps: 'w2', shoe: 'f1', mane: 'm2' };
 function renderTitle(dt) {
-  const c = cx, vw = G.vw, vh = G.vh, gy = G.gy, t = G.t;
-  c.setTransform(G.sc * G.dpr, 0, 0, G.sc * G.dpr, 0, 0);
-  TITLE.x += dt * 170;
-  drawScene(c, eventWorld(eventNow()), TITLE.x, vw, vh, gy, t);
-  const ph = t * 170 / 21, fp = NET.friend && NET.friend.public;
+  const c = cx, t = G.t, port = G.vh > G.vw, Z = port ? 1.24 : 1.05, k = G.sc * G.dpr * Z, vw = G.vw / Z, vh = G.vh / Z, gy = Math.round(vh * (port ? .8 : .8) * k) / k, w = TITLE.w || (TITLE.w = eventWorld(eventNow())), S2 = stage2For(w, 0);
+  c.setTransform(k, 0, 0, k, 0, 0); TITLE.x += dt * 190; const cam = TITLE.x;
+  drawBack2(c, S2, cam, vw, vh, gy, t); drawCritters2(c, S2, k, w, cam, vw, gy - 44, t);
+  const ph = cam / 21, fp = NET.friend && NET.friend.public, HB = s => [-108 * s, -178 * s, 206 * s, 196 * s], ink = S2.T.night ? 'rgba(5,8,30,.35)' : 'rgba(50,28,20,.3)';
   const frLook = fp ? lookFromPublic(fp) : Object.assign({}, S && S.player.girl === 'lucie' ? GIRLS.leni : GIRLS.lucie);
   const frH = fp && fp.active ? fp.active.def : { coat: '#e6b45a', mane: '#fff4d6', pat: 'blaze', size: .97 }, frEq = fp && fp.eq ? fp.eq : Object.assign({}, DEMO_EQ, { jacke: 'j2', pad: 'd2' });
-  drawHorse(c, { x: vw * .36, y: gy - 22, s: .78, ph: ph + 1.3, mode: 'run', h: frH, eq: gearFrom(frEq, fp && fp.custom, fp && fp.rar), saddled: true, rider: { girl: frLook, eq: clothFrom(frEq, fp && fp.rar) }, t, aura: fp && fp.rar ? Math.max(1, ...Object.values(fp.rar)) : 0, glow: frH.glow });
+  const run = (x, y, s, o) => { c.fillStyle = ink; ell(c, x - 6 * s, y + 1, 40 * s, 4.6 * s); litSprite(c, S2, k, x, y, HB(s), q => drawHorse(q, Object.assign({ x: 0, y: 0, s, mode: 'run', hq: 1, noShadow: 1, gait: 2.7, saddled: true, t }, o)), { rim: 1.6, main: 1 }); };
+  run(vw * .4 + Math.sin(t * .7) * 9, gy - 25, .92, { ph: ph + 1.3, h: frH, eq: gearFrom(frEq, fp && fp.custom, fp && fp.rar), rider: { girl: frLook, eq: clothFrom(frEq, fp && fp.rar), face: 'laugh' }, aura: fp && fp.rar ? Math.max(1, ...Object.values(fp.rar)) : 0, glow: frH.glow });
   const meH = S ? horseDef(adultIds()[0] && !horseState().foal ? S.active : adultIds()[0]) : HORSE.hafi, meEq = S ? S.eq : DEMO_EQ;
-  drawHorse(c, { x: vw * .56, y: gy, s: .9, ph, mode: 'run', h: meH, eq: gearFrom(meEq, S && S.custom), saddled: true, rider: { girl: S ? meLook() : GIRLS.leni, eq: clothFrom(meEq), face: 'smile' }, t, aura: S ? maxRarEq() : 0, glow: meH.glow });
-  for (let i = 0; i < 6; i++) { const xx = ((i * 230 - TITLE.x) % (vw + 200) + vw + 200) % (vw + 200) - 100; drawCoin(c, xx, gy - 40 - Math.sin(i) * 16, t); }
+  run(vw * .6 + Math.sin(t * .5 + 1) * 11, gy + 4, 1.02, { ph, h: meH, eq: gearFrom(meEq, S && S.custom), rider: { girl: S ? meLook() : GIRLS.leni, eq: clothFrom(meEq), face: 'smile' }, aura: S ? maxRarEq() : 0, glow: meH.glow });
+  blit2(c, S2.L.rail, cam, 1.06, vw, gy + 49); drawFront2(c, S2, cam, vw, vh, gy, t);
 }
 
 // ---------- Schleife ----------
@@ -114,12 +114,12 @@ function enterGame(first) {
   decayAll(); ensureDaily();
   goHub(first ? 'race' : TAB);
   if (first) {
-    S.seen.v21 = 1; dailyLogin();
+    S.seen.v21 = 1; S.seen.v22 = 1; dailyLogin();
     modal(`<div class="center"><canvas class="hc" width="300" height="200" style="width:240px;height:160px"></canvas><h2>Hallo ${esc(S.player.name)}!</h2>
       <p>Das ist <b>${esc(horseState().name)}</b>, dein erstes Pferd. Pflege es im Stall, reite um die Welt und sammle Münzen für tolle Sachen.</p>
       <div class="card" style="text-align:left"><b>Deine Freundin</b><p class="small" style="margin:4px 0 0">Ihr spielt jede auf eurem eigenen Handy. Damit ihr euch Geschenke und Briefe schicken könnt, gibt eine von euch im Tab „Freundin“ den Code der anderen ein. Dein Code:</p><div class="code">${esc(NET.code)}</div></div></div>
       <div class="acts"><button class="btn" data-m="ok">Los geht's!</button></div>`, { open: m => drawHorse(m.querySelector('.hc').getContext('2d'), { x: 150, y: 190, s: 1.4, mode: 'stand', h: horseDef(), t: 1 }) });
-  } else { welcomeBack(); if (S.seen.v2 === 'pending') v2Welcome(); if (S.seen.v21 === 'pending') v21Welcome(); }
+  } else { welcomeBack(); if (S.seen.v2 === 'pending') v2Welcome(); if (S.seen.v21 === 'pending') v21Welcome(); if (S.seen.v22 === 'pending') v22Welcome(); }
   if (CFG.sleeping) sleepScreen();
   checkBadges(); save();
   if (NET.token) { pollInbox(); refreshFriend().then(() => { if (G.mode === 'hub' && !ST.mode) rerender(); }); refreshLimits(); refreshRaid().then(() => updTop()); if (CFG.tourney) refreshTourney().then(() => updTop()); }

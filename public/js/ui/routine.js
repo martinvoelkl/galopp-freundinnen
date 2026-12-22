@@ -92,8 +92,8 @@ function viewChron() {
 // ---------- Karten auf der Weltkarte ----------
 function routineRaceCards() {
   const b = blitzNow(), t = tourneyNow(); let h = '';
-  if (t && (tourneyActive() || tourneyClaimable())) h += `<button class="evcard" data-a="gogoal" data-v="turnier" style="--ec:#e09a00;border:0;width:100%;text-align:left"><span class="small">Familienturnier · ${tourneyActive() ? esc(timeLeft(t.end)) : 'Pokal abholen!'}</span><h3>${esc(t.name)}</h3><span class="small">Drei Rennen · alle gegen alle · Pokale für alle, die mitreiten</span></button>`;
-  h += `<button class="evcard" data-a="gogoal" data-v="blitz" style="--ec:${b.ev.col};border:0;width:100%;text-align:left"><span class="small">Blitz-Event · ${esc(timeLeft(b.end))}</span><h3>${esc(b.ev.n)}</h3><span class="small">${esc(b.ev.d)}</span></button>`;
+  if (t && (tourneyActive() || tourneyClaimable())) h += `<button class="tick gold" data-a="gogoal" data-v="turnier"><span class="ic">${ico('trophy')}</span><span class="grow"><small>Familienturnier · ${tourneyActive() ? esc(timeLeft(t.end)) : 'Pokal abholen!'}</small><b>${esc(t.name)}</b><small>Drei Rennen · Pokale für alle, die mitreiten</small></span></button>`;
+  h += `<button class="tick" data-a="gogoal" data-v="blitz" style="--ec:${b.ev.col}"><span class="ic">${ico('sparkle')}</span><span class="grow"><small>Blitz-Event · ${esc(timeLeft(b.end))}</small><b>${esc(b.ev.n)}</b><small>${esc(b.ev.d)}</small></span></button>`;
   return h;
 }
 
@@ -108,6 +108,17 @@ function v21Welcome() {
       <p>${ico('trophy')}<span><b>Familienturniere</b> mit Rangliste und Pokalen.</span></p>
       <p>${ico('book')}<span><b>Chronik:</b> Dein Stall schreibt jetzt Tagebuch, mit Pokalregal und Rekorden.</span></p>
       <p>${ico('camera', '#7b61ff')}<span><b>Fotobox:</b> Im Stall Fotos von deinem Pferd machen und speichern.</span></p>
+    </div><div class="acts"><button class="btn" data-m="ok">Los geht's!</button></div>`);
+}
+
+// ---------- „Neu in 2.2“ ----------
+function v22Welcome() {
+  S.seen.v22 = 1; save();
+  modal(`<div class="center"><span class="ic big">${ico('picture')}</span><h2>Alles neu gemalt!</h2></div>
+    <div class="card v21n">
+      <p>${ico('flag')}<span><b>Alle Länder</b> sehen jetzt anders aus: Morgenlicht, Abendsonne, Regen, Nebel und Nordlicht. Schau, welche Tiere am Rand stehen!</span></p>
+      <p>${ico('pin')}<span><b>Weltkarte:</b> Dein Pferd reist auf einer echten Karte von Land zu Land.${NET.friend ? ` Du siehst dort auch, wo ${esc(NET.friend.name)} gerade ist.` : ''}</span></p>
+      <p>${ico('house')}<span><b>Dein Stall</b> hat ein Fenster mit der echten Tageszeit, ein Regal für deine Pokale und eine Katze. Tipp sie mal an!</span></p>
     </div><div class="acts"><button class="btn" data-m="ok">Los geht's!</button></div>`);
 }
 

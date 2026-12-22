@@ -6,6 +6,23 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [2.2.0-optik.2] – 2026-12-22
+
+Vorschau, nicht veröffentlicht: der neue Look für das ganze Spiel. Spielstände laufen weiter.
+
+### Neu
+- **Alle 24 Länder und 12 Monats-Events neu gemalt**, jedes mit eigener Fernkulisse, eigenen Bauwerken, Pflanzen, Tieren und Wegen. Jedes der fünf Rennen eines Landes hat eine eigene Stimmung: Morgen, Mittag, Abend, Regen, Nebel, Nordlicht, blaue Stunde.
+- **Alle Hindernisse neu**, quer über die breite Bahn: Baumstämme, Mauern, Säulen, Schneemänner, Käselaibe, Kristalle, Wolken. Springhindernisse tragen die Farben des Landes.
+- **Gemalte Weltkarte** statt der Kartenliste: ein Weg durch alle Länder mit runden Stationen. Dein Pferd steht dort, wo du gerade bist, und läuft nach einem Sieg weiter. Auch die Freundin ist auf der Karte zu sehen. Verschlossene Länder liegen im Nebel.
+- **Lebendiger Stall:** Fenster mit Blick nach draußen (echte Tageszeit, im Winter mit Schnee), Lichtstrahl, Laterne, Pokale im Regal, Schwalbennest, eine Katze zum Streicheln und Tiere, die vorbeischauen.
+- Pflegeknöpfe mit Ringen, die zeigen, wie voll jeder Wert ist.
+- Neues Titelbild, Event-Plakat und Event-Tickets; Fotobox mit den neuen Landschaften.
+- Einmaliges Fenster „Alles neu gemalt!“ für alle, die schon spielen.
+
+### Geändert
+- Pferde sind überall im neuen Look, auch in Shop, Stall und bei den Bosspferden. Die Trense verdeckt das Auge nicht mehr.
+- Überschriften, Karten, Kopf- und Fußleiste sind abwechslungsreicher gestaltet.
+
 ## [2.2.0-optik.1] – 2026-12-22
 
 Vorschau, nicht veröffentlicht: neuer Look, zunächst nur für die Bauernhof-Rennen.

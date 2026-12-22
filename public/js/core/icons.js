@@ -13,6 +13,8 @@ function ico(k, a, b) {
     bag: `<path d="M9 16h30l-3 26H12z" fill="currentColor"/><path d="M17 16v-3a7 7 0 0 1 14 0v3" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="24" cy="28" r="4" fill="#3b1f4a" opacity=".35"/>`,
     park: `<path d="M6 22L24 8l18 14v20H6z" fill="currentColor"/><rect x="19" y="28" width="10" height="14" rx="2" fill="#3b1f4a" opacity=".4"/><path d="M4 23L24 7l20 16" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>`,
     gear: `<circle cx="24" cy="24" r="7" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 4v8M24 36v8M4 24h8M36 24h8M10 10l6 6M32 32l6 6M38 10l-6 6M16 32l-6 6" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`,
+    play: `<path d="M14 8l26 16-26 16z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>`,
+    pin: `<path d="M24 45S9 29 9 19a15 15 0 0 1 30 0c0 10-15 26-15 26z" fill="currentColor"/><circle cx="24" cy="19" r="6" fill="#fff"/>`,
     pause: `<rect x="12" y="10" width="8" height="28" rx="3" fill="currentColor"/><rect x="28" y="10" width="8" height="28" rx="3" fill="currentColor"/>`,
     helm: `<path d="M8 30a16 16 0 0 1 32 0z" fill="${a}"/><path d="M38 30h8" stroke="${shade(a, -.3)}" stroke-width="4" stroke-linecap="round"/><path d="M14 22a12 12 0 0 1 10-8" stroke="${b}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/><rect x="8" y="29" width="32" height="4" rx="2" fill="${shade(a, -.25)}"/>`,
     jacke: `<path d="M17 8l7 4 7-4 11 7-4 9-5-3v21H15V21l-5 3-4-9z" fill="${a}"/><path d="M24 12v30" stroke="${b}" stroke-width="2.5"/><path d="M17 8l7 7 7-7" fill="none" stroke="${b}" stroke-width="2.5"/>`,

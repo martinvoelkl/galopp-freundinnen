@@ -101,6 +101,7 @@ function maneFill(c, H, E, t) {
 
 // o: x,y,s,ph,mode('run'|'jump'|'stand'),h (Pferd-Definition),eq,saddled,rider,t,ears,blink,emote,alpha,lift,air,tilt,pose,noShadow,flip
 function drawHorse(c, o) {
+  if (o.hq == null) { const big = (o.s || 1) >= .5, jm = o.mode === 'jump'; o = Object.assign({}, o, { hq: big ? 1 : 0 }); if (big && jm) { o.mode = 'run'; o.jb = 1; o.jv = o.jv || .3; o.ph = o.ph || 1; } if (big && o.gait == null) o.gait = 2.8; }
   const H = o.h, s = (o.s || 1) * (H.size || 1), t = o.t || 0, mode = o.mode || 'stand', ph = o.ph || 0, E = o.eq || {}, pose = o.pose || {};
   const coat = H.coat, dark = shade(coat, -.22), line = shade(coat, -.5), maneC = maneFill(c, H, E, t);
   const face = o.face || (o.emote === 'love' ? 'joy' : o.emote === 'angry' || o.ears === 'back' ? 'angry' : o.emote === 'zzz' ? 'sleepy' : 'happy');
@@ -212,7 +213,8 @@ function drawHorse(c, o) {
     const tr = E.trense, tc = tr.fx === 'rainbow' ? '#ff6b9a' : tr.c1;
     c.strokeStyle = tc; c.lineWidth = 1.7;
     c.beginPath(); c.ellipse(22, 2.5, 2, 8.2, -.05, 0, TAU); c.stroke();
-    seg(c, -3, -6, 21, 5.5); seg(c, -4, -5, -2, 8);
+    // Backenstück läuft unter dem Auge entlang, damit der Blick frei bleibt
+    c.beginPath(); c.moveTo(-3.4, -6); c.quadraticCurveTo(-1, 6.2, 21, 5.8); c.stroke(); seg(c, -4, -5, -3, 8);
     c.strokeStyle = tr.c2; c.lineWidth = 1.6; seg(c, -5.5, -6, -1.5, -8.5);
     if (tr.fx === 'glitter' || tr.fx === 'stars') sparkles(c, 4, -3, 7, 5, 2, t, '#fff', 4);
     c.fillStyle = '#c9ced6'; circ(c, 24, 6.2, 1.5);
@@ -224,7 +226,7 @@ function drawHorse(c, o) {
   c.save(); c.translate(37, -94); c.rotate((eb ? -1 : -.12) + tw); c.beginPath(); c.moveTo(-3.2, 1); c.quadraticCurveTo(-3.6, -9, 0, -13); c.quadraticCurveTo(4.4, -7, 3.6, 1); c.fill();
   c.fillStyle = 'rgba(214,120,140,.5)'; c.beginPath(); c.moveTo(-1.4, -.5); c.quadraticCurveTo(-1.6, -7, 0, -10); c.quadraticCurveTo(2, -6, 1.8, -.5); c.fill(); c.restore();
   c.fillStyle = maneC;
-  c.save(); c.translate(42, -93); c.rotate(hr); strand(c, -2, -5, 10, 2, 6, -2); c.fillStyle = maneDark; strand(c, -1, -4, 7, 4, 4, 1); c.restore();
+  c.save(); c.translate(42, -93); c.rotate(hr); if (o.hq) { strand(c, -4, -6.6, 14, -1.6, 6, -2.6); c.fillStyle = maneDark; strand(c, -3, -7, 9.5, -1.4, 3.2, -1.6); } else { strand(c, -2, -5, 10, 2, 6, -2); c.fillStyle = maneDark; strand(c, -1, -4, 7, 4, 4, 1); } c.restore();
   // Mähnenschmuck
   drawManeDeco(c, E.mane, t, H);
   if ((H.mane === 'rainbow' || (E.mane && E.mane.fx === 'rainbow')) && mode === 'run') sparkles(c, -60, -44, 10, 12, 3, t, '#fff', 1);

@@ -249,7 +249,7 @@ function preSpecial(X) {
 // ---------- Zeichnen ----------
 DRAW.adv = () => {
   const tc = $('cv-tower'); if (tc) { const { c, w, h } = fitCanvas(tc); drawTowerArt(c, w, h, G.t); }
-  const rc = $('cv-raid'); if (rc && NET.raid) { const { c, w, h } = fitCanvas(rc), rd = RAID[NET.raid.boss]; c.clearRect(0, 0, w, h); const wi = WORLDS.findIndex(x => x.id === rd.w); drawScene(c, WORLDS[wi], G.t * 60, w, h, h - 20, G.t, { rail: false }); drawHorse(c, { x: w / 2 + 10, y: h - 14, s: Math.min(1.5, h / 150), mode: 'run', ph: G.t * 8, h: HORSE[rd.hid], t: G.t, glow: rd.h.glow, face: 'determined' }); }
+  const rc = $('cv-raid'); if (rc && NET.raid) { const { c, w, h } = fitCanvas(rc), rd = RAID[NET.raid.boss]; c.clearRect(0, 0, w, h); const wi = WORLDS.findIndex(x => x.id === rd.w); { const key = 'raid' + wi + (w | 0); if (!STILL[key]) STILL[key] = still2(WORLDS[wi], 1, w, h, 2, { z: .8, g: .88, cx: 420, rail: false }); c.drawImage(STILL[key], 0, 0, w, h); } drawHorse(c, { x: w / 2 + 10, y: h - 14, s: Math.min(1.5, h / 150), mode: 'run', ph: G.t * 8, h: HORSE[rd.hid], t: G.t, glow: rd.h.glow, face: 'determined' }); }
 };
 AFTER.adv = () => {
   document.querySelectorAll('canvas[data-bossc]').forEach(cvs => {

@@ -261,7 +261,8 @@ function todFor2(w, idx) { // [Stimmung, angepasstes Lichtobjekt, Rezept, Event]
   if (ev) k = ev.tod[(w.evk || 0) % ev.tod.length]; else k = R2 ? R2.tod[li] : FARM_TOD[li];
   const base = !ev && WORLDS.find(x => x.id === w.id); if (w.night && base && !base.night) k = 'nacht';
   if (!ev && w.part === 'snow' && bid !== 'norway' && !w.night) k = 'morgen';
-  const T0 = TODS[k], day = !T0.night, m = Object.assign({}, R2 && (day && k !== 'abend' ? R2.T : { rock: R2.T.rock, tuft: R2.T.tuft, aur: R2.T.aur }), k === 'abend' && R2 ? R2.Ta : null, ev && ev.T); if (ev && ev.T && ev.T.sky && T0.night) delete m.sky; if (k === 'abend' || k === 'regen' || k === 'nebel') if (R2 && R2.T.sky === m.sky) delete m.sky;
+  if (w.tod2) k = w.tod2;
+  const T0 = TODS[k], day = !T0.night, m = Object.assign({}, R2 && (day && k !== 'abend' ? R2.T : { rock: R2.T.rock, tuft: R2.T.tuft, aur: R2.T.aur }), k === 'abend' && R2 ? R2.Ta : null, ev && !(w.tod2 && T0.night) && ev.T); if (ev && ev.T && ev.T.sky && T0.night) delete m.sky; if (k === 'abend' || k === 'regen' || k === 'nebel') if (R2 && R2.T.sky === m.sky) delete m.sky;
   return { k, T: Object.assign({}, T0, m), R2, ev, bid };
 }
 function build2(X, w, res) {

@@ -20,7 +20,7 @@ VIEWS.goals = () => {
   }
   if (sub === 'event') {
     const w = eventWorld(ev), ev3 = S.evLv[ev.id] || {}, ei = EVENTS.indexOf(ev);
-    h += `<div class="wcard"><div class="wimg"><img alt="" src="${thumb(w, 'ev_' + ev.id)}"><div class="lbl"><span>Event im ${new Date().toLocaleDateString('de-DE', { month: 'long' })}</span><b>${esc(ev.n)}</b></div></div>
+    h += `<div class="wcard"><div class="wimg">${stillImg(w, 0)}<div class="lbl"><span>Event im ${new Date().toLocaleDateString('de-DE', { month: 'long' })}</span><b>${esc(ev.n)}</b></div></div>
       <div class="lvls" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[0, 1, 2].map(k => `<button class="lv" data-a="lvl" data-v="${1000 + ei * 10 + k}"><b>${k + 1}</b><span class="small">${esc(ev.lv[k])}</span><span class="ss">${[0, 1, 2].map(j => `<span class="${j < (ev3[k] || 0) ? '' : 'off'}">${ico('star', '#ffd23f')}</span>`).join('')}</span></button>`).join('')}</div></div>
       <p class="muted small" style="margin:0 2px 10px">In Event-Rennen findest du Event-Sticker. Die Event-Sachen im Shop gibt es nur diesen Monat.${ev.note ? ' ' + esc(ev.note) : ''}</p>
       <button class="btn mint wide" data-a="goshop-event">Zu den Event-Sachen</button>`;
