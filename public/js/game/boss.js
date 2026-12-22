@@ -99,7 +99,8 @@ function drawShots(c, camX, gy, t) {
 function drawSpecialRival(c, r, rx, gy, t) {
   const s = HS * r.scale, y = gy + r.lane, H = r.look.h;
   if (r.dashT > 0) { c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2; for (let i = 0; i < 5; i++) { const yy = y - 30 * s - hash(i + Math.floor(t * 10)) * 70 * s - r.y; seg(c, rx - 50 * s - i * 6, yy, rx - 110 * s - i * 10, yy); } }
-  drawHorse(c, { x: rx, y, s, ph: r.ph, mode: r.y > 1 ? 'jump' : 'run', lift: r.y, air: r.y, h: H, t, glow: H.glow, face: r.tired ? 'sleepy' : r.warn ? 'angry' : 'determined', ears: r.warn ? 'back' : 'up', alpha: r.hitT > 0 && Math.floor(t * 30) % 2 ? .6 : 1 });
+  if (R.w.look2) litSprite(c, ST2B[0], R.k2 || 2, rx, y, [-116 * s, -190 * s, 226 * s, 210 * s], q => drawHorse(q, { x: 0, y: 0, s, ph: r.ph, mode: 'run', hq: 1, noShadow: 1, gait: 2.8, jb: r.y > 1 ? 1 : 0, jv: 0, h: H, t, glow: H.glow, face: r.tired ? 'sleepy' : r.warn ? 'angry' : 'determined', ears: r.warn ? 'back' : 'up' }), { lift: r.y, rim: 1.6, main: 1, alpha: r.hitT > 0 && Math.floor(t * 30) % 2 ? .6 : 1 });
+  else drawHorse(c, { x: rx, y, s, ph: r.ph, mode: r.y > 1 ? 'jump' : 'run', lift: r.y, air: r.y, h: H, t, glow: H.glow, face: r.tired ? 'sleepy' : r.warn ? 'angry' : 'determined', ears: r.warn ? 'back' : 'up', alpha: r.hitT > 0 && Math.floor(t * 30) % 2 ? .6 : 1 });
   const top = y - 122 * s - r.y;
   if (r.shT > 0) { const cx0 = rx + 4 * s, cy0 = y - 60 * s - r.y; c.fillStyle = 'rgba(190,230,255,.2)'; circ(c, cx0, cy0, 70 * s); c.strokeStyle = `rgba(210,240,255,${.6 + Math.sin(t * 8) * .3})`; c.lineWidth = 3; c.beginPath(); c.arc(cx0, cy0, 70 * s, 0, TAU); c.stroke(); }
   if (r.tired) { c.fillStyle = '#7fd4ff'; for (let i = 0; i < 3; i++) { const k = (t * 1.5 + i / 3) % 1; ell(c, rx + 50 * s + i * 6, top + 20 + k * 30, 2, 3); } c.fillStyle = '#5b3470'; c.font = '800 12px Nunito,sans-serif'; c.textAlign = 'center'; c.fillText('puh …', rx + 50 * s, top + 6); }

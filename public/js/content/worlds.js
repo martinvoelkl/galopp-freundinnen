@@ -2,7 +2,7 @@
 // ===================== Länder (Welten) =====================
 // exp: Expeditions-Land – wird im Takt (DROP_DAYS) freigeschaltet
 const WORLDS = [
-  { id: 'farm', look2: 1, n: 'Bauernhof', land: 'Deutschland', sky: ['#69bff2', '#dff3ff'], sun: '#fff6c2', far: { st: 'peaks', c: '#a7c0dc', snow: '#f3f7fb', A: 120 }, mid: { st: 'hills', c: '#86cc63', A: 60 }, gr: { top: '#62bb47', top2: '#4fa43a', dirt: '#a67a4d', track: '#cfa673' },
+  { id: 'farm', n: 'Bauernhof', land: 'Deutschland', sky: ['#69bff2', '#dff3ff'], sun: '#fff6c2', far: { st: 'peaks', c: '#a7c0dc', snow: '#f3f7fb', A: 120 }, mid: { st: 'hills', c: '#86cc63', A: 60 }, gr: { top: '#62bb47', top2: '#4fa43a', dirt: '#a67a4d', track: '#cfa673' },
     decor: ['barn', 'appletree', 'appletree', 'hay', 'maypole', 'tree'], land_m: ['church'], part: 'butterfly',
     obs: { low: ['bale', '#e9c46a'], fence: ['fence', '#ffffff'], high: ['fence', '#9a6a40', 1], wide: ['bale2', '#e9c46a'], gap: ['water', '#5aa9e6'], mover: ['bird', '#ffffff', 'chicken'] },
     rivals: ['Vroni', 'Toni'], lv: ['Morgentau-Runde', 'Hühnerhof-Sprint', 'Heuballen-Hüpfer', 'Mühlbach-Galopp', 'Großes Hoffest'],
@@ -124,6 +124,7 @@ const WORLDS = [
     rivals: ['Pegasus-Prinzessin Aurelia', 'Sternenreiterin Vega'], lv: ['Wolkenwiese', 'Regenbogenbrücke', 'Sternenstaub', 'Himmelsschloss', 'Krone der Lüfte'],
     story: ['Willkommen im Wolkenreich! Ich bin Aurelia. Hier reiten nur die allerbesten Reiterinnen – auf Wolken!', 'Du bist die Königin der Lüfte! Danke, dass du die ganze Welt mit uns bereist hast.'] }
 ];
+WORLDS.forEach(w => w.look2 = 1); // alle Länder benutzen die gemalte Kulisse
 const LPW = 5;
 const BASE_WORLDS = WORLDS.filter(w => !w.exp).length;
 const NLEV = WORLDS.length * LPW;
@@ -157,7 +158,7 @@ function eventWorld(ev) {
 // Level-Werte
 function levelInfo(L) {
   if (L >= 1000) { // Event-Rennen
-    const ei = Math.floor((L - 1000) / 10), k = (L - 1000) % 10, ev = EVENTS[ei], w = eventWorld(ev);
+    const ei = Math.floor((L - 1000) / 10), k = (L - 1000) % 10, ev = EVENTS[ei], w = eventWorld(ev); w.evk = k;
     const base = Math.max(3, Math.min((S ? S.maxL : 0), NLEV - 1)) + k * 2, li = levelInfo(Math.min(base, NLEV - 1));
     return Object.assign({}, li, { L, w, wi: -1, li: k, name: ev.lv[k], ev, cv: li.cv + 1, len: Math.round(li.len * .8) });
   }

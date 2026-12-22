@@ -414,7 +414,7 @@ function renderRace2(c, w, t) {
   c.setTransform(k, 0, 0, k, 0, 0);
   const px0 = Math.max(port ? 66 : 74, vw * .22), sh = R.shake ? (Math.random() - .5) * R.shake : 0, camX = R.px - px0 + sh;
   drawBack2(c, S2, camX, vw, vh, gy, t);
-  drawCritters(c, w, camX, vw, gy - 41, t);
+  drawCritters2(c, S2, k, w, camX, vw, gy - 44, t); R.k2 = k;
   const fx = R.len - camX;
   if (fx > -260 && fx < vw + 260) litSprite(c, S2, k, fx, gy - 34, [-200, -80, 400, 84], q => drawFinishCrowd(q, 0, 16, t, w), { rim: 1 });
   const obs = R.obs.filter(o => o.x - camX < vw + 60 && o.x - camX + o.w > -70);
@@ -443,7 +443,7 @@ function renderRace2(c, w, t) {
   drawPowers(c, px0, cy, camX, gy, t);
   if (R.tier >= 3 && R.ground && !R.fin) { c.lineCap = 'round'; for (let i = 0; i < (R.tier === 4 ? 9 : 4); i++) { const yy = cy - 64 + hash(i + Math.floor(t * 8)) * 118, xx = px0 - 66 - ((t * 900 + i * 97) % 220), l = 34 + R.tier * 9, lg = c.createLinearGradient(xx - l, 0, xx, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(255,255,255,.55)'); c.strokeStyle = lg; c.lineWidth = 1.3; seg(c, xx, yy, xx - l, yy); } }
   // Staub: weiche Wolken in der Farbe der Bahn, vom Licht getroffen
-  const dc = toneOf(T, '#e3c194', .95, .1); R.fx.forEach(p => { if (p.k !== 'dust') return; const x = p.x - camX - 8, y = gy - p.y - (1 - p.t / p.m) * 9, a = clamp(p.t / p.m, 0, 1), rr = 7 + (1 - a) * 19, dg = c.createRadialGradient(x, y, 0, x, y, rr); dg.addColorStop(0, css3(dc, .5 * a)); dg.addColorStop(1, css3(dc, 0)); c.fillStyle = dg; c.fillRect(x - rr, y - rr, rr * 2, rr * 2); });
+  const dc = toneOf(T, S2.R2 && S2.R2.ground.track ? S2.R2.ground.track[1] : '#e3c194', .95, .1); R.fx.forEach(p => { if (p.k !== 'dust') return; const x = p.x - camX - 8, y = gy - p.y - (1 - p.t / p.m) * 9, a = clamp(p.t / p.m, 0, 1), rr = 7 + (1 - a) * 19, dg = c.createRadialGradient(x, y, 0, x, y, rr); dg.addColorStop(0, css3(dc, .5 * a)); dg.addColorStop(1, css3(dc, 0)); c.fillStyle = dg; c.fillRect(x - rr, y - rr, rr * 2, rr * 2); });
   drawParts(c, camX, gy, t);
   blit2(c, S2.L.rail, camX, 1.06, vw, gy + 49);
   drawFront2(c, S2, camX, vw, vh, gy, t);
