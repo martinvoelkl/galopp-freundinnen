@@ -29,6 +29,8 @@ function drawLeg(c, key, a, col, wrap, far, socks, feather, shoe, t) {
   const x1 = x0 + Math.sin(a1) * L1, y1 = y0 + Math.cos(a1) * L1;
   const x2 = x1 + Math.sin(a2) * L2, y2 = y1 + Math.cos(a2) * L2;
   const x3 = x2 + Math.sin(a3) * L3, y3 = y2 + Math.cos(a3) * L3;
+  if (HQ) legHQ(c, key[0] === 'h', x0, y0, x1, y1, x2, y2, x3, y3, col, far, socks);
+  else {
   c.fillStyle = col;
   tube(c, x0, y0 - 4, W[0] + 2, x1, y1, W[1]);
   circ(c, x1, y1, W[1] * .55);
@@ -38,6 +40,7 @@ function drawLeg(c, key, a, col, wrap, far, socks, feather, shoe, t) {
   c.fillStyle = socks ? (far ? '#ddd6cc' : '#f6f1ea') : col;
   circ(c, x2, y2, W[3] * .62);
   tube(c, x2, y2, W[4], x3, y3, W[4] * .92);
+  }
   if (!feather) strand(c, x2 - 1, y2 + .5, -3.4, 5.2, 3.2, 1.2);
   if (feather) { c.fillStyle = far ? shade(feather, -.15) : feather; for (let i = 0; i < 4; i++) strand(c, x2 - 2 + i * 1.3, y2 - 1, -3 + i * .8, 7, 3, 1); }
   if (wrap) {
@@ -108,12 +111,14 @@ function drawHorse(c, o) {
   if (!o.noShadow) { c.fillStyle = 'rgba(40,20,30,.2)'; const sh = 1 - Math.min(.6, (o.air || 0) / 220); ell(c, -4 * s, 1, 36 * s * sh, 4.5 * s * sh); }
   if (o.lift) c.translate(0, -o.lift);
   c.scale(s, s); if (o.alpha != null) c.globalAlpha = o.alpha;
-  const bob = mode === 'run' ? -Math.abs(Math.sin(ph)) * 3 : mode === 'stand' ? Math.sin(t * 1.6) * .4 : 0;
+  HQ = !!o.hq; const jb = o.hq ? o.jb || 0 : 0, gl = o.hq && mode !== 'stand' ? clamp((o.gait == null ? 2 : o.gait) - 1, 0, 1) : 0, hqRun = o.hq && mode !== 'stand', flowQ = hqRun ? clamp(.3 + (o.gait == null ? 2 : o.gait) * .28, 0, 1) : 0;
+  const bob = hqRun ? -(Math.abs(Math.sin(ph)) * 2.4 * (1 - gl) + (.5 + .5 * Math.sin(ph + .6)) * 4.2 * gl) * (1 - jb) : mode === 'run' ? -Math.abs(Math.sin(ph)) * 3 : mode === 'stand' ? Math.sin(t * 1.6) * .4 : 0;
   c.translate(0, bob);
   if ((o.aura || 0) >= 3 || o.glow || o.asc) drawAura(c, o.aura || 0, o.glow, o.asc, t);
-  const tilt = (o.tilt || 0) + (pose.tilt || 0);
+  const tilt = (o.tilt || 0) + (pose.tilt || 0) + (hqRun ? Math.sin(ph + 2.1) * .055 * gl * (1 - jb) : 0);
   if (tilt) { const px = pose.pivot ? pose.pivot[0] : 0, py = pose.pivot ? pose.pivot[1] : -48; c.translate(px, py); c.rotate(tilt); c.translate(-px, -py); }
-  const L = legPose(mode, ph, t, pose);
+  const L = hqRun ? legPoseHQ(o, ph) : legPose(mode, ph, t, pose);
+  if (hqRun) c.translate(0, clamp(hoofGap(L), -4, 9) * lerp(1, .55, gl) * (1 - jb) - bob * lerp(1, .5, gl) * (1 - jb));
   const wr = E.wraps && E.wraps.fx !== 'none' ? E.wraps : null, sh = E.shoe;
   const socks = H.pat === 'socks' || H.socks, feather = H.feather ? (H.mane === 'rainbow' ? '#ffffff' : H.mane) : null;
   // hintere (ferne) Beine
@@ -121,6 +126,8 @@ function drawHorse(c, o) {
   drawLeg(c, 'ff', L.ff, dark, wr, true, socks, feather, sh, t);
   // Schweif
   const tl = H.long ? 50 : 40;
+  if (o.hq) tailHQ(c, o, maneC, t, ph, flowQ, H.long, o.lite);
+  else {
   c.save(); c.translate(-47, -60);
   const flow = mode === 'run' ? 1 : mode === 'jump' ? 1.1 : 0;
   for (let i = 0; i < 6; i++) {
@@ -129,8 +136,11 @@ function drawHorse(c, o) {
     c.fillStyle = i % 2 ? maneDark : maneC; strand(c, -1 + k * 2, -1 + k * 3, dx, dy, 8 - k * 2, flow ? 5 + sw : 4);
   }
   c.restore();
+  }
   if (wingC) drawWings(c, wingC, mode, t + ph * .1, true);
   // Körper
+  if (o.hq) bodyHQ(c, H, coat);
+  else {
   c.fillStyle = vgrad(c, -68, -33, shade(coat, .1), shade(coat, -.12)); bodyPath(c); c.fill();
   c.fillStyle = vgrad(c, -98, -50, shade(coat, .08), coat); neckPath(c); c.fill();
   // Fellmuster
@@ -150,12 +160,15 @@ function drawHorse(c, o) {
   { const sx0 = -18 + Math.sin(t * .6) * 12, sg = c.createLinearGradient(sx0 - 16, -72, sx0 + 16, -40); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,255,255,.15)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = sg; c.fillRect(-56, -74, 96, 42); }
   c.restore();
   c.strokeStyle = 'rgba(40,20,10,.3)'; c.lineWidth = .8; bodyPath(c); c.stroke();
+  }
   // Satteldecke & Sattel
   if (o.saddled) drawTack(c, E, t, !!o.rider);
   // Mähne
   c.strokeStyle = maneC; c.lineWidth = 6.5; c.lineCap = 'round';
   c.beginPath(); c.moveTo(CREST[0][0], CREST[0][1] - 1); c.bezierCurveTo(CREST[1][0], CREST[1][1] - 1.5, CREST[2][0], CREST[2][1] - 1.5, CREST[3][0], CREST[3][1]); c.stroke();
   const moving = mode === 'run' || mode === 'jump';
+  if (o.hq) maneHQ(c, o, maneC, t, ph, flowQ, H.long, o.lite);
+  else {
   for (let pass = 0; pass < 2; pass++) for (let i = 0; i < 13; i++) {
     const u = (i + pass * .5) / 12.5, [mx, my] = bez(CREST[0], CREST[1], CREST[2], CREST[3], u);
     const wob = Math.sin(t * (moving ? 9 : 2) + i * .9 + ph * .5 + pass) * (moving ? 2.2 : .9);
@@ -164,19 +177,20 @@ function drawHorse(c, o) {
     c.fillStyle = pass ? maneC : maneDark; strand(c, mx + .5, my, dx, dy, 8.5, 3.5);
   }
   if (typeof maneC === 'string') { c.strokeStyle = rgba(lum(maneC) > .5 ? '#ffffff' : '#ffffff', lum(maneC) > .5 ? .45 : .18); c.lineWidth = .8; for (let i = 2; i < 12; i += 3) { const [mx, my] = bez(CREST[0], CREST[1], CREST[2], CREST[3], i / 12.5); c.beginPath(); c.moveTo(mx, my); c.quadraticCurveTo(mx - 5, my + 3, mx - (moving ? 12 : 6), my + (moving ? 4 : 10)); c.stroke(); } }
+  }
   if (wingC) drawWings(c, wingC, mode, t + ph * .1, false);
   // Ohr hinten
   const eb = o.ears === 'back', tw = Math.sin(t * .9 + (o.x || 0) * .013) > .985 ? Math.sin(t * 40) * .18 : 0;
   c.fillStyle = dark;
   c.save(); c.translate(41, -94); c.rotate((eb ? -.9 : .05) + tw * .6); c.beginPath(); c.moveTo(-3, 1); c.quadraticCurveTo(-3, -8, 0, -12); c.quadraticCurveTo(4, -6, 3.5, 1); c.fill(); c.restore();
   // Kopf
-  const hr = .95 + (pose.head || 0) + (o.headNod || 0);
+  const hr = .95 + (pose.head || 0) + (o.headNod || 0) + (hqRun ? -.2 * flowQ + Math.sin(ph + 1.2) * .06 : 0);
   c.save(); c.translate(40, -93); c.rotate(hr); c.scale(1.1, 1.1);
   c.fillStyle = vgrad(c, -9, 13, shade(coat, .1), shade(coat, -.06)); headPath(c); c.fill();
   c.save(); headPath(c); c.clip();
   const mg = c.createRadialGradient(31, 4, 1, 31, 4, 11); mg.addColorStop(0, shade(coat, -.35)); mg.addColorStop(1, rgba('#000000', 0));
   c.fillStyle = mg; c.fillRect(18, -8, 20, 22);
-  c.fillStyle = 'rgba(0,0,0,.07)'; ell(c, 1, 5, 7.5, 6.5);
+  if (o.hq) headShadeHQ(c, coat); else { c.fillStyle = 'rgba(0,0,0,.07)'; ell(c, 1, 5, 7.5, 6.5); }
   if (H.pat === 'blaze' || H.blaze) { c.fillStyle = '#fbf7f0'; c.beginPath(); c.moveTo(-1, -6.5); c.quadraticCurveTo(14, -9.5, 26, -5.5); c.quadraticCurveTo(31, -3, 31, 1); c.quadraticCurveTo(24, -2, 14, -3.5); c.quadraticCurveTo(5, -3.6, -1, -6.5); c.fill(); }
   c.restore();
   c.strokeStyle = 'rgba(40,20,10,.35)'; c.lineWidth = .9; headPath(c); c.stroke();
@@ -230,7 +244,7 @@ function drawHorse(c, o) {
   if (o.emote === 'angry') { c.fillStyle = '#e63946'; c.font = '900 16px sans-serif'; c.fillText('!!', 52, -104 + Math.sin(t * 8) * 1.5); }
   if (o.emote === 'love') { c.fillStyle = '#ff5fa2'; heartPath(c, 60, -104 - (t * 10 % 8), 4.5); }
   if (o.emote === 'zzz') { c.fillStyle = '#5b3470'; c.font = '800 10px sans-serif'; c.fillText('z', 56, -98 - (t * 6 % 6)); c.font = '800 13px sans-serif'; c.fillText('Z', 63, -106 - (t * 6 % 6)); }
-  c.restore();
+  c.restore(); HQ = false;
 }
 function patternCoat(c, H, x, y, w, h) {
   const pc = H.pc || '#2f2f35';

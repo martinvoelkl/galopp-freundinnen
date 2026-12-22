@@ -2,7 +2,8 @@
 // ===================== Rennen =====================
 const G = { mode: 'title', W: 1, H: 1, dpr: 1, sc: 1, vw: 400, vh: 400, gy: 300, t: 0, safeT: 0, safeB: 0 };
 const cv = $('stage'), cx = cv.getContext('2d');
-const GRAV = 1500, HS = .8;
+const GRAV = 1500;
+let HS = .8; // Größe der Pferde im Rennen (Kulisse 2: größer)
 const R = {};
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -107,6 +108,8 @@ async function startRace(L, ghostRaw, X) {
   if (S.boost) { S.boost = null; save(); }
   const AMBN = { butterfly: 10, gull: 8, firefly: 26, snow: 60, petal: 36, rain: 50, wind: 14, sand: 30, dust: 12, drops: 30, leaves: 26, hearts: 16, shooting: 3, sparkle: 26, none: 0 };
   for (let i = 0; i < (AMBN[R.w.part] || 0); i++) R.amb.push(newAmb(true));
+  HS = R.w.look2 ? 1 : .8; R.gait = 0; R.jb = 0; R.zm = 1.42; R.lift = 0; R.lt = 0;
+  if (R.w.look2) stage2For(R.w, L);
   G.mode = 'race'; showScreen('racehud');
   if (R.tut) setBanner('Wische nach rechts → schneller!\nJe schneller, desto mehr Münzen.', 99);
   else if (X) setBanner(X.kind === 'raid' ? `${X.name}!\nSammle Funkensterne und wirf sie!` : X.kind === 'boss' ? `${X.name}\nSammle Funkensterne – sie bremsen das Bosspferd!` : `Sternenturm · ${I.name}${mods.length ? '\n' + mods.map(m => TOWER_MOD[m].n).join(' · ') : ''}`, 3);
@@ -169,6 +172,7 @@ function newAmb(init) {
   const k = R.w.part, vw = G.vw, top = Math.max(0, G.gy - 420);
   const a = { k, x: Math.random() * (vw + 40), y: init ? top + Math.random() * (G.gy - top + 40) : -10, s: .6 + Math.random() * .8, ph: Math.random() * 6 };
   if (['wind', 'sand', 'dust', 'gull', 'butterfly', 'firefly', 'sparkle', 'hearts'].includes(k)) { a.x = init ? a.x : vw + 20; a.y = top + Math.random() * (G.gy - top) * (k === 'gull' ? .5 : .95); }
+  if (k === 'butterfly' && R.w.look2) { a.y = G.gy - 20 - Math.random() * 150; if (R.w.night) a.k = 'firefly'; }
   if (k === 'hearts' && !init) { a.x = Math.random() * vw; a.y = G.gy + 10; }
   if (k === 'shooting') { a.x = Math.random() * vw; a.y = top + Math.random() * (G.gy - top) * .4; a.life = 0; a.wait = Math.random() * 4; }
   return a;
@@ -191,7 +195,8 @@ function updAmb(dt) {
 }
 function drawAmb(c) {
   const t = G.t;
-  R.amb.forEach(a => {
+  R.amb.forEach((a, i) => {
+    if (a.k === 'butterfly' && R.w.look2 && i > 4) return;
     switch (a.k) {
       case 'snow': c.fillStyle = 'rgba(255,255,255,.9)'; circ(c, a.x, a.y, 1.6 * a.s + .6); break;
       case 'petal': c.fillStyle = R.w.petal ? R.w.petal[Math.floor(a.ph) % R.w.petal.length] : '#ffc2d8'; ell(c, a.x, a.y, 3 * a.s, 1.8 * a.s, t * 2 + a.ph); break;
@@ -202,7 +207,8 @@ function drawAmb(c) {
       case 'sand': c.fillStyle = 'rgba(255,230,180,.6)'; circ(c, a.x, a.y, 1.2 * a.s); break;
       case 'dust': c.fillStyle = 'rgba(200,140,90,.25)'; circ(c, a.x, a.y, 3 * a.s); break;
       case 'gull': { c.strokeStyle = '#ffffff'; c.lineWidth = 1.6; c.beginPath(); const f = Math.sin(t * 6 + a.ph) * 3; c.moveTo(a.x - 7, a.y - f); c.quadraticCurveTo(a.x - 3, a.y - 4, a.x, a.y); c.quadraticCurveTo(a.x + 3, a.y - 4, a.x + 7, a.y - f); c.stroke(); break; }
-      case 'butterfly': { const f = Math.abs(Math.sin(t * 12 + a.ph)); c.fillStyle = ['#ff9ec7', '#ffd23f', '#c58cff', '#7fdcc4'][Math.floor(a.ph) % 4]; ell(c, a.x - 3 * f, a.y, 3 * f + .5, 4); ell(c, a.x + 3 * f, a.y, 3 * f + .5, 4); break; }
+      case 'butterfly': if (R.w.look2) { const f = .25 + Math.abs(Math.sin(t * 11 + a.ph)) * .75, n = Math.floor(a.ph) % 4, col = ['#ff8fc0', '#ffc93c', '#b48cff', '#7cc7ff'][n]; c.save(); c.translate(a.x, a.y); c.rotate(-.35); for (const q of [-1, 1]) { c.fillStyle = shade(col, q < 0 ? -.18 : .12); ell(c, q * 2.8 * f, -1.8, 2.9 * f, 3.1, q * .5); ell(c, q * 2.2 * f, 2, 2.1 * f, 2.2, -q * .4); } c.fillStyle = '#3a2430'; ell(c, 0, 0, .7, 3); c.restore(); break; }
+      { const f = Math.abs(Math.sin(t * 12 + a.ph)); c.fillStyle = ['#ff9ec7', '#ffd23f', '#c58cff', '#7fdcc4'][Math.floor(a.ph) % 4]; ell(c, a.x - 3 * f, a.y, 3 * f + .5, 4); ell(c, a.x + 3 * f, a.y, 3 * f + .5, 4); break; }
       case 'firefly': { const al = (Math.sin(t * 3 + a.ph) + 1) / 2; c.fillStyle = `rgba(255,240,150,${al * .9})`; circ(c, a.x, a.y, 1.8); c.fillStyle = `rgba(255,240,150,${al * .2})`; circ(c, a.x, a.y, 6); break; }
       case 'sparkle': { const al = (Math.sin(t * 4 + a.ph) + 1) / 2; if (al > .3) sparkle(c, a.x, a.y, 1.5 + al * 3, ['#ffffff', '#ffd23f', '#ff8fd1'][Math.floor(a.ph) % 3]); break; }
       case 'hearts': c.fillStyle = 'rgba(255,95,162,.55)'; heartPath(c, a.x, a.y, 3 * a.s); break;
@@ -322,18 +328,14 @@ function crash(o, gap) {
 function renderRace() {
   const c = cx, w = R.w, vw = G.vw, vh = G.vh, gy = G.gy, t = G.t;
   c.setTransform(G.sc * G.dpr, 0, 0, G.sc * G.dpr, 0, 0);
+  if (w.look2) return renderRace2(c, w, t);
   const px0 = Math.max(62, vw * .17);
   const camX = R.px - px0 + (R.shake ? (Math.random() - .5) * R.shake : 0);
   drawScene(c, w, camX, vw, vh, gy, t);
   duskTint(c, w, vw, gy, clamp(R.px / R.len, 0, 1));
   const fx = R.len - camX;
   if (fx > -220 && fx < vw + 220) drawFinishCrowd(c, fx, gy, t, w);
-  if (fx > -60 && fx < vw + 60) {
-    for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#222' : '#fff'; c.fillRect(fx - 6 + j * 6, gy - 4 + i * 3, 6, 3); }
-    c.fillStyle = '#f2f2f2'; c.fillRect(fx - 50, gy - 150, 6, 150); c.fillRect(fx + 44, gy - 150, 6, 150);
-    c.fillStyle = '#e8457a'; rrect(c, fx - 56, gy - 168, 112, 30, 8); c.fill();
-    c.fillStyle = '#fff'; c.font = '800 20px "Baloo 2",sans-serif'; c.textAlign = 'center'; c.fillText('ZIEL', fx, gy - 146);
-  }
+  drawFinishGate(c, fx, vw, gy);
   R.rivals.slice().sort((a, b) => a.lane - b.lane).forEach(r => {
     const rx = r.x - camX; if (rx < -120 || rx > vw + 120) return;
     if (r.special) { drawSpecialRival(c, r, rx, gy, t); return; }
@@ -343,6 +345,20 @@ function renderRace() {
     rrect(c, rx - tw / 2, ty - 11, tw, 15, 7); c.fill(); c.fillStyle = '#fff'; c.fillText(lbl, rx, ty);
   });
   for (const o of R.obs) { const ox = o.x - camX; if (ox > vw + 40) break; if (ox + o.w < -60) continue; drawObs(c, o, w, ox, gy, t); }
+  drawPickups(c, camX, vw, gy, t);
+  const md = R.P.md, blink = R.inv > 0 && Math.floor(R.t * 12) % 2;
+  const face = R.over ? 'sad' : R.stumble > 0 ? 'surprised' : R.fin && R.place === 1 ? 'joy' : R.tier >= 3 ? 'determined' : md.k === 'angry' || md.k === 'grumpy' ? 'angry' : 'happy';
+  drawHorse(c, { x: px0, y: gy, s: HS, ph: R.ph, mode: R.over ? 'stand' : R.ground ? 'run' : 'jump', lift: R.y, air: R.y, tilt: R.ground ? 0 : clamp(-R.vy / 1500, -.32, .24), h: horseDef(), eq: gearEq(), saddled: true, rider: { girl: meLook(), eq: clothEq(), face: R.over ? 'sad' : R.stumble > 0 ? 'wow' : R.fin && R.place === 1 ? 'laugh' : R.tier >= 3 ? 'focus' : 'smile' }, t, alpha: blink ? .45 : 1, ears: md.k === 'angry' || md.k === 'grumpy' ? 'back' : 'up', aura: R.P.aura, face, speed: R.tier });
+  const cy = gy - R.y - 52;
+  drawPowers(c, px0, cy, camX, gy, t);
+  if (R.tier >= 3 && R.ground && !R.fin) { c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 1.5; for (let i = 0; i < (R.tier === 4 ? 8 : 4); i++) { const yy = cy - 60 + hash(i + Math.floor(t * 8)) * 120, xx = px0 - 60 - ((t * 900 + i * 97) % 260); seg(c, xx, yy, xx - 30 - R.tier * 6, yy); } }
+  drawParts(c, camX, gy, t);
+  drawAmb(c);
+  drawRaceOverlay(c, px0, cy, vw, vh, gy, t);
+  drawFloats(c, camX, vw, gy);
+  hudRace(c);
+}
+function drawPickups(c, camX, vw, gy, t) {
   for (const cn of R.coins) { const x = cn.x - camX; if (x > vw + 20) break; if (x < -20) continue; drawCoin(c, x, gy - cn.y, t); }
   for (const it of R.items) {
     if (it.got) continue; const x = it.x - camX; if (x < -30 || x > vw + 30) continue; const y = gy - it.y + Math.sin(t * 3 + it.x) * 3;
@@ -351,26 +367,25 @@ function renderRace() {
     c.fillStyle = 'rgba(255,255,255,.55)'; circ(c, x, y, 15); c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 15, 0, TAU); c.stroke();
     const im = icoImg(it.t); if (im.complete) c.drawImage(im, x - 11, y - 11, 22, 22);
   }
-  const md = R.P.md, blink = R.inv > 0 && Math.floor(R.t * 12) % 2;
-  const face = R.over ? 'sad' : R.stumble > 0 ? 'surprised' : R.fin && R.place === 1 ? 'joy' : R.tier >= 3 ? 'determined' : md.k === 'angry' || md.k === 'grumpy' ? 'angry' : 'happy';
-  drawHorse(c, { x: px0, y: gy, s: HS, ph: R.ph, mode: R.over ? 'stand' : R.ground ? 'run' : 'jump', lift: R.y, air: R.y, tilt: R.ground ? 0 : clamp(-R.vy / 1500, -.32, .24), h: horseDef(), eq: gearEq(), saddled: true, rider: { girl: meLook(), eq: clothEq(), face: R.over ? 'sad' : R.stumble > 0 ? 'wow' : R.fin && R.place === 1 ? 'laugh' : R.tier >= 3 ? 'focus' : 'smile' }, t, alpha: blink ? .45 : 1, ears: md.k === 'angry' || md.k === 'grumpy' ? 'back' : 'up', aura: R.P.aura, face, speed: R.tier });
-  const cy = gy - R.y - 52;
+}
+function drawPowers(c, px0, cy, camX, gy, t) {
   if (R.shN > 0) { c.fillStyle = 'rgba(127,212,255,.18)'; circ(c, px0 + 6, cy - 6, 62); c.strokeStyle = `rgba(190,235,255,${.6 + Math.sin(t * 6) * .3})`; c.lineWidth = 2.5; c.beginPath(); c.arc(px0 + 6, cy - 6, 62, 0, TAU); c.stroke(); sparkles(c, px0 + 6, cy - 6, 55, 55, 4, t, '#fff', 3); }
   if (R.mag > 0) { c.strokeStyle = `rgba(255,143,191,${.25 + Math.sin(t * 8) * .15})`; c.lineWidth = 2; for (let i = 0; i < 2; i++) { c.beginPath(); c.arc(px0 + 8, cy, 80 + ((t * 60 + i * 40) % 80), -.8, .8); c.stroke(); } }
   if (R.dbl > 0) sparkles(c, px0, cy - 40, 30, 10, 3, t, '#ffd23f', 7);
   if (R.phoenix > 0) { c.fillStyle = 'rgba(255,138,42,.85)'; for (let i = 0; i < R.phoenix; i++) { const a = t * 2 + i * Math.PI; ell(c, px0 + Math.cos(a) * 30, cy - 30 + Math.sin(a) * 8, 4, 2, a); } }
   drawShots(c, camX, gy, t);
-  if (R.tier >= 3 && R.ground && !R.fin) { c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 1.5; for (let i = 0; i < (R.tier === 4 ? 8 : 4); i++) { const yy = cy - 60 + hash(i + Math.floor(t * 8)) * 120, xx = px0 - 60 - ((t * 900 + i * 97) % 260); seg(c, xx, yy, xx - 30 - R.tier * 6, yy); } }
+}
+function drawParts(c, camX, gy, t) {
   R.fx.forEach(p => {
     const x = p.x - camX, y = gy - p.y, a = clamp(p.t / p.m, 0, 1); c.globalAlpha = a;
-    if (p.k === 'dust') { c.fillStyle = p.c; circ(c, x, y, 3 + (1 - a) * 5); }
+    if (p.k === 'dust') { if (!R.w.look2) { c.fillStyle = p.c; circ(c, x, y, 3 + (1 - a) * 5); } }
     else if (p.k === 'conf') { c.fillStyle = p.c; c.save(); c.translate(x, y); c.rotate(p.r + p.t * 6); c.fillRect(-3, -2, 6, 4); c.restore(); }
     else if (p.k !== 'spark' && drawTrailP(c, p, x, y, a, t)) { /* Huf-Spur */ }
     else sparkle(c, x, y, 3 + a * 2, p.c);
     c.globalAlpha = 1;
   });
-  drawAmb(c);
-  drawRaceOverlay(c, px0, cy, vw, vh, gy, t);
+}
+function drawFloats(c, camX, vw, gy) {
   c.textAlign = 'center';
   R.fl.forEach(f => {
     c.globalAlpha = clamp(f.t * 2, 0, 1); c.font = f.big ? '800 19px "Baloo 2",sans-serif' : '800 14px "Baloo 2",sans-serif';
@@ -378,7 +393,64 @@ function renderRace() {
     c.lineWidth = 4; c.strokeStyle = 'rgba(59,31,74,.75)'; c.strokeText(f.txt, fx2, gy - f.y); c.fillStyle = f.col; c.fillText(f.txt, fx2, gy - f.y);
   });
   c.globalAlpha = 1;
-  hudRace(c);
+}
+function drawFinishGate(c, fx, vw, gy) {
+  if (fx > -60 && fx < vw + 60) {
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#222' : '#fff'; c.fillRect(fx - 6 + j * 6, gy - 4 + i * 3, 6, 3); }
+    c.fillStyle = '#f2f2f2'; c.fillRect(fx - 50, gy - 150, 6, 150); c.fillRect(fx + 44, gy - 150, 6, 150);
+    c.fillStyle = '#e8457a'; rrect(c, fx - 56, gy - 168, 112, 30, 8); c.fill();
+    c.fillStyle = '#fff'; c.font = '800 20px "Baloo 2",sans-serif'; c.textAlign = 'center'; c.fillText('ZIEL', fx, gy - 146);
+  }
+}
+// ---------- Kulisse 2: größere Kamera, gemalte Ebenen, alles im selben Licht ----------
+function renderRace2(c, w, t) {
+  const dt = clamp(t - (R.lt || t), 0, .05); R.lt = t; { const n = performance.now(); if (R.wall) watchFps(n - R.wall); R.wall = n; }
+  const S2 = stage2For(w, R.L), T = S2.T, port = G.vh > G.vw;
+  // Gangart, Sprung und Kamera weich nachführen
+  const sp = R.spd / (R.P.spd || 1), V = TIERS.map(x => x.v); let g = 0; while (g < 4 && sp > V[g + 1]) g++; const gt = g >= 4 ? 4 : clamp(g + (sp - V[g]) / (V[g + 1] - V[g]), 0, 4);
+  R.gait += (gt - R.gait) * Math.min(1, dt * 6); R.jb += ((R.ground ? 0 : 1) - R.jb) * Math.min(1, dt * (R.ground ? 13 : 16)); R.lift += (R.y - R.lift) * Math.min(1, dt * 7);
+  const zT = (R.fin ? 1.42 : [1.38, 1.36, 1.31, 1.22, 1.1][R.tier]) * (R.ground ? 1 : .975) * (port ? 1 : .94); R.zm += (zT - R.zm) * Math.min(1, dt * 1.7);
+  const Z = R.zm, vw = G.vw / Z, vh = G.vh / Z, k = G.sc * G.dpr * Z, gy = Math.round((vh * (port ? .735 : .76) + R.lift * .16) * k) / k;
+  c.setTransform(k, 0, 0, k, 0, 0);
+  const px0 = Math.max(port ? 66 : 74, vw * .22), sh = R.shake ? (Math.random() - .5) * R.shake : 0, camX = R.px - px0 + sh;
+  drawBack2(c, S2, camX, vw, vh, gy, t);
+  drawCritters(c, w, camX, vw, gy - 41, t);
+  const fx = R.len - camX;
+  if (fx > -260 && fx < vw + 260) litSprite(c, S2, k, fx, gy - 34, [-200, -80, 400, 84], q => drawFinishCrowd(q, 0, 16, t, w), { rim: 1 });
+  const obs = R.obs.filter(o => o.x - camX < vw + 60 && o.x - camX + o.w > -70);
+  obs.forEach(o => { if (o.kind === 'gap') drawGap2(c, S2, o, o.x - camX, gy, t); else drawObs2(c, S2, k, o, w, o.x - camX, gy, t, true); });
+  if (fx > -90 && fx < vw + 90) {
+    for (let i = 0; i < 10; i++) for (let j = 0; j < 3; j++) { const p = (a, b) => [fx - 12 + a * 8 + (1 - b) * 12, gy - 45 + b * 61]; poly2(c, css3(toneOf(T, (i + j) % 2 ? '#26222c' : '#ffffff', .85, 0), .92), [p(j, i / 10), p(j + 1, i / 10), p(j + 1, (i + 1) / 10), p(j, (i + 1) / 10)]); }
+    litSprite(c, S2, k, fx, gy - 40, [-80, -190, 160, 200], q => { for (const x of [-56, 50]) { q.fillStyle = '#d9d4de'; q.fillRect(x, -146, 7, 146); q.fillStyle = '#ffffff'; q.fillRect(x + 4, -146, 3, 146); } q.fillStyle = vgrad(q, -176, -140, '#f4608f', '#c42f64'); rrect(q, -66, -176, 132, 36, 9); q.fill(); q.fillStyle = '#ffd23f'; for (let i = 0; i < 9; i++) circ(q, -56 + i * 14, -171, 1.7); q.fillStyle = '#fff'; q.font = '800 23px "Baloo 2",sans-serif'; q.textAlign = 'center'; q.fillText('ZIEL', 0, -148); }, { rim: 1.2 });
+  }
+  const HB = s => [-108 * s, -178 * s, 206 * s, 196 * s], ink = T.night ? 'rgba(5,8,30,.35)' : 'rgba(50,28,20,.3)';
+  const foot = (x, y, s, air) => { const f = 1 - Math.min(.7, air / 150); c.fillStyle = ink; ell(c, x - 6 * s, y + 1, 40 * s * f, 4.6 * s * f); };
+  R.rivals.slice().sort((a, b) => a.lane - b.lane).forEach(r => {
+    const rx = r.x - camX; if (rx < -120 || rx > vw + 120) return;
+    if (r.special) { drawSpecialRival(c, r, rx, gy, t); return; }
+    const s = HS * (1 + r.lane / 210), v = r.y > 1 ? 1 : 0, al = r.ghost ? .6 : 1; r.jb = (r.jb || 0) + (v - (r.jb || 0)) * Math.min(1, dt * 14);
+    foot(rx, gy + r.lane, s, r.y);
+    litSprite(c, S2, k, rx, gy + r.lane, HB(s), q => drawHorse(q, { x: 0, y: 0, s, ph: r.ph, mode: 'run', hq: 1, lite: 1, noShadow: 1, gait: clamp((r.v || 200) / 60 - 1.4, 1.6, 3), jb: r.jb, jv: (r.vy || 0) / 440, tilt: r.y > 1 ? clamp(-(r.vy || 0) / 1500, -.28, .22) : 0, h: r.look.h, eq: r.look.gear, saddled: true, rider: { girl: r.look.girl, eq: r.look.eq }, t: t + r.lane }), { lift: r.y, alpha: al });
+    c.fillStyle = r.friend ? '#ff5fa2' : 'rgba(59,31,74,.72)'; c.font = '800 9.5px Nunito,sans-serif'; c.textAlign = 'center';
+    const ty = gy + r.lane - 128 * s - r.y, lbl = r.ghost ? r.name + ' (Geist)' : r.name, tw = c.measureText(lbl).width + 12; rrect(c, rx - tw / 2, ty - 9.5, tw, 13, 6.5); c.fill(); c.fillStyle = '#fff'; c.fillText(lbl, rx, ty);
+  });
+  obs.forEach(o => { if (o.kind !== 'gap') drawObs2(c, S2, k, o, w, o.x - camX, gy, t); });
+  drawPickups(c, camX, vw, gy, t);
+  const md = R.P.md, blink = R.inv > 0 && Math.floor(R.t * 12) % 2, cy = gy - R.y - 58, stand = R.over && R.spd < 30;
+  const face = R.over ? 'sad' : R.stumble > 0 ? 'surprised' : R.fin && R.place === 1 ? 'joy' : R.tier >= 3 ? 'determined' : md.k === 'angry' || md.k === 'grumpy' ? 'angry' : 'happy';
+  foot(px0, gy, HS, R.y);
+  litSprite(c, S2, k, px0, gy, HB(HS), q => drawHorse(q, { x: 0, y: 0, s: HS, ph: R.ph, mode: stand ? 'stand' : 'run', hq: 1, noShadow: 1, gait: R.gait, jb: R.jb, jv: R.vy / 520, tilt: clamp(-R.vy / 1500, -.3, .22) * R.jb, h: horseDef(), eq: gearEq(), saddled: true, rider: { girl: meLook(), eq: clothEq(), face: R.over ? 'sad' : R.stumble > 0 ? 'wow' : R.fin && R.place === 1 ? 'laugh' : R.tier >= 3 ? 'focus' : 'smile' }, t, ears: md.k === 'angry' || md.k === 'grumpy' ? 'back' : 'up', aura: R.P.aura, face, speed: R.tier }), { lift: R.y, alpha: blink ? .45 : 1, rim: 1.7, main: 1 });
+  drawPowers(c, px0, cy, camX, gy, t);
+  if (R.tier >= 3 && R.ground && !R.fin) { c.lineCap = 'round'; for (let i = 0; i < (R.tier === 4 ? 9 : 4); i++) { const yy = cy - 64 + hash(i + Math.floor(t * 8)) * 118, xx = px0 - 66 - ((t * 900 + i * 97) % 220), l = 34 + R.tier * 9, lg = c.createLinearGradient(xx - l, 0, xx, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(255,255,255,.55)'); c.strokeStyle = lg; c.lineWidth = 1.3; seg(c, xx, yy, xx - l, yy); } }
+  // Staub: weiche Wolken in der Farbe der Bahn, vom Licht getroffen
+  const dc = toneOf(T, '#e3c194', .95, .1); R.fx.forEach(p => { if (p.k !== 'dust') return; const x = p.x - camX - 8, y = gy - p.y - (1 - p.t / p.m) * 9, a = clamp(p.t / p.m, 0, 1), rr = 7 + (1 - a) * 19, dg = c.createRadialGradient(x, y, 0, x, y, rr); dg.addColorStop(0, css3(dc, .5 * a)); dg.addColorStop(1, css3(dc, 0)); c.fillStyle = dg; c.fillRect(x - rr, y - rr, rr * 2, rr * 2); });
+  drawParts(c, camX, gy, t);
+  blit2(c, S2.L.rail, camX, 1.06, vw, gy + 49);
+  drawFront2(c, S2, camX, vw, vh, gy, t);
+  c.save(); c.setTransform(G.sc * G.dpr, 0, 0, G.sc * G.dpr, 0, 0); c.translate(0, gy * Z - 40 - G.gy); drawAmb(c); c.restore();
+  drawRaceOverlay(c, px0, cy, vw, vh, gy, t);
+  drawFloats(c, camX, vw, gy);
+  c.setTransform(G.sc * G.dpr, 0, 0, G.sc * G.dpr, 0, 0); hudRace(c);
 }
 function hudRace(c) {
   const vw = G.vw, vh = G.vh, top = G.safeT + 10;
@@ -389,7 +461,7 @@ function hudRace(c) {
   const ci = icoImg('coin'); if (ci.complete) c.drawImage(ci, bx + 3, top + 1, 22, 22);
   c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText(txt, bx + 29, top + 19);
   if (R.gems) { const gi = icoImg('gem'); if (gi.complete) c.drawImage(gi, bx + tw + 34, top + 1, 22, 22); c.fillText(R.gems, bx + tw + 58, top + 19); }
-  const py = top + 40, x0 = 16, bw = vw - 32;
+  const py = top + 40, x0 = 16, bw = vw - 32 - (G.H < G.W ? pw : 0);
   c.fillStyle = 'rgba(59,31,74,.45)'; rrect(c, x0, py - 4, bw, 8, 4); c.fill();
   c.fillStyle = '#fff'; rrect(c, x0, py - 4, bw * clamp(R.px / R.len, 0, 1), 8, 4); c.fill();
   for (let i = 0; i < 5; i++) { c.fillStyle = i % 2 ? '#222' : '#fff'; c.fillRect(x0 + bw - 2, py - 9 + i * 4, 4, 4); }

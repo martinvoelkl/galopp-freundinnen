@@ -2,7 +2,7 @@
 // ===================== Länder (Welten) =====================
 // exp: Expeditions-Land – wird im Takt (DROP_DAYS) freigeschaltet
 const WORLDS = [
-  { id: 'farm', n: 'Bauernhof', land: 'Deutschland', sky: ['#69bff2', '#dff3ff'], sun: '#fff6c2', far: { st: 'peaks', c: '#a7c0dc', snow: '#f3f7fb', A: 120 }, mid: { st: 'hills', c: '#86cc63', A: 60 }, gr: { top: '#62bb47', top2: '#4fa43a', dirt: '#a67a4d', track: '#cfa673' },
+  { id: 'farm', look2: 1, n: 'Bauernhof', land: 'Deutschland', sky: ['#69bff2', '#dff3ff'], sun: '#fff6c2', far: { st: 'peaks', c: '#a7c0dc', snow: '#f3f7fb', A: 120 }, mid: { st: 'hills', c: '#86cc63', A: 60 }, gr: { top: '#62bb47', top2: '#4fa43a', dirt: '#a67a4d', track: '#cfa673' },
     decor: ['barn', 'appletree', 'appletree', 'hay', 'maypole', 'tree'], land_m: ['church'], part: 'butterfly',
     obs: { low: ['bale', '#e9c46a'], fence: ['fence', '#ffffff'], high: ['fence', '#9a6a40', 1], wide: ['bale2', '#e9c46a'], gap: ['water', '#5aa9e6'], mover: ['bird', '#ffffff', 'chicken'] },
     rivals: ['Vroni', 'Toni'], lv: ['Morgentau-Runde', 'Hühnerhof-Sprint', 'Heuballen-Hüpfer', 'Mühlbach-Galopp', 'Großes Hoffest'],

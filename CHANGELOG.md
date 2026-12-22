@@ -6,6 +6,20 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [2.2.0-optik.1] – 2026-12-22
+
+Vorschau, nicht veröffentlicht: neuer Look, zunächst nur für die Bauernhof-Rennen.
+
+### Neu
+- Gemalte Landschaft in neun Ebenen mit einheitlichem Licht: Morgen, Mittag, Nachmittag, Abend und Nacht.
+- Größere Kamera, die beim Schnellreiten herauszoomt; breite Rennbahn, Hindernisse quer über die Bahn.
+- Pferde mit Muskelschattierung, Strähnenmähne, Lichtkante, Schlagschatten und weichen Übergängen zwischen Schritt, Trab, Galopp und Sprung.
+- Ruckelt es, schaltet das Spiel Effekte in zwei Stufen herunter.
+
+### Behoben
+- Der Pause-Knopf lag über dem ersten Herz.
+- Weiße Schrift auf hellen Event-Karten war kaum lesbar.
+
 ## [2.1.0] – 2026-12-21
 
 Das Jeden-Tag-Update: mehr Gründe, regelmäßig vorbeizuschauen, und eine eigene Welt für die beiden. Spielstände laufen weiter; die Chronik ist beim ersten Öffnen schon mit allen bisherigen Abzeichen gefüllt.
