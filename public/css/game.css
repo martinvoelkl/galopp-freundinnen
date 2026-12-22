@@ -167,7 +167,7 @@ h3.sub{font-size:21px;margin:22px 2px 10px;display:flex;align-items:center;gap:1
 .hsw{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .hsw .nm{flex:1;text-align:center}.hsw .nm b{font:800 25px/1 "Baloo 2",sans-serif;display:block}
 .hsw .btn{min-width:46px;padding:0}
-.mood{display:flex;align-items:center;gap:8px;margin:10px 2px 0;font-weight:800;flex-wrap:wrap}.mood i{width:14px;height:14px;border-radius:50%;flex:none}
+.mood{display:flex;align-items:center;gap:8px;margin:12px 2px 0;font-weight:800}.mood .grow{min-width:0;line-height:1.25}.mood .btn{flex:none}.mood i{width:14px;height:14px;border-radius:50%;flex:none}
 .tools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:14px 0 4px}
 .tool{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--plum);min-width:0}.tool b{font:800 12px/1.1 Nunito,sans-serif;letter-spacing:-.2px}
 .tool .ring{width:min(56px,14.4vw);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(closest-side,#fff 0 76%,#0000 77%),conic-gradient(var(--rc,#d9cbe0) calc(var(--v,0)*1%),#eadcea 0);box-shadow:0 4px 0 #e0c9d8,0 8px 14px rgba(120,50,100,.16);transition:transform .1s}
