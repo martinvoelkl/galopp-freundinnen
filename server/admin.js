@@ -6,9 +6,23 @@ const BLITZ = require('./blitz');
 const { sha, rid } = require('./api');
 
 const DATA = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
-// Wird der Befehl als root ausgeführt (docker exec), die Rechte des Datenordner-Besitzers übernehmen,
-// damit keine Datenbank-Dateien entstehen, die der Server später nicht mehr schreiben darf.
-try { if (process.getuid && process.getuid() === 0) { const st = require('node:fs').statSync(DATA); if (st.uid !== 0) { process.setgid(st.gid); process.setuid(st.uid); } } } catch (e) { }
+// Wird der Befehl als root ausgeführt (docker exec), möglichst als Besitzer des Datenordners arbeiten, damit keine
+// Datenbank-Dateien entstehen, die der Server später nicht mehr schreiben darf. Darf der Besitzer dort nicht schreiben
+// (Synology-Zugriffsrechte – dann läuft auch der Server als root, siehe docker-entrypoint.sh), bleibt es bei root.
+function dropRoot() {
+  const fs = require('node:fs'); if (!process.getuid || process.getuid() !== 0) return;
+  let st; try { st = fs.statSync(DATA); } catch (e) { return; } if (st.uid === 0) return;
+  let ok = false;
+  try {
+    process.setegid(st.gid); process.seteuid(st.uid);
+    const probe = path.join(DATA, '.admintest'); fs.writeFileSync(probe, ''); fs.unlinkSync(probe);
+    fs.readdirSync(DATA).filter(f => f.startsWith('galopp.db')).forEach(f => fs.closeSync(fs.openSync(path.join(DATA, f), 'r+')));
+    ok = true;
+  } catch (e) { }
+  process.seteuid(0); process.setegid(0);
+  if (ok) { process.setgid(st.gid); process.setuid(st.uid); }
+}
+dropRoot();
 const db = openDb(DATA);
 const [cmd, ...args] = process.argv.slice(2), arg = args[0];
 const jsonOf = s => { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } };

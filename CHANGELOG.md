@@ -6,6 +6,13 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [2.2.0-optik.4] – 2026-12-22
+
+Vorschau, nicht veröffentlicht: Fehlerbehebung an der Verwaltung.
+
+### Behoben
+- Admin-Befehle wie `delete`, `restore`, `backup` und `turnier` brechen auf der Synology nicht mehr mit „attempt to write a readonly database“ ab. Der Befehl prüft jetzt, ob der Besitzer des Datenordners schreiben darf, und arbeitet sonst mit denselben Rechten wie der Server.
+
 ## [2.2.0-optik.3] – 2026-12-22
 
 Vorschau, nicht veröffentlicht: die letzten Teile im neuen Look. Spielstände laufen weiter.

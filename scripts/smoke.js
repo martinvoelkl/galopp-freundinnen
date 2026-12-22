@@ -102,6 +102,11 @@ async function main() {
     execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(__dirname, '..', 'server', 'admin.js'), 'blitz', 'glitzer', '2'], { env: Object.assign({}, process.env, { DATA_DIR: tmp }) });
     const cb = await call('GET', '/api/config');
     ok(cb.blitz && cb.blitz.id === 'glitzer', 'Blitz-Event lässt sich von Hand starten');
+    // Löschen – auch wenn der Datenordner jemand anderem gehört als die Datenbank-Dateien (Synology)
+    const admin = (...x) => execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(__dirname, '..', 'server', 'admin.js'), ...x], { env: Object.assign({}, process.env, { DATA_DIR: tmp }) }).toString();
+    const root = process.getuid && process.getuid() === 0; if (root) { fs.chmodSync(tmp, 0o755); fs.chownSync(tmp, 1000, 1000); }
+    ok(/wurde gelöscht/.test(admin('delete', outsider.id)) && !admin('players').includes(outsider.id), 'Verwaltung löscht eine Spielerin' + (root ? ' (fremder Ordner-Besitzer)' : ''));
+    if (root) fs.chownSync(tmp, 0, 0);
   }
   console.log('Alle Tests bestanden.');
 }
