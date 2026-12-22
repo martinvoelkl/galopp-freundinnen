@@ -44,7 +44,7 @@ Weil das Repository privat ist, ist auch das Image zunächst privat. Zwei Mögli
    - Pfad: `/docker/galopp-freundinnen`
    - Quelle: *docker-compose.yml erstellen* und den Inhalt von [`docker-compose.yml`](docker-compose.yml) einfügen.
 3. **Unbedingt** `GAME_PIN` auf einen eigenen Familien-Code ändern – ohne ihn kann sich niemand neu anmelden.
-4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v2.0.0 läuft auf Port 8080`.
+4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v2.2.0 läuft auf Port 8080` (mit der Nummer deiner Version).
 
 Im Heimnetz ist das Spiel jetzt unter `http://<NAS-IP>:8095` erreichbar.
 
@@ -132,7 +132,13 @@ sudo docker exec -it galopp-freundinnen npm run admin -- blitz sternennacht 2   
 sudo docker exec -it galopp-freundinnen npm run admin -- blitz aus                     # zurück zum normalen Wechsel (1. und 16. des Monats)
 ```
 
-Beim Start bekommen alle Spielerinnen Post von der „Spielleitung“. Pokale gibt es nach dem Ende unter *Ziele → Turnier*.
+**Alle Spielerinnen auf einmal löschen** (vorher `backup` ausführen; hier ohne `-it`):
+
+```sh
+for id in $(sudo docker exec galopp-freundinnen npm run -s admin -- players | awk '{print $1}'); do sudo docker exec galopp-freundinnen npm run -s admin -- delete "$id"; done
+```
+
+Beim Start eines Turniers bekommen alle Spielerinnen Post von der „Spielleitung“. Pokale gibt es nach dem Ende unter *Ziele → Turnier*.
 
 **Nachrichten:** Die beiden verbundenen Freundinnen können sich eigene Nachrichten schreiben. Nur die zwei sehen den Verlauf; gespeichert wird er in der Datenbank auf eurem Server (die letzten 3.000 Nachrichten). Eine Mitlese-Funktion gibt es bewusst nicht. Zur Ruhezeit (`SLEEP_HOURS`) kann nicht geschrieben werden, mit `CHAT=0` ist der Chat ganz aus.
 
@@ -140,7 +146,7 @@ Beim Start bekommen alle Spielerinnen Post von der „Spielleitung“. Pokale gi
 
 **Sicherung:** Alle Daten liegen in `docker/galopp-freundinnen/data` (Datenbank `galopp.db` plus tägliche Kopien in `backups/`). Den Ordner am besten in Hyper Backup aufnehmen. Zum Zurückspielen: Container stoppen, gewünschte Sicherung als `galopp.db` in den `data`-Ordner kopieren (vorher `galopp.db-wal` und `galopp.db-shm` löschen), Container starten.
 
-**Datenschutz:** Gespeichert werden nur Vornamen, Spielstände und die Post zwischen den verbundenen Freundinnen. Keine E-Mail-Adressen, keine Werbung, keine Käufe, kein freier Chat – Briefe bestehen aus vorgegebenen Bausteinen. Die Geräte melden sich mit einem zufälligen Schlüssel an, der auf dem Server nur als Hash liegt.
+**Datenschutz:** Gespeichert werden nur Vornamen, Spielstände, die Post und die Nachrichten zwischen den verbundenen Freundinnen. Keine E-Mail-Adressen, keine Werbung, keine Käufe, kein Kontakt zu Fremden. Die Geräte melden sich mit einem zufälligen Schlüssel an, der auf dem Server nur als Hash liegt.
 
 ## Versionen und Updates
 
@@ -152,14 +158,16 @@ Beim Start bekommen alle Spielerinnen Post von der „Spielleitung“. Pokale gi
 
 | Tag | Inhalt |
 |---|---|
-| `2.0.0` | genau diese Version – **für die Synology empfohlen** |
-| `2.0` / `2` | jeweils neueste Version innerhalb von 2.0.x bzw. 2.x |
+| `2.2.0` | genau diese Version – **für die Synology empfohlen** |
+| `2.2` / `2` | jeweils neueste Version innerhalb von 2.2.x bzw. 2.x |
 | `1.0.0` | die erste Version ohne Abenteuer-Tab |
 | `latest` | neueste veröffentlichte Version |
 | `edge` | aktueller Stand von `main` (zum Testen) |
 | `sha-abc1234` | ein bestimmter Commit |
 
 **Update auf der Synology:** In `docker-compose.yml` die Versionsnummer beim `image:` ändern, dann *Container Manager → Projekt → galopp-freundinnen → Aktion → Erstellen* (zieht das neue Image und startet neu). Spielstände bleiben im `data`-Ordner erhalten. Die Handys laden die neue Version beim nächsten Öffnen.
+
+**Von 2.1 auf 2.2:** wie gewohnt `git pull` und neu bauen (bzw. Image auf `2.2.0`). An der Datenbank ändert sich nichts. Auf dem iPhone die App einmal ganz schließen und neu öffnen, notfalls zweimal.
 
 **Von 2.0 auf 2.1:** wie gewohnt `git pull` und neu bauen (bzw. Image auf `2.1.0`). Die Datenbank bekommt beim Start drei neue Tabellen (Nachrichten, Turnier), nichts geht verloren. Beide Handys einmal schließen und neu öffnen.
 

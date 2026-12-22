@@ -6,56 +6,31 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
-## [2.2.0-optik.4] – 2026-12-22
+## [2.2.0] – 2026-12-22
 
-Vorschau, nicht veröffentlicht: Fehlerbehebung an der Verwaltung.
-
-### Behoben
-- Admin-Befehle wie `delete`, `restore`, `backup` und `turnier` brechen auf der Synology nicht mehr mit „attempt to write a readonly database“ ab. Der Befehl prüft jetzt, ob der Besitzer des Datenordners schreiben darf, und arbeitet sonst mit denselben Rechten wie der Server.
-
-## [2.2.0-optik.3] – 2026-12-22
-
-Vorschau, nicht veröffentlicht: die letzten Teile im neuen Look. Spielstände laufen weiter.
+Das Alles-neu-gemalt-Update: Das ganze Spiel hat einen neuen Look. Spielstände laufen weiter, an der Datenbank ändert sich nichts.
 
 ### Neu
-- **Pferdepark neu gemalt** und größer: Bergkulisse, Wege, Weide, Teich mit Enten, alle Gebäude und alle Geschenke. Der Park richtet sich nach Jahreszeit und Tageszeit – im Winter liegt Schnee und der Teich ist zugefroren, nachts leuchten die Fenster. Der Besuch bei der Freundin zeigt denselben Look.
-- **Alle 131 Sticker neu gemalt**, mit Stanzrand, Namensband und Glanz. Glitzer-Sticker haben einen schillernden Rand, Länder-Sticker zeigen die neuen Landschaften. Das Album sieht jetzt wie ein richtiges Sammelheft aus.
-- **Alle kleinen Tiere neu gemalt**, auf der Rennbahn, am Wegrand, im Stall und im Park: Hühner, Schafe, Pandas, Waschbären, Kängurus, Papageien, Eichhörnchen und viele mehr.
-
-### Behoben
-- Weltkarte: Der Weg macht an den Ländergrenzen keinen Knick mehr. Er läuft als eine geschwungene Linie durch alle Länder, und die Übergänge zwischen den Ländern sind weicher.
-- Album: Die Bilder werden nacheinander gemalt, dadurch öffnet sich die Seite sofort.
-
-## [2.2.0-optik.2] – 2026-12-22
-
-Vorschau, nicht veröffentlicht: der neue Look für das ganze Spiel. Spielstände laufen weiter.
-
-### Neu
-- **Alle 24 Länder und 12 Monats-Events neu gemalt**, jedes mit eigener Fernkulisse, eigenen Bauwerken, Pflanzen, Tieren und Wegen. Jedes der fünf Rennen eines Landes hat eine eigene Stimmung: Morgen, Mittag, Abend, Regen, Nebel, Nordlicht, blaue Stunde.
-- **Alle Hindernisse neu**, quer über die breite Bahn: Baumstämme, Mauern, Säulen, Schneemänner, Käselaibe, Kristalle, Wolken. Springhindernisse tragen die Farben des Landes.
-- **Gemalte Weltkarte** statt der Kartenliste: ein Weg durch alle Länder mit runden Stationen. Dein Pferd steht dort, wo du gerade bist, und läuft nach einem Sieg weiter. Auch die Freundin ist auf der Karte zu sehen. Verschlossene Länder liegen im Nebel.
-- **Lebendiger Stall:** Fenster mit Blick nach draußen (echte Tageszeit, im Winter mit Schnee), Lichtstrahl, Laterne, Pokale im Regal, Schwalbennest, eine Katze zum Streicheln und Tiere, die vorbeischauen.
-- Pflegeknöpfe mit Ringen, die zeigen, wie voll jeder Wert ist.
+- **Alle 24 Länder und 12 Monats-Events neu gemalt**, in neun Ebenen mit einheitlichem Licht, jedes mit eigener Fernkulisse, eigenen Bauwerken, Pflanzen, Tieren und Wegen. Jedes der fünf Rennen eines Landes hat eine eigene Stimmung: Morgen, Mittag, Abend, Regen, Nebel, Nordlicht, blaue Stunde.
+- **Pferde** mit Muskelschattierung, Strähnenmähne, Lichtkante und weichen Übergängen zwischen Schritt, Trab, Galopp und Sprung – überall im Spiel, auch in Shop, Stall und bei den Bosspferden.
+- **Größere Kamera**, die beim Schnellreiten herauszoomt, eine breite Rennbahn und neue Hindernisse quer über die Bahn: Baumstämme, Mauern, Säulen, Schneemänner, Käselaibe, Kristalle, Wolken.
+- **Gemalte Weltkarte** statt der Kartenliste: ein geschwungener Weg durch alle Länder mit runden Stationen. Dein Pferd steht dort, wo du gerade bist, und läuft nach einem Sieg weiter. Auch die Freundin ist auf der Karte zu sehen. Verschlossene Länder liegen im Nebel.
+- **Lebendiger Stall:** Fenster mit Blick nach draußen (echte Tageszeit, im Winter mit Schnee), Lichtstrahl, Laterne, Pokale im Regal, Schwalbennest, eine Katze zum Streicheln und Tiere, die vorbeischauen. Die Pflegeknöpfe haben Ringe, die zeigen, wie voll jeder Wert ist.
+- **Pferdepark neu gemalt** und größer: Bergkulisse, Wege, Weide, Teich mit Enten, alle Gebäude und alle Geschenke. Er richtet sich nach Jahreszeit und Tageszeit – im Winter liegt Schnee und der Teich ist zugefroren, nachts leuchten die Fenster. Der Besuch bei der Freundin zeigt denselben Look.
+- **Alle 131 Sticker neu gemalt**, mit Stanzrand, Namensband und Glanz; das Album sieht jetzt wie ein richtiges Sammelheft aus.
+- **Alle kleinen Tiere neu gemalt**, auf der Rennbahn, am Wegrand, im Stall und im Park.
 - Neues Titelbild, Event-Plakat und Event-Tickets; Fotobox mit den neuen Landschaften.
 - Einmaliges Fenster „Alles neu gemalt!“ für alle, die schon spielen.
 
 ### Geändert
-- Pferde sind überall im neuen Look, auch in Shop, Stall und bei den Bosspferden. Die Trense verdeckt das Auge nicht mehr.
+- Ruckelt es auf einem älteren Handy, schaltet das Spiel Effekte in zwei Stufen herunter.
 - Überschriften, Karten, Kopf- und Fußleiste sind abwechslungsreicher gestaltet.
 
-## [2.2.0-optik.1] – 2026-12-22
-
-Vorschau, nicht veröffentlicht: neuer Look, zunächst nur für die Bauernhof-Rennen.
-
-### Neu
-- Gemalte Landschaft in neun Ebenen mit einheitlichem Licht: Morgen, Mittag, Nachmittag, Abend und Nacht.
-- Größere Kamera, die beim Schnellreiten herauszoomt; breite Rennbahn, Hindernisse quer über die Bahn.
-- Pferde mit Muskelschattierung, Strähnenmähne, Lichtkante, Schlagschatten und weichen Übergängen zwischen Schritt, Trab, Galopp und Sprung.
-- Ruckelt es, schaltet das Spiel Effekte in zwei Stufen herunter.
-
 ### Behoben
+- **Verwaltung auf der Synology:** Admin-Befehle wie `delete`, `restore`, `backup` und `turnier` brechen nicht mehr mit „attempt to write a readonly database“ ab. Der Befehl prüft jetzt, ob der Besitzer des Datenordners schreiben darf, und arbeitet sonst mit denselben Rechten wie der Server.
 - Der Pause-Knopf lag über dem ersten Herz.
 - Weiße Schrift auf hellen Event-Karten war kaum lesbar.
+- Die Trense verdeckt das Auge des Pferdes nicht mehr.
 
 ## [2.1.0] – 2026-12-21
 
