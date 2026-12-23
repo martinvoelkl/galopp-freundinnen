@@ -6,7 +6,7 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
-## [2.6.0] – 2026-12-23
+## [2.6.0] – 2026-12-24
 
 Echte Stimmen, echte Instrumente: Die 24 Landesmusiken klingen jetzt nach Menschen statt nach Computer. Die Stücke selbst, Spielstände und Datenbank bleiben unverändert.
 
