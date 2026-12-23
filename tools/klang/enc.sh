@@ -1,6 +1,6 @@
 #!/bin/bash
 # WAV → MP3 für das Spiel. Schleifen bekommen vorn und hinten ein Stück Überhang, damit die Naht trotz MP3-Verzögerung unhörbar bleibt.
-set -e; HIER=$(cd "$(dirname "$0")" && pwd); export KLANG=${KLANG:-$HOME/klang}; W=$KLANG/work; D=$HIER/../../public/snd; rm -rf $D; mkdir -p $D/fx $D/amb $D/musik
+set -e; HIER=$(cd "$(dirname "$0")" && pwd); export KLANG=${KLANG:-$HOME/klang}; W=$KLANG/work; D=$HIER/../../public/snd; rm -rf $D/fx $D/amb $D/musik/*.mp3; mkdir -p $D/fx $D/amb $D/musik
 python3 - <<'PY'
 import numpy as np, wave, os, glob, json
 W=os.environ['KLANG']+'/work/'; os.makedirs(W+'pre',exist_ok=True); L={}

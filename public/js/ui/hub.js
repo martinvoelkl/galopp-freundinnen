@@ -43,6 +43,7 @@ function storyModal(w, wi, then) {
   modal(`<div class="center"><canvas class="sg" width="220" height="220" style="width:120px;height:120px"></canvas><h2>${esc(w.n)}</h2><p class="muted">${esc(w.land)}</p></div><div class="bubble">${esc(w.rivals[0])}: ${esc(w.story[0])}</div><div class="acts"><button class="btn" data-m="ok">Los geht's!</button></div>`,
     { open: m => drawGirl(m.querySelector('.sg').getContext('2d'), 110, 104, 1.05, Object.assign({}, look.girl, { top: look.girl.top }), { t: 1 }), close: then });
 }
+const tuneTxt = I => { const m = LANDMUSIK[landOf(I.w)]; return m ? `<p class="muted small center" style="margin:2px 0 0">Musik: <b>${esc(m.s)}</b> · ${esc(m.t)}</p>` : ''; };
 async function preRace(L) {
   decayAll();
   if (S.mis) ensureDaily();
@@ -53,8 +54,10 @@ async function preRace(L) {
   const bad = md.k === 'grumpy' || md.k === 'angry';
   const ghostT = NET.ghosts[L], myBest = S.best[L];
   const close = () => { if (G.mode === 'race' && R.done) goHub(I.ev ? 'goals' : 'race'); };
+  warmLand(I.w);
   modal(`${stillImg(I.w, I.li, 'pthumb')}
     <h2 style="margin-top:12px">${esc(I.name)}</h2><p class="muted center" style="margin:4px 0 0">${I.ev ? `Event · ${esc(I.ev.n)}` : `${I.w.exp ? 'Expedition' : 'Welt ' + (I.wi + 1)} · ${esc(I.w.n)} (${esc(I.w.land)}) · Rennen ${I.li + 1}`}</p>
+    ${tuneTxt(I)}
     <div class="info"><div>Strecke<b>${fmt(I.len / 20)} m</b></div><div>Münzwert<b>×${(Math.round(I.cv * 100) / 100).toLocaleString('de-DE')}</b></div><div>Ziel-Bonus<b>+${fmt(I.finish)}</b></div><div>${ghostT != null ? `Geist von ${esc(NET.friend.name)}` : 'Deine Bestzeit'}<b>${ghostT != null ? ghostT.toFixed(1) + ' s' : myBest ? myBest.toFixed(1) + ' s' : '–'}</b></div></div>
     <div class="card" style="padding:10px 12px"><div class="row"><div class="grow"><b class="f" style="font-size:20px">${esc(hs.name)}</b> <span class="muted">${esc(hs.def.breed)}</span></div><span class="sc" style="background:${md.col}">${esc(md.n)}</span></div>
     <div class="stc" style="justify-content:flex-start;margin-top:6px">${STATS.map(k => `<span class="sc" style="background:${STAT_C[k]}">${STAT_N[k]} ${sv[k]}</span>`).join('')}</div></div>

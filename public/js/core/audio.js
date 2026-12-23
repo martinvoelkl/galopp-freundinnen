@@ -2,7 +2,7 @@
 // ===================== Ton =====================
 // Alles sind echte Aufnahmen (public/snd, Herkunft in docs/KLANG.md). Vier Wege führen zum Lautsprecher: Effekte, Hufe, Umgebung und Musik.
 let AC = null;
-const SND = { buf: {}, busy: {}, bus: {}, voices: 0, last: {}, mus: null, amb: null, want: null, wantA: null, lvl: 0, quiet: 0 };
+const SND = { buf: {}, busy: {}, bus: {}, voices: 0, last: {}, mus: null, amb: null, want: null, wantA: null, lvl: 0, quiet: 0, rate: 1, coin: null };
 const SND_FX = ['coin', 'gem', 'jump', 'land', 'crash', 'up', 'down', 'power', 'win', 'fanfare', 'place', 'buy', 'pop', 'brush1', 'brush2', 'brush3', 'mail', 'unwrap', 'neigh', 'snort1', 'snort2', 'munch', 'drink', 'splash', 'scrape'];
 const HOOF_N = ['hg', 'hs', 'hn', 'hp']; // Wiese und Erde, Sand, Schnee, Pflaster
 // Länge der Schleifen in Sekunden. Jede Datei hat vorn und hinten .25 s Überhang, dadurch ist die Naht nicht zu hören.
@@ -11,7 +11,9 @@ const MUSIC = {
   rennen: { v: .6, tr: [['rennen', 2454261 / 44100], ['rennen-tempo', 2454261 / 44100]] },
   boss: { v: .6, tr: [['boss', 1739836 / 44100]] }
 };
-const AMB_LEN = 24, SND_PRE = .25;
+// Jedes Land hat sein eigenes Stück (LANDMUSIK in content/musik.js), wieder als Grundspur und Tempo-Spur
+const musicOf = id => MUSIC[id] || (LANDMUSIK[id] && { v: .6, tr: [['land/' + id, LANDMUSIK[id].n / 44100], ['land/' + id + '-tempo', LANDMUSIK[id].n / 44100]] });
+const AMB_LEN = 24, SND_PRE = .25, FINALE = 2 ** (1 / 12);
 const soundOn = () => !(typeof S !== 'undefined' && S && S.set && !S.set.sound), musicOn = () => typeof S !== 'undefined' && S && S.set && S.set.music != null ? S.set.music : soundOn();
 
 // Muss einmal aus einer Berührung heraus aufgerufen werden, sonst bleibt der Browser stumm
@@ -41,7 +43,12 @@ function loadSnd(n) {
   }).catch(() => { setTimeout(() => delete SND.busy[n], 20000); return null; });
 }
 // Nach und nach alles in den Zwischenspeicher holen, damit auch ohne Netz jede Landschaft klingt
-async function warmSnd() { for (const u of ['musik/rennen', 'musik/rennen-tempo', 'musik/boss', 'musik/stall', ...['meadow', 'forest', 'sea', 'night', 'jungle', 'wind', 'snow', 'rain', 'barn', 'clouds'].map(a => 'amb/' + a)]) try { await fetch('/snd/' + u + '.mp3').then(r => r.arrayBuffer()); } catch (e) { return; } }
+const landOf = w => w.ev ? (EVENTS.find(e => e.id === w.ev) || {}).base : w.id;
+async function warmLand(w) { const id = w && landOf(w); if (!id || !LANDMUSIK[id]) return; for (const t of ['', '-tempo']) try { await fetch(`/snd/musik/land/${id}${t}.mp3`).then(r => r.arrayBuffer()); } catch (e) { return; } }
+async function warmSnd() {
+  if (S) { const wi = Math.floor(Math.min(S.maxL, NLEV - 1) / LPW); await warmLand(WORLDS[wi]); await warmLand(WORLDS[wi + 1]); }
+  for (const u of ['musik/rennen', 'musik/rennen-tempo', 'musik/boss', 'musik/stall', ...['meadow', 'forest', 'sea', 'night', 'jungle', 'wind', 'snow', 'rain', 'barn', 'clouds'].map(a => 'amb/' + a)]) try { await fetch('/snd/' + u + '.mp3').then(r => r.arrayBuffer()); } catch (e) { return; }
+}
 
 // Einen Klang abspielen. o: g Lautstärke, r Tonhöhe, var zufällige Abweichung, p links/rechts, t Zeitpunkt, bus
 function playSnd(n, o) {
@@ -52,13 +59,13 @@ function playSnd(n, o) {
     z.connect(SND.bus[o.bus || 'fx']); SND.voices++; src.onended = () => { SND.voices--; z.disconnect(); }; src.start(t, s.at);
   } catch (e) { }
 }
-// Münzen in einer Reihe laufen wie ein Glockenspiel die Tonleiter hinauf und wieder hinunter (Pentatonik in D, passend zur Rennmusik), lange Reihen werden leiser
-const COIN_ST = [-5, -3, 0, 2, 4, 7, 9, 12]; let coinI = 0, coinT = 0;
+// Münzen in einer Reihe laufen wie ein Glockenspiel die Tonleiter hinauf und wieder hinunter. Die Tonleiter passt immer zum Stück des Landes, lange Reihen werden leiser.
+const COIN_ST = [81, 83, 86, 88, 90, 93, 95, 98]; let coinI = 0, coinT = 0;
 let hoofI = 0;
 const SFX = {
   coin: () => {
     const t = performance.now(), gap = t - coinT; if (gap < 70) return; coinI = gap < 650 ? coinI + 1 : 0; coinT = t;
-    const k = coinI % 14, i = k < 8 ? k : 14 - k; playSnd('coin', { r: 2 ** (COIN_ST[i] / 12), g: Math.max(.3, .8 - coinI * .045), p: (i - 3.5) * .06 });
+    const k = coinI % 14, i = k < 8 ? k : 14 - k; playSnd('coin', { r: 2 ** (((SND.coin || COIN_ST)[i] - 86) / 12) * SND.rate, g: Math.max(.3, .8 - coinI * .045), p: (i - 3.5) * .06 });
   },
   gem: () => playSnd('gem'),
   jump: () => playSnd('jump', { var: .08 }),
@@ -78,7 +85,7 @@ const SFX = {
 // ---------- Hufschläge ----------
 // Untergrund und Umgebung einer Landschaft
 function soundOf(w) {
-  const id = w.ev ? (EVENTS.find(e => e.id === w.ev) || {}).base : w.id, has = l => l.includes(id);
+  const id = landOf(w), has = l => l.includes(id);
   const surf = w.snow || id === 'clouds' ? 2 : has(['desert', 'beach', 'outback', 'greece', 'west']) ? 1 : has(['paris', 'nl']) ? 3 : 0;
   const amb = id === 'clouds' ? 'clouds' : w.snow || w.part === 'snow' ? 'snow' : w.part === 'rain' ? 'rain' : has(['beach', 'greece']) ? 'sea' : id === 'jungle' || id === 'india' ? 'jungle' : w.night || w.part === 'firefly' ? 'night' : has(['steppe', 'desert', 'west', 'kenya', 'iceland', 'pampa', 'outback']) ? 'wind' : has(['japan', 'canada', 'guilin', 'forest', 'swiss']) ? 'forest' : 'meadow';
   return { surf, amb };
@@ -103,28 +110,33 @@ function raceSound(slow) {
 }
 
 // ---------- Musik und Umgebung ----------
-function startLoop(n, len, bus, g0, when) {
-  const s = SND.buf[n]; if (!s) return null; const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = s.b; src.loop = true; src.loopStart = SND_PRE; src.loopEnd = SND_PRE + len; g.gain.value = g0; src.connect(g); g.connect(SND.bus[bus]); src.start(when, SND_PRE); return { src, g };
+function startLoop(n, len, bus, g0, when, rate) {
+  const s = SND.buf[n]; if (!s) return null; const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = s.b; src.loop = true; src.loopStart = SND_PRE; src.loopEnd = SND_PRE + len; src.playbackRate.value = rate || 1; g.gain.value = g0; src.connect(g); g.connect(SND.bus[bus]); src.start(when, SND_PRE); return { src, g };
 }
 function stopLoop(m, t) { if (!m) return; const now = AC.currentTime; m.out.gain.cancelScheduledValues(now); m.out.gain.setTargetAtTime(0, now, t / 4); m.src.forEach(s => { try { s.stop(now + t * 1.5); } catch (e) { } }); setTimeout(() => m.out.disconnect(), t * 1500 + 200); }
 // Wählt Musik und Umgebung passend zu dem, was gerade zu sehen ist (wird laufend aufgerufen, tut aber nur bei einem Wechsel etwas)
 function soundScene() {
   if (!AC || AC.state !== 'running') return;
-  const race = G.mode === 'race', m = CFG.sleeping ? null : race && !R.done ? (R.X && (R.X.kind === 'boss' || R.X.kind === 'raid') ? 'boss' : 'rennen') : 'stall';
+  const race = G.mode === 'race', m = CFG.sleeping ? null : race && !R.done ? raceTune() : 'stall';
   const a = CFG.sleeping ? 'night' : race ? (R.snd || (R.snd = soundOf(R.w))).amb : 'barn';
   if (SND.want !== m && performance.now() > SND.quiet) playMusic(m); if (SND.wantA !== a) playAmb(a, race ? .7 : .45);
 }
+// Bosspferde und der Sternenturm haben eigene Musik, sonst spielt das Land. Das letzte Rennen eines Landes klingt einen Halbton höher und dadurch schneller.
+function raceTune() { if (R.X) return R.X.kind === 'boss' || R.X.kind === 'raid' ? 'boss' : 'rennen'; const id = landOf(R.w); return LANDMUSIK[id] ? id : 'rennen'; }
 // Rennen vorbei: Die Musik macht Platz für die Fanfare, danach geht es mit der Stallmusik weiter
 function endMusic(t) { SND.quiet = performance.now() + t * 1000; if (SND.mus) { stopLoop(SND.mus, .35); SND.mus = null; } }
-function raceMusic() { SND.quiet = 0; SND.want = null; }
+function raceMusic() { SND.quiet = 0; SND.want = null; const L = LANDMUSIK[raceTune()]; SND.coin = L ? L.coin : null; SND.rate = L && R.I.li === (R.I.ev ? 2 : LPW - 1) ? FINALE : 1; }
 async function playMusic(id) {
   SND.want = id; if (SND.mus) { stopLoop(SND.mus, .7); SND.mus = null; } if (!id) return;
-  const M = MUSIC[id], ns = M.tr.map(x => 'musik/' + x[0]), xm = M.extra && new Date().getMonth() === 11 ? 'musik/' + M.extra[0] : null; if (xm) ns.push(xm);
+  let M = musicOf(id), ns = M.tr.map(x => 'musik/' + x[0]); const rate = LANDMUSIK[id] ? SND.rate : 1, xm = M.extra && new Date().getMonth() === 11 ? 'musik/' + M.extra[0] : null; if (xm) ns.push(xm);
   // nur die gerade gespielte Musik bleibt ausgepackt im Speicher
   for (const k in SND.buf) if (k.startsWith('musik/') && !ns.includes(k)) delete SND.buf[k];
-  if (!musicOn()) return; await Promise.all(ns.map(loadSnd)); if (SND.want !== id || SND.mus || !musicOn()) return;
+  if (!musicOn()) return; let ok = await Promise.all(ns.map(loadSnd));
+  // Landesmusik noch nicht auf dem Handy und kein Netz: dann spielt die allgemeine Rennmusik
+  if (!ok[0] && LANDMUSIK[id] && SND.want === id) { M = MUSIC.rennen; ns = M.tr.map(x => 'musik/' + x[0]); ok = await Promise.all(ns.map(loadSnd)); }
+  if (SND.want !== id || SND.mus || !musicOn()) return;
   const t = AC.currentTime + .08, out = AC.createGain(); out.gain.value = 0; out.connect(SND.bus.mus); out.gain.setTargetAtTime(M.v, t, id === 'stall' ? .5 : .12); SND.lvl = 0;
-  const L = ns.map((n, i) => startLoop(n, n === xm ? M.extra[1] : M.tr[i][1], 'mus', n === xm ? .8 : i ? 0 : 1, t)).filter(Boolean); L.forEach(l => { l.g.disconnect(); l.g.connect(out); });
+  const L = ns.map((n, i) => startLoop(n, n === xm ? M.extra[1] : M.tr[i][1], 'mus', n === xm ? .8 : i ? 0 : 1, t, rate)).filter(Boolean); L.forEach(l => { l.g.disconnect(); l.g.connect(out); });
   if (L.length) SND.mus = { id, out, v: M.v, src: L.map(l => l.src), g: L.map(l => l.g) };
 }
 async function playAmb(a, v) {

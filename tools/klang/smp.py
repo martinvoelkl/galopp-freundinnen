@@ -44,9 +44,9 @@ class Inst:
         c=self.__dict__.setdefault('_st',{})
         if key not in c: e=np.sqrt(np.convolve((a[:int(.62*SR)]**2).mean(1),np.ones(441)/441,'same')); c[key]=int(np.argmax(e>.6*e[:int(.45*SR)].max()))
         return c[key]
-    def note(self,midi,dur,vel=.8,rr=0,rel=None,layer=None):
+    def note(self,midi,dur,vel=.8,rr=0,rel=None,layer=None,bend=None):
         k=min(self.S,key=lambda x:(abs(x-midi),x)); d=self.S[k]; vs=sorted(d); v=vs[layer] if layer is not None else vs[min(len(vs)-1,int(vel*len(vs)*.999))]; lst=d[v]; a,ct=lst[rr%len(lst)]
-        r=2**((midi-k-ct/100)/12); s0=self.start(a,k,v,rr%len(lst)) if self.lead else 0; s0=max(0,s0-int(self.lead*SR*r)); a=a[s0:]; rel=self.rel if rel is None else rel; n=int((dur+rel)*SR); pos=np.arange(n)*r; m=pos<len(a)-2; pos=pos[m]; i=pos.astype(np.int64); f=(pos-i)[:,None].astype(np.float32); o=a[i]*(1-f)+a[i+1]*f
+        r=2**((midi-k-ct/100)/12); s0=self.start(a,k,v,rr%len(lst)) if self.lead else 0; s0=max(0,s0-int(self.lead*SR*r)); a=a[s0:]; rel=self.rel if rel is None else rel; n=int((dur+rel)*SR); pos=np.arange(n)*r if not bend else np.concatenate([[0],np.cumsum(r*2**(np.interp(np.arange(n-1)/SR-self.lead,[z for z,_ in bend],[y for _,y in bend])/12))]); m=pos<len(a)-2; pos=pos[m]; i=pos.astype(np.int64); f=(pos-i)[:,None].astype(np.float32); o=a[i]*(1-f)+a[i+1]*f
         nr=int(rel*SR); h=int(dur*SR)
         if len(o)>h: t=np.minimum(1,np.arange(len(o)-h)/max(1,nr)); o[h:]*=((1-t)**2)[:,None]
         ed=min(len(o),int(.008*SR)); 

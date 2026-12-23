@@ -6,6 +6,22 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [2.5.0] – 2026-12-23
+
+Musikalische Weltreise: Jedes Land hat jetzt seine eigene Rennmusik. Spielstände und Datenbank bleiben unverändert.
+
+### Neu
+- **24 neue Stücke im Stil der Länder**, mit passenden Instrumenten, Taktarten, Tonleitern und Tempowechseln: Zwiefacher auf dem Bauernhof, Kehlkopfgesang in der Mongolei, Strathspey und Reel in Schottland, Koto und Taiko in Japan, Samba in Brasilien, ein immer schnellerer Sirtaki in Griechenland, Raga mit Tabla in Indien, ein Balkantanz im 7/8-Takt im Zauberwald und mehr.
+- Wie bisher kommen mit jeder Tempo-Stufe Instrumente dazu.
+- **Das letzte Rennen jedes Landes** spielt das Stück einen Halbton höher und etwas schneller.
+- **Münzen klingen in der Tonleiter des Landes.**
+- Vor dem Rennen steht, welche Musik gleich spielt und in welchem Takt.
+- Monats-Events nutzen die Musik ihres Landes. Bosspferde behalten ihre Musik, die bisherige Rennmusik spielt im Sternenturm.
+
+### Technik
+- Die Musik eines Landes (rund 1,3 MB) lädt beim Öffnen eines Rennens und bleibt dann auf dem Handy. Fehlt sie ohne Netz, spielt die bisherige Rennmusik.
+- Alle Stücke, Quellen und Noten: `docs/KLANG.md` und `tools/klang/`.
+
 ## [2.4.0] – 2026-12-23
 
 Das Klang-Update: echte Aufnahmen und eigene Musik statt Pieptönen. Spielstände und Datenbank bleiben unverändert.

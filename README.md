@@ -18,7 +18,7 @@ Ein Pferderennspiel fürs Handy für zwei Freundinnen: reiten, springen, Münzen
 | Upgrades | über 250 (Kleidung, 14 Gebäude mit 77 Ausbaustufen, Training, Power-Ups) |
 | Abenteuer | 24 Bosse, Heldenstufen 0–10, endloser Sternenturm, wöchentliches gemeinsames Abenteuer, Monats-Saison mit 40 Stufen |
 | Handwerk | Truhen, Schmiede (+10, Veredeln, 12 Verzauberungen), 3 Berufe, 18 Rezepte, 6 Materialien, Tauschen |
-| Klang | eigene Musik für Stall, Rennen und Bosspferde, Hufschläge im Takt der Beine, 10 Umgebungen |
+| Klang | 24 Landesmusiken im Stil der jeweiligen Tradition, dazu Musik für Stall, Turm und Bosspferde, Hufschläge im Takt der Beine, 10 Umgebungen |
 | Sammeln | Sticker-Album, 197 Abzeichen, 8 Tricks, 5 Liga-Stufen |
 | Freundschaft | 10 Stufen, 8 Geschenkarten, 24 Freundschaftsstücke (jeden Monat 2, nur zum Verschenken), Traumsplitter, Briefe aus 28 Bausteinen, Geisterrennen, Team-Ziele |
 
@@ -45,7 +45,7 @@ Weil das Repository privat ist, ist auch das Image zunächst privat. Zwei Mögli
    - Pfad: `/docker/galopp-freundinnen`
    - Quelle: *docker-compose.yml erstellen* und den Inhalt von [`docker-compose.yml`](docker-compose.yml) einfügen.
 3. **Unbedingt** `GAME_PIN` auf einen eigenen Familien-Code ändern – ohne ihn kann sich niemand neu anmelden.
-4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v2.4.0 läuft auf Port 8080` (mit der Nummer deiner Version).
+4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v2.5.0 läuft auf Port 8080` (mit der Nummer deiner Version).
 
 Im Heimnetz ist das Spiel jetzt unter `http://<NAS-IP>:8095` erreichbar.
 
@@ -159,7 +159,7 @@ Beim Start eines Turniers bekommen alle Spielerinnen Post von der „Spielleitun
 
 | Tag | Inhalt |
 |---|---|
-| `2.4.0` | genau diese Version – **für die Synology empfohlen** |
+| `2.5.0` | genau diese Version – **für die Synology empfohlen** |
 | `2.2` / `2` | jeweils neueste Version innerhalb von 2.2.x bzw. 2.x |
 | `1.0.0` | die erste Version ohne Abenteuer-Tab |
 | `latest` | neueste veröffentlichte Version |
@@ -212,4 +212,4 @@ scripts/         Prüfung, Funktionstest, Versionswechsel
 
 Neue Inhalte lassen sich meist ohne Programmierung ergänzen: Ein neues Land ist ein weiterer Eintrag in `public/js/content/worlds.js`, neue Kleidung ein Eintrag in `items.js`.
 
-Schriften: Baloo 2 und Nunito, SIL Open Font License (siehe `public/fonts/`). Aufnahmen: CC0, Quellen in `docs/KLANG.md`.
+Schriften: Baloo 2 und Nunito, SIL Open Font License (siehe `public/fonts/`). Aufnahmen: CC0 und MIT, Quellen in `docs/KLANG.md`.
