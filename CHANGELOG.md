@@ -6,7 +6,7 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
-## [2.3.1] – 2026-12-22
+## [2.3.1] – 2026-12-23
 
 Die Pferde laufen jetzt natürlich. Spielstände und Datenbank bleiben unverändert.
 
