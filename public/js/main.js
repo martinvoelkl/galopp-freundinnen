@@ -28,6 +28,7 @@ function frame(ts) {
     if (G.mode === 'race') { updRace(dt); renderRace(); }
     else if (G.mode === 'title' || G.mode === 'onboard') renderTitle(dt);
     else if (G.mode === 'hub' && DRAW[TAB]) DRAW[TAB](dt);
+    soundScene();
   } catch (err) { console.error(err); }
   requestAnimationFrame(frame);
 }

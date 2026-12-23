@@ -17,7 +17,7 @@ function newSave(name, girl, avatar, hname) {
     mis: { day: '', list: [], prog: {}, claimed: [], bonus: false }, wk: { week: '', prog: {}, claimed: false, team: false, mi: 0 },
     league: { tier: 0, week: '', best: [0, 0, 0], won: false },
     streak: { n: 0, best: 0, last: '', freeze: 2, fweek: '' }, advent: { year: 0, opened: [] },
-    seen: { stories: {}, events: {} }, tut: {}, set: { sound: true }
+    seen: { stories: {}, events: {} }, tut: {}, set: { sound: true, music: true }
   };
   s.horses.h1 = newHorseState('h1', defFromMarket(HORSE.hafi), hname || 'Honig');
   return rpgNormalize(s);

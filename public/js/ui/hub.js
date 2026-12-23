@@ -130,14 +130,15 @@ function profile() {
 function settings() {
   const restore = NET.id && NET.token ? `${NET.id}.${NET.token}` : '';
   modal(`<h2>Einstellungen</h2>
-    <div class="row" style="justify-content:space-between;padding:10px 0;border-bottom:2px dashed var(--line)"><span>Ton</span><button class="btn sm ${S.set.sound ? 'mint' : 'ghost'}" data-m="snd">${S.set.sound ? 'An' : 'Aus'}</button></div>
+    <div class="row" style="justify-content:space-between;padding:10px 0;border-bottom:2px dashed var(--line)"><span>Musik</span><button class="btn sm ${musicOn() ? 'mint' : 'ghost'}" data-m="mus">${musicOn() ? 'An' : 'Aus'}</button></div>
+    <div class="row" style="justify-content:space-between;padding:10px 0;border-bottom:2px dashed var(--line)"><span>Geräusche</span><button class="btn sm ${S.set.sound ? 'mint' : 'ghost'}" data-m="snd">${S.set.sound ? 'An' : 'Aus'}</button></div>
     <div style="padding:10px 0;border-bottom:2px dashed var(--line)"><b>Dein Freundschafts-Code</b><div class="code">${esc(NET.code || '–')}</div><p class="muted small" style="margin:0">Den gibst du deiner Freundin, damit ihr euch verbinden könnt.</p></div>
     ${restore ? `<div style="padding:10px 0;border-bottom:2px dashed var(--line)"><b>Gerät wechseln</b><p class="muted small" style="margin:4px 0 8px">Mit diesem Code holst du deinen Spielstand auf ein neues Handy. Gib ihn niemandem außer deinen Eltern!</p><button class="btn ghost sm" data-m="showr">Wiederherstellungs-Code zeigen</button><div id="rc" style="display:none"><textarea readonly class="field" style="font-size:12px;min-height:70px">${esc(restore)}</textarea></div></div>` : ''}
     <div style="padding:10px 0;border-bottom:2px dashed var(--line)"><b>Statistik</b><p class="muted small" style="margin:4px 0 0">${S.st.races} Rennen · ${S.st.wins} Siege · ${fmt(S.st.earned)} Münzen verdient · ${Object.keys(S.badges).length} Abzeichen · ${albumCount()} Sticker</p></div>
     <p class="muted small center">Galopp-Freundinnen Version ${esc(APP_VERSION)}${NET.online ? '' : ' · offline'}</p>
     <div class="acts"><button class="btn" data-m="ok">Fertig</button></div>`, {
     on: (k, b, m) => {
-      if (k === 'snd') { S.set.sound = !S.set.sound; save(); b.textContent = S.set.sound ? 'An' : 'Aus'; b.className = 'btn sm ' + (S.set.sound ? 'mint' : 'ghost'); return false; }
+      if (k === 'snd' || k === 'mus') { const mu = musicOn(); S.set.music = k === 'mus' ? !mu : mu; if (k === 'snd') S.set.sound = !S.set.sound; const on = k === 'mus' ? S.set.music : S.set.sound; save(); soundSettings(); SFX.pop(); b.textContent = on ? 'An' : 'Aus'; b.className = 'btn sm ' + (on ? 'mint' : 'ghost'); return false; }
       if (k === 'showr') { m.querySelector('#rc').style.display = 'block'; b.remove(); return false; }
     }
   });

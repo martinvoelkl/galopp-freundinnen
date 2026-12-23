@@ -6,6 +6,26 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [2.4.0] – 2026-12-23
+
+Das Klang-Update: echte Aufnahmen und eigene Musik statt Pieptönen. Spielstände und Datenbank bleiben unverändert.
+
+### Neu
+- **Musik:** ein ruhiges Stück für Stall und Menüs, eins für die Rennen und eins für Bosspferde, gespielt mit echten Instrumenten (Streicher, Flöte, Harfe, Hörner, Glockenspiel, Schlagwerk). Im Rennen kommen mit jeder Tempo-Stufe mehr Instrumente dazu. Im Dezember klingen im Stall Schellen mit.
+- **Hufschläge**, die genau dann zu hören sind, wenn ein Huf im Bild aufsetzt: Viertakt im Schritt, Zweitakt im Trab, Dreischlag mit Pause im Galopp. Wiese, Sand, Schnee und Pflaster klingen verschieden, Mitreiterinnen hört man aus ihrer Richtung.
+- **Umgebung:** Vögel, Wellen, Grillen und Eule, Regenwald, Wind, Regen, Schnee und ein Stall mit raschelndem Heu.
+- **Fanfare mit Applaus** für den ersten Platz, eine kleinere für die anderen Plätze.
+
+### Verbessert
+- Wiehern, Schnauben, Kauen, Trinken, Putzen und Hufe auskratzen sind jetzt eigene Geräusche.
+- Münzen spielen eine Tonleiter, die zur Rennmusik passt. Lange Münzreihen werden leiser.
+- In den Einstellungen gibt es getrennte Schalter für **Musik** und **Geräusche**. Wer den Ton vorher ausgeschaltet hatte, hört auch keine Musik.
+- Der Ton pausiert, sobald das Spiel im Hintergrund ist.
+
+### Technik
+- Klänge (rund 6 MB) liegen auf dem Handy in einem eigenen Speicher und werden bei späteren Updates nicht neu geladen. Auch ohne Netz spielt die Musik.
+- Herkunft aller Aufnahmen und Hinweise zum Austauschen: `docs/KLANG.md`.
+
 ## [2.3.1] – 2026-12-23
 
 Die Pferde laufen jetzt natürlich. Spielstände und Datenbank bleiben unverändert.

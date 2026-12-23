@@ -3,12 +3,14 @@
 const VERSION = '__VERSION__';
 const CACHE = 'galopp-' + VERSION;
 const ASSETS = __ASSETS__;
+// Klänge und Musik sind groß und ändern sich selten: Sie liegen in einem eigenen Cache und werden bei einem Spiel-Update nicht neu geladen
+const SOUNDS = 'gf-klang-__SOUNDS__';
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('galopp-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => (k.startsWith('galopp-') && k !== CACHE) || (k.startsWith('gf-klang-') && k !== SOUNDS)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
@@ -18,6 +20,10 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate' || url.pathname === '/version.js') {
     e.respondWith(fetch(req).then(r => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req.mode === 'navigate' ? '/' : req, cp)); } return r; })
       .catch(() => caches.match(req.mode === 'navigate' ? '/' : req)));
+    return;
+  }
+  if (url.pathname.startsWith('/snd/')) {
+    e.respondWith(caches.open(SOUNDS).then(c => c.match(req).then(hit => hit || fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok) c.put(req, r.clone()); return r; }))));
     return;
   }
   // Alles andere ist pro Version unveränderlich: erst der Cache DIESER Version, dann Netz (nie Dateien einer älteren Version)

@@ -4,6 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
+const crypto = require('node:crypto');
 const { openDb } = require('./db');
 const { createApi, HttpError } = require('./api');
 
@@ -30,7 +31,7 @@ const cfg = {
 const db = openDb(cfg.dataDir);
 const { routes, config } = createApi(db, cfg);
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.mp3': 'audio/mpeg' };
 const SEC = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
@@ -48,8 +49,11 @@ function listAssets(dir, base) {
   }
   return out;
 }
-const ASSETS = ['/', ...listAssets(PUB, '').filter(u => u !== '/index.html'), '/version.js'];
-const SW = fs.readFileSync(path.join(PUB, 'sw.template.js'), 'utf8').replace('__VERSION__', VERSION).replace('__ASSETS__', JSON.stringify(ASSETS));
+const FILES = listAssets(PUB, ''), isSound = u => u.startsWith('/snd/');
+const ASSETS = ['/', ...FILES.filter(u => u !== '/index.html' && !isSound(u)), '/version.js'];
+// Prüfsumme über alle Klänge: Nur wenn sich daran etwas ändert, laden die Handys sie neu
+const soundSum = FILES.filter(isSound).sort().reduce((h, u) => h.update(u).update(fs.readFileSync(path.join(PUB, u))), crypto.createHash('sha1')).digest('hex').slice(0, 10);
+const SW = fs.readFileSync(path.join(PUB, 'sw.template.js'), 'utf8').replace('__VERSION__', VERSION).replace('__ASSETS__', JSON.stringify(ASSETS)).replace('__SOUNDS__', soundSum);
 
 const cache = new Map();
 function fileEntry(fp) {

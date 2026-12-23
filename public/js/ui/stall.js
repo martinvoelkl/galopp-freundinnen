@@ -57,16 +57,16 @@ function careAct(v) {
   if (v === 'feed') {
     const fb = 1 + (S.park.futter || 0) * .15;
     modal(`<h2>Füttern</h2><p class="muted center" style="margin:4px 0 8px">Was bekommt ${esc(hs.name)}?</p>` + FOOD.map(f => `<button class="opt row" data-m="${f.id}" ${S.coins < f.p ? 'disabled style="opacity:.5"' : ''}><span class="ic">${ico(f.ico)}</span><span class="grow">${esc(f.n)}<br><span class="muted small">Futter +${Math.round(f.f * fb)}${f.w ? ` · Wasser +${f.w}` : ''} · Liebe +${f.l}</span></span><span class="row" style="gap:4px">${f.p ? `<span class="ic sm">${ico('coin')}</span>${f.p}` : 'gratis'}</span></button>`).join(''),
-      { on: k => { const f = FOOD.find(x => x.id === k); if (!f || !pay(f.p)) return; addCare(hs, 'futter', f.f * fb); addCare(hs, 'wasser', f.w); addCare(hs, 'liebe', f.l); addBond(hs, 1); foalCare(hs); track('feed'); track('care'); ST.anim = { k: 'eat', t: 1.8, ico: f.ico }; ST.emote = 'love'; ST.emT = 2; checkBadges(); save(); rerender(); } });
+      { on: k => { const f = FOOD.find(x => x.id === k); if (!f || !pay(f.p)) return; addCare(hs, 'futter', f.f * fb); addCare(hs, 'wasser', f.w); addCare(hs, 'liebe', f.l); addBond(hs, 1); foalCare(hs); track('feed'); track('care'); ST.anim = { k: 'eat', t: 1.8, ico: f.ico }; setTimeout(SFX.munch, 350); ST.emote = 'love'; ST.emT = 2; checkBadges(); save(); rerender(); } });
     return;
   }
-  if (v === 'drink') { if (hs.care.wasser >= 98) { toast(`${hs.name} hat keinen Durst.`); return; } addCare(hs, 'wasser', 60); foalCare(hs); track('care'); ST.anim = { k: 'drink', t: 1.8 }; SFX.pop(); save(); rerender(); return; }
+  if (v === 'drink') { if (hs.care.wasser >= 98) { toast(`${hs.name} hat keinen Durst.`); return; } addCare(hs, 'wasser', 60); foalCare(hs); track('care'); ST.anim = { k: 'drink', t: 1.8 }; SFX.drink(); save(); rerender(); return; }
   if (v === 'pet') { petHorse(0, -82); return; }
   if (v === 'saddle') { hs.saddled = !hs.saddled; SFX.buy(); if (hs.saddled) { ST.anim = { k: 'saddle', t: .9 }; toast(`${hs.name} ist gesattelt und startklar!`); } save(); rerender(); }
 }
 function petHorse(lx, ly) {
   const hs = horseState(); if (ST.petCd > 0) return; ST.petCd = .3;
-  const got = addCare(hs, 'liebe', 4); SFX.pop(); track('pet');
+  const got = addCare(hs, 'liebe', 4); SFX.pop(); if (Math.random() < .22) SFX.snort(); track('pet');
   if (got > 0) { addBond(hs, .5); foalCare(hs); }
   ST.parts.push({ x: lx, y: ly, t: 1.1, k: 'heart' });
   if (got <= 0 && Math.random() < .3) toast(`${hs.name} fühlt sich rundum geliebt!`);
@@ -101,7 +101,7 @@ function stallPointer(e, type) {
   const ct = stallCat(r.width, r.height); if (Math.abs(e.clientX - r.left - ct.x) < 30 && Math.abs(e.clientY - r.top - ct.y + 8) < 24) { ST.cat = 4; SFX.pop(); for (let i = 0; i < 3; i++) ST.parts.push({ x: (ct.x - 18 + i * 12 - g.x) / s, y: (ct.y - 26 - i * 4 - g.y) / s, t: 1 + i * .15, k: 'heart' }); return; }
   if (ST.mode === 'hoof') {
     const hv = ST.hooves.find(h => !h.ok && Math.hypot(h.x - lx, h.y - ly) < 16);
-    if (hv) { hv.ok = 1; addCare(hs, 'hufe', 26); SFX.pop(); for (let i = 0; i < 5; i++) ST.parts.push({ x: hv.x, y: hv.y - 4, t: .7, k: 'pebble', vx: (Math.random() - .5) * 60, vy: -40 - Math.random() * 40 }); updCareBars(); save(); }
+    if (hv) { hv.ok = 1; addCare(hs, 'hufe', 26); SFX.scrape(); for (let i = 0; i < 5; i++) ST.parts.push({ x: hv.x, y: hv.y - 4, t: .7, k: 'pebble', vx: (Math.random() - .5) * 60, vy: -40 - Math.random() * 40 }); updCareBars(); save(); }
     if (ST.hooves.every(h => h.ok)) { hs.care.hufe = Math.max(hs.care.hufe, 100); addBond(hs, 1); foalCare(hs); track('hoof'); track('care'); ST.mode = null; toast('Alle Hufe sind sauber ausgekratzt!'); SFX.win(); save(); rerender(); }
     return;
   }

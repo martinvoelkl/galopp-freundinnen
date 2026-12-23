@@ -116,7 +116,7 @@ async function startRace(L, ghostRaw, X) {
   else setBanner(ghost ? `Geisterrennen gegen ${ghost.name}!\nIhre Bestzeit: ${ghost.time.toFixed(1)} s` : `${I.w.land === 'Event' ? 'Event' : I.w.land} · ${I.name}${I.hero ? ' · ' + HERO_N[I.hero] : ''}`, 2.6);
   if (P.md.k === 'grumpy' || P.md.k === 'angry') float(`${horseState().name} ist ${P.md.n.toLowerCase()} …`, '#ffd1e3', 40);
   if (ghost) track('ghost');
-  SFX.neigh();
+  raceMusic(); SFX.neigh();
 }
 function setBanner(txt, dur) { R.banner = { txt, t: dur }; }
 function float(txt, col, dy, big) { R.fl.push({ x: R.px + 10, y: R.y + 110 + (dy || 0), txt, col: col || '#fff', t: 1.3, big }); }
@@ -161,10 +161,10 @@ function jump() {
 }
 function togglePause() {
   if (G.mode !== 'race' || R.done) return;
-  R.paused = !R.paused;
+  R.paused = !R.paused; pauseSound(R.paused);
   if (R.paused) modal(`<h2>Pause</h2><p class="muted center">${esc(R.I.w.n)} · ${esc(R.I.name)}</p>
     <div class="acts"><button class="btn mint" data-m="go">Weiter reiten</button><button class="btn ghost" data-m="again">Neu starten</button><button class="btn ghost" data-m="quit">Aufgeben</button></div>`,
-    { dismiss: false, now: true, on: k => { R.paused = false; if (k === 'again') startRace(R.L, R.ghostRaw); if (k === 'quit') { R.done = true; goHub(TAB === 'goals' ? 'goals' : 'race'); } } });
+    { dismiss: false, now: true, on: k => { R.paused = false; pauseSound(false); if (k === 'again') startRace(R.L, R.ghostRaw); if (k === 'quit') { R.done = true; goHub(TAB === 'goals' ? 'goals' : 'race'); } } });
 }
 function dust(n) { for (let i = 0; i < n; i++) R.fx.push({ x: R.px - 10 + Math.random() * 30, y: 2, vx: -60 - Math.random() * 80, vy: 30 + Math.random() * 60, t: .5, m: .5, k: 'dust', c: R.w.gr.track }); }
 // ---------- Ambiente ----------
@@ -238,7 +238,7 @@ function updRace(dt) {
   let d = TIERS[R.tier].d; if (R.tier === 4) d *= 1 - (P.turboSave || 0); if (d < 0) d *= P.quelle || 1; if (R.turbo > 0) { R.turbo -= dt; if (R.tier === 4) d = 0; }
   if (R.tier === 4 && !R.fin) R.turboT += dt;
   R.st = clamp(R.st - (d > 0 ? d * P.drain : d * P.regen) * dt, 0, P.stMax);
-  if (R.st <= 0 && R.tier >= 2 && !R.fin) { R.tier = 1; R.exh = true; float('Puh! Zu erschöpft …', '#ffd1e3', 10); SFX.down(); }
+  if (R.st <= 0 && R.tier >= 2 && !R.fin) { R.tier = 1; R.exh = true; float('Puh! Zu erschöpft …', '#ffd1e3', 10); SFX.snort(); }
   if (R.exh && R.st > P.stMax * .3 * (1 - Math.min(.6, P.exhRec || 0))) { R.exh = false; float('Wieder fit!', '#d9f7ef', 10); }
   R.px += R.spd * dt; R.ph += stepPh(R.spd * dt, R.gait, HS * (horseDef().size || 1));
   if (!R.ground) { R.vy -= GRAV * dt; R.y += R.vy * dt; if (R.y <= 0) { R.y = 0; R.vy = 0; R.ground = true; R.airJ = 0; R.ph = LAND_PH; SFX.land(); dust(4); if (R.jbuf > 0) jump(); } }
@@ -302,7 +302,7 @@ function updRace(dt) {
     R.fin = true; R.finT = R.t;
     const times = R.rivals.map(r => r.ghost ? r.time : r.fin != null ? r.fin : R.t + (R.len - r.x) / r.v);
     R.place = 1 + times.filter(t => t < R.t).length;
-    R.endT = R.t + 2.3; SFX.win();
+    R.endT = R.t + 2.3; if (R.place === 1) SFX.fanfare(); else SFX.place();
     for (let i = 0; i < 90; i++) R.fx.push({ x: R.px + 60 + Math.random() * 200, y: 120 + Math.random() * 200, vx: (Math.random() - .5) * 200, vy: Math.random() * 150, t: 2.5, m: 2.5, k: 'conf', c: RAINBOW[i % 6], r: Math.random() * 6 });
     setBanner(R.X ? (R.X.kind === 'raid' ? 'Ziel erreicht!' : R.place === 1 ? 'Gewonnen!' : 'Knapp verloren!') : R.place === 1 ? '1. Platz!' : `${R.place}. Platz`, 3);
   }
@@ -312,17 +312,17 @@ function updRace(dt) {
   R.fl.forEach(f => { f.t -= dt; f.y += 34 * dt; }); R.fl = R.fl.filter(f => f.t > 0);
   if (R.banner && R.banner.t < 90) { R.banner.t -= dt; if (R.banner.t <= 0) R.banner = null; }
   R.shake = Math.max(0, R.shake - dt * 30);
-  updAmb(dt);
+  updAmb(dt); raceSound(slow);
 }
 function crash(o, gap) {
   if (R.inv > 0) return;
   o.hit = true;
   if (R.shN > 0) { R.shN--; R.inv = .8; SFX.power(); float('Schild hat dich geschützt!', '#7fd4ff', 30, 1); return; }
   if (R.phoenix > 0) { R.phoenix--; R.inv = 1; SFX.power(); float('Phönixfeder!', '#ff8a2a', 30, 1); for (let i = 0; i < 22; i++) R.fx.push({ x: R.px, y: 50, vx: (Math.random() - .5) * 240, vy: Math.random() * 220, t: .9, m: .9, k: 'fire', c: '#ff8a2a' }); return; }
-  R.hearts--; R.crashes++; R.inv = 1.6; R.stumble = R.P.stumble; R.shake = 8; SFX.crash(); vib(90);
+  R.hearts--; R.crashes++; R.inv = 1.6; R.stumble = R.P.stumble; R.shake = 8; if (gap) SFX.splash(); SFX.crash(); vib(90);
   if (gap) for (let i = 0; i < 16; i++) R.fx.push({ x: R.px, y: 4, vx: (Math.random() - .5) * 200, vy: 80 + Math.random() * 160, t: .6, m: .6, k: 'spark', c: R.w.id === 'west' ? '#c98f4f' : '#bfe6ff' });
   float(gap ? 'Platsch!' : 'Autsch!', '#ffffff', 20, 1);
-  if (R.hearts <= 0) { R.over = true; R.endT = R.t + 1.6; setBanner(`Oh nein! ${horseState().name} braucht eine Pause.`, 3); }
+  if (R.hearts <= 0) { R.over = true; endMusic(2.6); SFX.down(); R.endT = R.t + 1.6; setBanner(`Oh nein! ${horseState().name} braucht eine Pause.`, 3); }
 }
 // ---------- Zeichnen ----------
 function renderRace() {
