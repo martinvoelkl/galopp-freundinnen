@@ -6,6 +6,19 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [2.6.0] – 2026-12-23
+
+Echte Stimmen, echte Instrumente: Die 24 Landesmusiken klingen jetzt nach Menschen statt nach Computer. Die Stücke selbst, Spielstände und Datenbank bleiben unverändert.
+
+### Neu
+- **Es wird gesungen:** ein Rufchor auf Suaheli in Kenia, ein Männerchor auf Isländisch, ein Frauenchor auf Bulgarisch im Zauberwald, ein Samba-Chor, ein Jodler, ein Chor in den Wolken und echter Kehlkopfgesang in der Mongolei.
+- **Alle Instrumente neu eingespielt** mit Aufnahmen echter Instrumente: Fiddle, Akkordeon, Dudelsack, Banjo, Westerngitarre, Mandoline mit echtem Tremolo, Sitar, Tabla, Erhu, Guzheng, Steeldrums, Spieluhr und mehr. Töne sind wie bei Menschen gebunden, gestoßen oder kurz gespielt.
+- Einstellungen: „Wer singt und spielt hier?“ nennt die Quellen.
+
+### Technik
+- Gleiche Dateinamen, Längen und Größen wie bisher. Die Handys laden nur die geänderten Klänge neu.
+- Das SoundFont-Paket unter MIT-Lizenz wird nicht mehr verwendet. Quellen, Bedingungen und Liedtexte: `docs/KLANG.md`.
+
 ## [2.5.0] – 2026-12-23
 
 Musikalische Weltreise: Jedes Land hat jetzt seine eigene Rennmusik. Spielstände und Datenbank bleiben unverändert.

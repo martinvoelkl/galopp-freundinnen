@@ -1,4 +1,5 @@
 from land import *
+from chor import *
 ALL={}
 def song(f): ALL[f.__name__]=f; return f
 B8=lambda *a:' '.join(a)
@@ -105,19 +106,23 @@ def guilin():
 def fade_(x): x=x.copy(); n=int(.5*SR); x[-n:]*=np.linspace(1,0,n)[:,None]**2; return x
 @song
 def forest():
-    s=Song('forest','Ratschenitza, der 7/8-Tanz vom Balkan',428,364,COIN['nik'],bar=7,takt='7/8 (2+2+3)',bpm='214 in Achteln-Paaren',instr='Kaval, Gadulka, Tambura, Frauenchor, Dudelsack, Tapan, Zauberglöckchen')
+    s=Song('forest','Ratschenitza, der 7/8-Tanz vom Balkan',428,364,COIN['nik'],bar=7,takt='7/8 (2+2+3)',bpm='214 in Achteln-Paaren',instr='Frauenchor auf Bulgarisch, Kaval, Gadulka, Tambura, Dudelsack, Tapan, Zauberglöckchen')
     A="d2efgfe|d2efg3|a2gfefg|f2e2d3|a2abc'ba|g2gabag|f2gagfe|d2d2d3|"; B="a4a3|b2a2g3|a4f3|e7|d4e3|f2g2a3|g2f2e3|d7|"; C="dedfgag|efefgfe|dfgabag|a2a2a3|c'bagagf|gfedefg|fedcdef|d2d2d3|"
     cA='Dm E Dm Dm Am E Dm Dm'; cB='Dm E Dm Am Dm Dm E Dm'; cC='Dm E Dm Am Am E Dm Dm'; k='Dnik'
-    s.part('kav',75,g=0,pan=.1,rev=.45,mono=True,vib=(16,5.4,.2),slide=.5,hp_=220); s.part('gad',110,g=-4,pan=-.25,rev=.35); s.part('tamb',(8,25),g=-5,pan=-.38,rev=.18,strum=.006,leg=.55); s.part('chor',52,g=0,pan=-.12,rev=.6,hp_=180,slide=.6,mono=True); s.part('cho2',52,g=-2,pan=.2,rev=.6,hp_=160); s.part('akk',21,g=-2,pan=.2,rev=.25,hp_=150); s.part('bass','bass',g=-5,rev=.1,hp_=38); s.part('cel',8,g=-9,pan=.42,rev=.6)
+    s.part('kav',75,g=0,pan=.1,rev=.45,mono=True,vib=(16,5.4,.2),slide=.5,hp_=220); s.part('gad',110,g=-4,pan=-.25,rev=.35); s.part('tamb',(8,25),g=-5,pan=-.38,rev=.18,strum=.006,leg=.55); s.part('akk',21,g=-2,pan=.2,rev=.25,hp_=150); s.part('bass','bass',g=-5,rev=.1,hp_=38); s.part('cel',8,g=-9,pan=.42,rev=.6)
     s.part('gai',109,'d',g=-2,pan=.22,rev=.28,hp_=200); s.part('str','vln','d',g=-2,pan=-.3,rev=.4); s.part('spi','vcsp','d',g=-7,pan=.3,rev=.2); s.part('kl',71,'d',g=-5,pan=.35,rev=.3)
-    s.comp('cel','Dm Dm Dm Dm','5432345',0,vel=.55,lo=74); s.comp('cho2','D5 D5 D5 D5','x------',0,vel=.45,lo=62,n=2)
+    s.comp('cel','Dm Dm Dm Dm','5432345',0,vel=.55,lo=74)
     for i,(m,c) in enumerate(((A,cA),(A,cA),(B,cB),(C,cC),(C,cC),(A,cA))):
         at=28+i*56
-        if m is B: s.mel('chor',m,at,.8,k=k,lead=True); s.second('cho2',m,c,at,.7,k=k,lo=3,hi=8); s.comp('cel',c,'5432345',at,vel=.55,lo=74); s.mel('str',m,at,.65,k=k); s.mel('kav',"z7|z7|z7|e2fgaba|z7|z7|z7|d2efgag|",at,.6,k=k)
+        if m is B: lead_(s,m,at,k); s.comp('cel',c,'5432345',at,vel=.55,lo=74); s.mel('str',m,at,.65,k=k); s.mel('kav',"z7|z7|z7|e2fgaba|z7|z7|z7|d2efgag|",at,.6,k=k)
         else:
             s.mel('kav' if m is A else 'akk',m,at,.78,k=k,lead=True); s.mel('gad',m,at,.65,k=k,tr=0); s.mel('gai',m,at,.65,k=k); s.mel('str',m,at,.62,k=k); s.second('kl',m,c,at,.6,k=k)
-            if i==5: s.second('cho2',m,c,at,.5,k=k); s.comp('cel',c,'5432345',at,vel=.5,lo=74)
+            if i==5: s.comp('cel',c,'5432345',at,vel=.5,lo=74)
     c=B8('Dm Dm Dm Dm',cA,cA,cB,cC,cC,cA); s.comp('tamb',c,'b.x.bxx',0,vel=.62,lo=55,bl=45); s.comp('bass',c,'b.f.b..',0,vel=.78,bl=33); s.comp('spi',c,'b.b.bbb',0,vel=.6,bl=43)
+    # „Конче, бързо мое, лети през гори, през поля, към зора“ (Pferdchen, mein schnelles, flieg durch Wälder, durch Felder, der Morgenröte entgegen)
+    b1=score(s,B,'k.o.n ch.e b.ax.r z.o m.o e l.e t.i p.r.e.z g.o r.i p.r.e.z p.o lj.a k.ax.m z.o r.a',140,k=k,tr=-12); b2=zweite(s,b1,cB,140,3,8); i0=akkorde(s,'D5 D5 D5 D5',0,62,2,v='oh'); e0=akkorde(s,cA,308,62,2,v='ah')
+    chor(s,'chor',[('SA',b1),('A',b2)],'bg',{0:[(-.05,-.3,1,0,9),(.12,.1,.9,8,14),(-.2,.35,.8,14,14)],1:[(-.1,.2,1,5,12)]},real=.9,text=1,dyn='f',g=0,rev=.55,hp_=130)
+    chor(s,'chorton',[('SA',i0[1]+e0[1]),('A',i0[0]+e0[0])],dyn='mf',g=-6,rev=.6,hp_=130)
     s.drum({'bodl':'X.x.X..','rim':'.x.x.xx'},0,52); s.drum({'bd':'X...X..','surdom':'x.x.x.x','dum':'X.x.X..','tek':'.x.x.xx','clap':'x.x.x..','tms':'x.x.x.x'},28,48,stem='d'); s.drum({'hb':'x'},0); s.drum({'hb':'x'},14); s.drum({'hb':'x'},140); s.drum({'crash':'x'},28); s.drum({'crash':'x'},140); s.drum({'crash':'x'},196)
     return s
 @song
@@ -125,14 +130,14 @@ def clouds():
     s=Song('clouds','Schwebender Himmelswalzer',336,280,COIN['lyd'],bar=10,takt='5/4 (3+3+2+2), lydisch',bpm='168',instr='Spieluhr, Celesta, Harfe, Flöte, Chor, Handglocken, Streicher')
     A="a3g3f2e2|d6A4|a3b3c'2b2|a10|f3a3g2f2|e6c4|d3e3f2g2|a10|"; B="d'3c'3b2a2|b6g4|c'3b3a2g2|f10|d'3c'3b2a2|e'6d'4|c'3b3g2b2|a10|"
     cA='D D A D Bm A E A'; cB='Bm E A D Bm A E A'; cC='D E D E'; k='Dlyd'
-    s.part('spi',10,g=0,pan=.12,rev=.5,tr=12,leg=1.5); s.part('cel',8,g=-3,pan=-.2,rev=.5,leg=1.4); s.part('fl',73,g=-1,pan=.05,rev=.5,vib=(16,5.2,.3)); s.part('hf','harp',g=-3,pan=-.35,rev=.4); s.part('chor',52,g=-9,pan=.1,rev=.6,hp_=160); s.part('str',49,g=-10,pan=-.1,rev=.5); s.part('hg','chimes',g=-9,pan=.4,rev=.7); s.part('ba','vcpz',g=-7,rev=.25,hp_=40)
+    s.part('spi',10,g=0,pan=.12,rev=.5,tr=12,leg=1.5); s.part('cel',8,g=-3,pan=-.2,rev=.5,leg=1.4); s.part('fl',73,g=-1,pan=.05,rev=.5,vib=(16,5.2,.3)); s.part('hf','harp',g=-3,pan=-.35,rev=.4); s.part('str',49,g=-10,pan=-.1,rev=.5); s.part('hg','chimes',g=-9,pan=.4,rev=.7); s.part('ba','vcpz',g=-7,rev=.25,hp_=40)
     s.part('vl','vln','d',g=-1,pan=-.25,rev=.5); s.part('pz','vlnpz','d',g=-5,pan=.35,rev=.35); s.part('hr','horn','d',g=-4,pan=.3,rev=.5); s.part('glo','glock','d',g=-8,pan=.4,rev=.5)
     s.comp('cel','D E D E','1353214353',0,vel=.55,lo=74)
     for i,(m,c) in enumerate(((A,cA),(B,cB),(A,cA))):
         at=40+i*80; s.mel('fl' if i==1 else 'spi',m,at,.76,k=k,lead=True); s.mel('cel',m,at,.6,k=k,tr=0); s.mel('vl',m,at,.7,k=k); s.second('hr',m,c,at,.6,tr=-12,k=k); s.mel('glo',m,at,.5,tr=12,k=k)
         if i==2: s.mel('fl',m,at,.55,k=k); 
         if i==1: s.mel('spi',"a10|b10|c'10|a10|b10|c'10|b10|a10|",at,.45,k=k)
-    c=B8(cC,cA,cB,cA); s.comp('hf',c,'1354635435',0,vel=.55,lo=50); s.comp('chor',c,'x---------',0,vel=.5,lo=62,n=3); s.comp('str',c,'x---------',0,vel=.5,lo=50,n=4); s.comp('ba',c,'b..f..b.f.',0,vel=.68,bl=38); s.comp('pz',c,'x..x..x.x.',0,vel=.58,lo=62)
+    c=B8(cC,cA,cB,cA); s.comp('hf',c,'1354635435',0,vel=.55,lo=50); ak=akkorde(s,c,0,lo=54,n=4,v=['oo']*12+['ah']*8+['oo']*8); chor(s,'chor',[('S',ak[3]),('A',ak[2]),('T',ak[1]),('B',ak[0])],dyn='p',g=-6,rev=.6,hp_=110); s.comp('str',c,'x---------',0,vel=.5,lo=50,n=4); s.comp('ba',c,'b..f..b.f.',0,vel=.68,bl=38); s.comp('pz',c,'x..x..x.x.',0,vel=.58,lo=62)
     s.mel('hg',"d'10|z10|a10|z10|",0,.6); 
     for q in range(40,280,40): s.mel('hg',"a10|z10|",q,.45)
     s.drum({'shk':'x..x..x.x.'},40,24); s.drum({'jing':'x..x..x.x.','taiko':'x.....x...','shk':'xooxooxoxo','bodm':'x..x..x.x.','trio':'x.........'},0,28,stem='d'); s.drum({'hb':'x'},0); s.drum({'hb':'x'},120); s.drum({'fing':'x'},40); s.drum({'crash':'x'},120)

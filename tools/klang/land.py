@@ -67,6 +67,10 @@ class Song:
         if p>s.n: w=(p-s.n)*s.e1; p=s.n
         return float(np.interp(p*s.R_,np.arange(len(s.cum)),s.cum))+w
     def part(s,name,src,stem='b',g=0,pan=0,rev=.25,hp_=60,lp_=None,mono=False,vib=None,leg=.96,trem=0,font='M',hum=.005,strum=0,det=0,tr=0,slide=0,layer=None):
+        u=UM.get(s.id,{}).get(name) if not os.environ.get('ALT') else None
+        if u: # echte Aufnahme statt GM-Klang
+            u,kw=u if isinstance(u,tuple) else (u,{}); src=u; I_=WI(u); det=0; mono=False; tr=kw.get('tr',tr); lp_=kw.get('lp_',lp_)
+            if hasattr(I_,'line'): trem=0 if u in('mandotrem','pipatrem') else trem; vib=None if I_.nvib or not vib else (vib[0]*.7,vib[1],vib[2]+.06); leg=max(leg,.93) if u not in('tuba','posaune','blech') else leg
         s.parts[name]=dict(src=src,stem=stem,g=g,pan=pan,rev=rev,hp=hp_,lp=lp_,mono=mono,vib=vib,leg=leg,trem=trem,font=font,hum=hum,strum=strum,det=det,tr=tr,slide=slide,ev=[],layer=layer); return name
     def nt(s,part,t0,t1,p,v,bend=None): s.parts[part]['ev'].append((t0,max(t1,t0+.03),p,float(np.clip(v,.05,1)),bend))
     def raw(s,part,pos,dur,p,v): # einzelner Ton an Position pos (Achtel)
@@ -188,7 +192,9 @@ class Song:
         for n,P_ in s.parts.items():
             if not P_['ev'] or n in A: continue
             if P_['src']=='!': A[n]=P_['arr'].astype(np.float64); continue
-            y=np.zeros((s.N,2),np.float32); src=P_['src']
+            src=P_['src']
+            if isinstance(src,str) and src[0]!='*' and hasattr(WI(src),'line'): A[n]=WI(src).line([e for e in P_['ev']],s.N,s.g); continue
+            y=np.zeros((s.N,2),np.float32)
             for i_,(t0,t1,p,v,bd) in enumerate(P_['ev']):
                 if not isinstance(src,str): z=FZ(src); o=z.note(p+P_['det']/100,t1-t0,v,0,None,None,bd); ld=z.lead
                 elif src[0]=='*': 
@@ -243,7 +249,10 @@ def FZ(pr):
 IR_L=reverb_ir(1.7,5200,21)
 from worldkit import dk,WORLD_INST
 DK=dk(); _I={}
+from echt import INSTR,INSTR_
+from umbau import UM
 def WI(n):
+    if n in INSTR: return INSTR_(n)
     if n in WORLD_INST and n not in _I: _I[n]=WORLD_INST[n](); _I[n].lead={'psalt':.05,'mundh':.03}.get(n,0)
     if n not in _I: _I.update(load())
     return _I[n]

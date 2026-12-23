@@ -38,6 +38,9 @@ def build():
     add('tin',[modal([(S0,1,.32),(2*S0,.55,.26),(3*S0,.2,.14)],(.25,900,4000,.012),.8) for _ in range(2)],-9,.22,.15,120)
     add('te',[modal([(S0*1.3,.35,.03),(S0*2.45,.4,.025),(S0*3.6,.3,.02)],(.9,700,4500,.018),.15) for _ in range(3)],-12,.22,.12,150)
     gls=lambda a,b,tt:(lambda u:1+a*np.exp(-u/.02)+b*np.clip((u-.05)/tt,0,1)*np.exp(-np.clip(u-.05-tt,0,9)/.3)); add('ge',[modal([(82,1,.34),(165,.5,.22),(248,.22,.12),(330,.12,.07)],(.35,250,1400,.012),.9,gls(.12,q,.14)) for q in (.32,.42,.24)],-3,-.2,.15,45); add('gem',[modal([(88,1,.09),(176,.6,.07),(264,.3,.05)],(.5,250,1500,.012),.3)],-8,-.2,.12,50); add('ke',[modal([(140,.4,.02)],(1,500,2600,.016),.12) for _ in range(2)],-14,-.2,.12,150)
+    # echte Tabla (Freesound, CC0, aus der Sonic-Pi-Sammlung), auf D gestimmt
+    TB=os.environ.get('QUELLEN',KLANG+'/quellen')+'/sonicpi/etc/samples/tabla_'; tb=lambda ns,r=1.048,t=9,rl=.08:[ct(rt(trim(rd(TB+n+'.flac'),.03),r),t,rl) for n in ns.split()]
+    add('na',tb('na na_s'),-8,.22,.15,120); add('tin',tb('na_o tun1 tun2',t=1.3,rl=.4),-9,.22,.15,120); add('te',tb('te1 te2 te_m te_ne'),-12,.22,.12,150); add('ge',tb('ghe4 ghe2 ghe3 ghe7',1.,1.2,.4),-3,-.2,.15,45); add('gem',tb('ghe8 ghe1',1.,.32,.12),-8,-.2,.12,50); add('ke',tb('ke3 re dhec'),-12,-.2,.12,120)
     # Cuíca: gleitender Reibeton
     def cui(f0,f1,t): u=np.arange(int(t*SR))/SR; f=f0+(f1-f0)*np.sin(np.minimum(1,u/t)*np.pi/2); ph=2*np.pi*np.cumsum(f)/SR; x=np.sin(ph)+.5*np.sin(2*ph)+.28*np.sin(3*ph)+.12*np.sin(5*ph); x*=np.minimum(1,u/.012)*np.clip((t-u)/.05,0,1)*(1+.1*bp(Rg.standard_normal((len(u),1)),20,60)[:,0]); return np.repeat(x[:,None],2,1).astype(np.float32)
     add('cuh',[cui(520,760,.13),cui(560,800,.12)],-14,-.5,.25,200); add('cul',[cui(430,330,.2),cui(450,340,.19)],-14,-.5,.25,200)

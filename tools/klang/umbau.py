@@ -1,0 +1,28 @@
+# Welche echte Aufnahme spielt welche Stimme. Alles, was hier nicht steht, war schon vorher eine echte Aufnahme.
+O=lambda n,**k:(n,k)
+UM=dict(
+ farm=dict(akk='akk',kla='klarinette',tuba='tuba',git='nylon',hack='hackbrett',trp='trompete',kl2='klarinette'),
+ steppe=dict(morin='pferdegeige',igil='solocello',hr='hoerner',vlh='streich',bass='kbass'),
+ desert=dict(ney='hauch',str='streich',qan='qanun',oud='oud',oud2='oud',strh='streich',strl='celli',bas='celli',qan2='qanun'),
+ beach=dict(pan1='pan',pan2='pan',pan3='pan',uku='ukulele',bass='kbass',fl='querfl',br='blech',git='martin'),
+ scot=dict(pipe='dudel',harm='dudel',dro=O('bordun',lp_=None),fid='fidel',fid2='fidel',git='martin',bass='kbass',str='celli'),
+ tusc=dict(man='mandotrem',akk='musette',git='nylon',bass='kbass',vio='violine',picc='piccolo',kl='klarinette',strum='mandoline'),
+ norway=dict(har='fidel',bord='fidel',nyk='solocello',vl2='geigen',tief='celli',hrn='hoerner'),
+ west=dict(fid='fidel',fid2='fidel',ban='banjo',ban2='banjo5',git='martin',bass='kbass',man='mandoline',pno='honky'),
+ japan=dict(shaku='hauch',koto='koto',kot2='koto',bk='kotobass',shami='shami',sha2='shami',fue='dizi',str='streich'),
+ kenya=dict(git1='martin',git2='nylon',bass='kbass',fl='flnv'),
+ jungle=dict(fl='querfl',pic='piccolo',cav='cavaco',git='nylon',bass='kbass',br='blech'),
+ paris=dict(mus='musette',mu2='musette',mu3='musette',git='martin',bass='kbass',kla='klarinette',pno='fluegel',vl='geigen',vc='celli'),
+ iceland=dict(fid='fidel',pos='posaune',hr='hoerner',ba='kbass'),
+ ireland=dict(wh='whistle',fid='fidel',fi2='fidel',pip='dudel',akk='akk',git='martin',bass='kbass',str='celli'),
+ nl=dict(org='orgel',org2='orgel8',pfe='piccolo',akk='akk',tuba='tuba',trp='trompete',xyl='xylo',tur='tubular'),
+ swiss=dict(oer='akk',oe2='akk',hack='hackbrett',hac2='hackbrett',git='nylon',kla='klarinette',kl2='klarinette',trp='trompete',alp='alphorn',ech='alphorn',fl='bratschen'),
+ greece=dict(bou='bouzouki',bo8='bouzouki',bo2='bouzouki',bag='mandoline',git='nylon',akk='akk',vl='fidel',bass='kbass',str='celli'),
+ canada=dict(fid='fidel',fi2='fidel',mel='akk',ban='banjo',git='martin',pno='honky',bass='kbass'),
+ pampa=dict(ban='bando',gi1='nylon',gi2='nylon',gi3='martin',vio='violine',vi2='violine',str='geigen',bass='kbass'),
+ outback=dict(con='akk',ko2='akk',fid='fidel',ban='banjo',git='martin',bass='kbass'),
+ india=dict(sit='sitar',si2=O('sitar',tr=-12),tan='tanpura',ban='bambus',san='santur',sar='erhu',str='streich',ta2='koto'),
+ guilin=dict(erhu='erhu',dizi='dizi',pipa='pipatrem',pi2='oud',suo='schalmei',yang='santur',zhe='guzheng',str='geigen'),
+ forest=dict(kav='kaval',gad='fidel',gai='dudel',akk='akk',tamb='tambura',kl='klarinette',cel='celesta',str='geigen',bass='kbass'),
+ clouds=dict(spi='spieluhr',cel='celesta',fl='querfl',str='streich',vl='geigen',hr='hoerner'),
+)

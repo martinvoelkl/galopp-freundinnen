@@ -54,15 +54,52 @@ Jedes Land hat ein eigenes, für das Spiel neu geschriebenes Stück im Stil sein
 
 Länge, Münztöne und Angaben stehen in `public/js/content/musik.js`. Wer ein Stück durch ein eigenes ersetzt, passt dort `n` an (Länge der Schleife in Abtastwerten bei 44,1 kHz, ohne den Überhang) und bei anderer Tonart die Münztöne `coin` (MIDI-Nummern).
 
+## Gesang
+
+In sieben Ländern wird gesungen. Drei Arten von Stimmen sind beteiligt:
+
+- **Chor:** 20 echte Sängerinnen und Sänger, Ton für Ton aufgenommen (VocalSet, als Chor aufbereitet von epic-choir). `chor.py` bindet die Einzeltöne zu Linien, wechselt die Vokale mit dem Text und übernimmt den Atem der Textstimme.
+- **Text und Jodler:** eine Computerstimme, die Singen gelernt hat (CHiAKi, DiffSinger). `sing.py` rechnet sie. Sie liegt über dem Chor, damit man Silben hört.
+- **Kehlkopfgesang:** echte Aufnahmen von Kargyraa und Sygyt, auf den Grundton D gestimmt.
+
+| Land | Text | Bedeutung |
+| --- | --- | --- |
+| Kenia | Twende, twende, haya, farasi. Farasi wangu, haya, anakimbia leo. | Suaheli: Los geht’s, auf, Pferd! Mein Pferd, auf, es läuft heute. |
+| Brasilien | La la iá, oba! | Samba-Silben |
+| Island | Hestur hleypur heim í dal, yfir fjöll og yfir sand, vindur syngur háan hljóm, fram um ís og land. Sólin rís há og hlý, nóttin fer fjöllum frá. Fljúg þú heim. | Isländisch: Das Pferd läuft heim ins Tal, über Berge und Sand, der Wind singt einen hohen Klang, hin über Eis und Land. Die Sonne steigt hoch und warm, die Nacht weicht von den Bergen. Flieg du heim. |
+| Schweiz | Jodelsilben | |
+| Zauberwald | Конче, бързо мое, лети през гори, през поля, към зора. | Bulgarisch: Pferdchen, mein schnelles, flieg durch Wälder, durch Felder, der Morgenröte entgegen. |
+| Wolkenreich | nur Vokale | |
+| Mongolei | Kehlkopfgesang ohne Text | |
+
+Die Texte sind für das Spiel geschrieben. Isländisch gibt es in der Computerstimme nicht, dort singt sie mit finnischen Lauten.
+
 ## Herkunft der Aufnahmen
 
-Fast alle Aufnahmen haben ihre Urheber mit CC0 freigegeben (gemeinfrei, auch ohne Namensnennung). Danke trotzdem! Die Landesmusik nutzt zusätzlich ein Instrumentenpaket unter MIT-Lizenz.
+Diese Quellen verlangen eine Namensnennung. Sie steht auch im Spiel unter Einstellungen, „Wer singt und spielt hier?“.
+
+| Quelle | Verwendet für | Bedingung |
+| --- | --- | --- |
+| [epic-choir](https://github.com/thepok/epic-choir) v1.0 von thepok | alle Chöre | Choir samples derived from VocalSet (Wilkins, Seetharaman, Wahl, Pardo 2018), CC BY 4.0, https://doi.org/10.5281/zenodo.1442513. Verändert: gestimmt, geschnitten, zu Linien verbunden |
+| [CHiAKi](https://chiaki.ch) v1.8.3 | gesungene Texte, Jodler | Vocal: CHiAKi (DiffSinger). Fertige Lieder dürfen in Spielen verwendet werden. Die Stimmdaten selbst liegen nicht in diesem Repository und dürfen nicht für sich weitergegeben werden |
+| [Music Box Samples](https://freesound.org/people/UbikPhonik/packs/11206/) von UbikPhonik | Spieluhr | CC BY 4.0, verändert: gestimmt |
+| [Philharmonia Orchestra](https://philharmonia.co.uk/resources/sound-samples/) | Mandoline (auch für Bouzouki, Pipa, Cavaquinho), Banjo-Melodien | frei für Musik jeder Art, die Einzeltöne dürfen nicht als Sammlung weitergegeben werden |
+
+Alle übrigen Aufnahmen haben ihre Urheber mit CC0 oder der Unlicense freigegeben (gemeinfrei, auch ohne Namensnennung). Danke trotzdem!
 
 | Sammlung | Verwendet für |
 | --- | --- |
-| [Versilian Community Sample Library](https://github.com/sgossner/VCSL), CC0 1.0 | Harfe, Strumstick, Kalimba, Glockenspiel, Marimba, Vibraphon, Handglocken, Schlagwerk, Pauken; Grundlage der Hufschläge |
-| [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), CC0 1.0 | Geigen, Bratschen, Celli, Kontrabass, Horn, Trompete, Flöte |
-| MuseScore_General SoundFont (S. Christian Collins), auf Grundlage von FluidR3 (Frank Wen, Michael Cowgill), MIT-Lizenz, Text in `docs/LIZENZ-SoundFont.txt` | Landesmusik: Akkordeon, Dudelsack, Sitar, Koto, Shamisen, Shakuhachi, Mandoline, Banjo, Steeldrums, Fiddle und weitere |
+| [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | Harfe, Strumstick, Kalimba, Mbira, Balafon, Glockenspiel, Marimba, Xylophon, Vibraphon, Glocken, Psalter, Dan Tranh (auch für Koto, Qanun), Blockflöten (Tin Whistle, Kaval), Drehorgel (Renaissance-Orgel), Mundharmonika (auch für Bandoneon), Flügel, Didgeridoo, Schlagwerk, Pauken; Grundlage der Hufschläge |
+| [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) | Solovioline (Fiddle, Hardangerfiedel, Gadulka), Geigen, Bratschen, Celli, Kontrabass, Horn (auch Alphorn), Trompete, Posaune, Tuba, Flöte (auch Ney, Shakuhachi, Bansuri), Piccolo (auch Dizi), Klarinette |
+| [Karoryfer Samples](https://github.com/sfzinstruments): Cello (mit Bigcat Instruments), Sneakybass, Aliexpress Erhu, Hungarian Zither | Pferdekopfgeige, Kontrabass, Erhu, Hackbrett und Santur |
+| [FreePats](https://github.com/freepats): Button Accordion HN, Bagpipe, Spanish Classical Guitar, Ukulele, Old Piano FB | Akkordeons, Dudelsäcke mit Bordun, Nylongitarre und Oud, Ukulele, Saloon-Klavier |
+| [ganjo](https://github.com/sfzinstruments/ganjo) von itsclipping | Banjo-Begleitung, Shamisen |
+| [Steel Drum](https://github.com/sfzinstruments/jlearman.SteelDrum) von Jeff Learman, Unlicense | Steeldrums |
+| [Discord SFZ GM Bank](https://github.com/sfzinstruments/Discord-SFZ-GM-Bank): Sitar und Shehnai von Narayan Bhagawan Raikar, Martin-Gitarre | Sitar, Tanpura, Suona, Westerngitarre |
+| [Sonic Pi](https://github.com/sonic-pi-net/sonic-pi/tree/dev/etc/samples), Tabla-Aufnahmen von Freesound | Tabla |
+| [XSXB-Band-Samples](https://github.com/sparklecatta-lang/XSXB-Band-Samples), Guzheng von Pufermufin (freesound.org/s/396868) | Guzheng |
+| [music-harness](https://github.com/enisn/music-harness): Overtone singing von nemaavla (freesound.org/s/240915, 240917), Kargyraa von Hjaarlmarch (732443), Erhu von tarane468 | Kehlkopfgesang, tiefe Töne der Erhu |
+| [instrument-tones](https://github.com/Goodboycat/instrument-tones), Celesta von stamperadam (freesound.org, Paket 6166) | Celesta |
 | [mod-sounds](https://github.com/AntumMT/mod-sounds), daraus nur Dateien mit CC0 | siehe nächste Tabelle |
 
 | Geräusch | Urheber | Quelle |
@@ -78,10 +115,10 @@ Fast alle Aufnahmen haben ihre Urheber mit CC0 freigegeben (gemeinfrei, auch ohn
 | Kies (Hufe auskratzen) | lolamadeus | freesound.org/s/179341 |
 | Kauen, Münze | sonicmariobrotha, greenvwbeetle | freesound.org/s/333825, 423332 |
 
-Wind, Wellen, Wasser und der Luftzug beim Springen sind gerechnet.
+Wind, Wellen, Wasser, der Luftzug beim Springen und die Cuíca im Samba sind gerechnet.
 
 ## Neu erzeugen
 
 Die Skripte liegen in `tools/klang/` (Python mit numpy und scipy, dazu ffmpeg). `KLANG` zeigt auf einen Arbeitsordner mit den drei Sammlungen unter `lib/`. Danach: `retune.py` einmal, dann `music.py`, `sfx.py`, `amb.py` und `enc.sh`. Die Noten stehen lesbar in `music.py`.
 
-Landesmusik: Zusätzlich `fluidsynth`, das Python-Paket `mido` und das SoundFont-Paket `musescore-general-soundfont-lossless` installieren. `proof.py farm` rechnet ein Stück, `proof.py` alle, `encland.py` schreibt sie ins Spiel. Die Melodien stehen in ABC-Notation in `songs1.py` bis `songs3.py`.
+Landesmusik: Zusätzlich `onnxruntime` und `mido` installieren und die Sammlungen oben herunterladen. `QUELLEN` zeigt auf den Ordner mit den GitHub-Sammlungen, `CHIAKI` auf die Stimmdaten (Ordner `Singers/Chiaki` des Downloads von chiaki.ch), der Chor liegt unter `KLANG/stimme/chor/samples`. `proof.py farm` rechnet ein Stück, `proof.py` alle, `encland.py` schreibt sie ins Spiel. Die Melodien stehen in ABC-Notation in `songs1.py` bis `songs3.py`, `umbau.py` legt fest, welche Aufnahme welche Stimme spielt, `echt.py` lädt, stimmt und spielt die Aufnahmen.

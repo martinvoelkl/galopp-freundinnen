@@ -1,4 +1,5 @@
 from land import *
+from chor import *
 ALL={}
 def song(f): ALL[f.__name__]=f; return f
 B8=lambda *a:' '.join(a)
@@ -25,17 +26,17 @@ def farm():
     return s
 @song
 def steppe():
-    s=Song('steppe','Pferdekopfgeigen-Galopp',264,224,COIN['moll'],takt='4/4, Pentatonik',bpm='132',instr='Pferdekopfgeige, Kehlkopfgesang, Wölbbrettzither, Rahmentrommel')
+    s=Song('steppe','Pferdekopfgeigen-Galopp',264,224,COIN['moll'],takt='4/4, Pentatonik',bpm='132',instr='Pferdekopfgeige, echter Kehlkopfgesang, Wölbbrettzither, Rahmentrommel')
     A="A4{c}d4|c2A2G2A2|sf6d2|c8|d4f2g2|a4g2f2|d2c2A2G2|A8|"; A2="A2c2d4|f2g2a4|sc'4a2g2|a8|g2a2g2f2|d4f2d2|c2A2G2c2|d8|"; B="dddcdfgf|g2agf2d2|cccAcdfd|f2gfd2c2|dddcdfgf|g2aga2c'2|agfdc2A2|d4d4|"; H="a4d'4|e'4d'2a2|d'4a4|a8|"
     cA='Dm C Dm C Dm F Gm Am'; c2='Dm F C Am Gm Dm C Dm'; cB='Dm Gm F Dm Dm C F Dm'; cH='D5 D5 D5 D5'
     s.part('morin',42,g=0,pan=-.08,rev=.35,mono=True,vib=(28,5.6,.18),slide=1.0,tr=-12,leg=1.0); s.part('igil',41,g=-6,pan=.3,rev=.35,mono=True,vib=(20,5.2,.2),slide=.8,tr=-12)
     s.part('ostc','vcsp',g=-7,pan=.3,rev=.2); s.part('osta','vlasp',g=-10,pan=.12,rev=.2); s.part('bass','bass',g=-6,rev=.08,hp_=36); s.part('yat','tranh',g=-9,pan=-.45,rev=.3)
-    s.part('kehl',52,g=-5,pan=0,rev=.35,lp_=1500,tr=-24); s.part('pfeif',78,g=-6,pan=0,rev=.5,mono=True,vib=(18,5.5,.2),slide=1.5,hp_=600); s.part('brumm',(0,58),g=-9,rev=.2,lp_=900)
+    kg,sy=kehlgesang(s,128,32); s.audio('kargyraa',kg,g=-3,rev=.3,hp_=45); s.audio('sygyt',sy,g=-1,pan=.05,rev=.4,hp_=90)
     s.part('vlh','vln','d',g=-1,pan=-.25,rev=.35); s.part('hr',60,'d',g=-6,pan=.3,rev=.4,leg=1); s.part('vls','vlnsp','d',g=-8,pan=-.35,rev=.25)
     for at,m,c in((0,A,cA),(64,A2,c2),(160,B,cB)):
         s.mel('morin',m,at,.75,k='Dm',lead=True); s.second('igil',m,c,at,.6,tr=0,k='Dm',lo=5,hi=12); s.mel('vlh',m,at,.7,k='Dm')
         s.comp('hr',c,'x-------',at,vel=.55,lo=50,n=3)
-    s.mel('pfeif',H,128,.7,k='D'); s.comp('kehl',cH,'x-------',128,vel=.7,lo=62,n=2); s.comp('brumm',cH,'b-------',128,vel=.6,bl=38); s.mel('vlh',"a8|a8|f8|e8|",128,.4,tr=0)
+    s.mel('vlh',"a8|d'8|a8|e8|",128,.4,tr=0)
     c=B8(cA,c2,cH,cB); s.comp('ostc',c,'1.111.111.112.11',0,step=.5,vel=.62,lo=38); s.comp('osta',c,'2.222.223.332.22',0,step=.5,vel=.55,lo=50); s.comp('bass',c,'b---f-b-',0,vel=.7,bl=28); s.comp('yat',c,'1.3.4.3.',0,vel=.5,lo=57)
     s.comp('vls',c,'4.444.444.445.44',0,step=.5,vel=.55,lo=62)
     s.drum({'bodl':'X.......x.......','bodh':'..xx..xx..xx..xx','jing':'x...x...x...x...'},0,28,.5); s.drum({'taiko':'X.....x.X.......','woodl':'x.xxx.xxx.xxx.xx','bodm':'..x...x...x.x.x.'},0,28,.5,'d'); s.drum({'gong':'x'},0); s.drum({'crash':'x'},160)
