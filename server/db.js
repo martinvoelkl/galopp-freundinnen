@@ -44,7 +44,15 @@ const MIGRATIONS = [
   `CREATE TABLE chat (id INTEGER PRIMARY KEY AUTOINCREMENT, pair TEXT NOT NULL, from_id TEXT NOT NULL, text TEXT NOT NULL, stk TEXT, created INTEGER NOT NULL);
    CREATE INDEX chat_pair ON chat (pair, id);
    CREATE TABLE chat_read (player_id TEXT NOT NULL, pair TEXT NOT NULL, last_id INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (player_id, pair));
-   CREATE TABLE tourney_scores (tid TEXT NOT NULL, player_id TEXT NOT NULL, idx INTEGER NOT NULL, score INTEGER NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (tid, player_id, idx));`
+   CREATE TABLE tourney_scores (tid TEXT NOT NULL, player_id TEXT NOT NULL, idx INTEGER NOT NULL, score INTEGER NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (tid, player_id, idx));`,
+  // 4: mehrere Freundschaften. players.friend_id bleibt gepflegt, damit man auf 2.7.x zurückgehen kann.
+  `
+  CREATE TABLE friends (a TEXT NOT NULL, b TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (a, b));
+  CREATE INDEX friends_b ON friends (b);
+  CREATE TABLE friend_req (from_id TEXT NOT NULL, to_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', created INTEGER NOT NULL, PRIMARY KEY (from_id, to_id));
+  CREATE INDEX friend_req_to ON friend_req (to_id, status);
+  INSERT INTO friends (a, b, created) SELECT p.id, q.id, 0 FROM players p JOIN players q ON q.id = p.friend_id AND q.friend_id = p.id WHERE p.id < q.id;
+  `
 ];
 
 function openDb(dir) {

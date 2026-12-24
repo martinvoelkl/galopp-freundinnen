@@ -4,22 +4,23 @@ const crypto = require('node:crypto');
 const { meta } = require('./db');
 
 const WORDS = ['PONY', 'STERN', 'HERZ', 'MOND', 'BLUME', 'APFEL', 'KEKS', 'WOLKE', 'FEDER', 'SONNE', 'KLEE', 'PERLE', 'MUSCHEL', 'FOHLEN', 'SATTEL', 'ZOPF', 'KIRSCHE', 'TULPE', 'KOMET', 'HAFER'];
-// Was darf verschickt werden: Tageslimit und Freundschaftspunkte
+// Was darf verschickt werden: Tageslimit pro Freundin, all = Obergrenze für alle zusammen, get = so viel darf eine am Tag bekommen
 const SEND = {
-  gift: { limit: 3, xp: 15 },
-  shard: { limit: 1, xp: 10 },
+  gift: { limit: 3, all: 6, xp: 15 },
+  shard: { limit: 1, all: 1, get: 2, xp: 10 },
   sticker: { limit: 3, xp: 8 },
   letter: { limit: 10, xp: 5 },
   hearts: { limit: 3, xp: 2 },
   care: { limit: 6, xp: 8 },
   ghostbeat: { limit: 10, xp: 3 },
-  genes: { limit: 1, xp: 20 },
-  coins: { limit: 2, xp: 10 },
+  genes: { limit: 1, all: 1, xp: 20 },
+  coins: { limit: 2, all: 4, xp: 10 },
   invite: { limit: 2, xp: 4 }
 };
 const RAID_IDS = ['frost', 'sturm', 'lava', 'mond', 'meer', 'sonne'], RAID_TRIES = 3, TRADE_DAY = 8, TRADE_OPEN = 6;
 const CHAT_MAX = 300, CHAT_DAY = 200, CHAT_XP_DAY = 6, CHAT_STK = ['heart', 'star', 'horseshoe', 'flowers', 'clover', 'crown', 'rainbow', 'muffin'];
 const LIVE_XP = 8, LIVE_XP_DAY = 4;
+const LINK_DAY = 20, REQ_OPEN = 5, REQ_WAIT = 3 * 864e5; // Codes eintippen pro Tag, offene Anfragen, Pause nach einer Absage
 const MAX_SAVE = 1024 * 1024, MAX_PUBLIC = 64 * 1024, MAX_PAYLOAD = 4096, MAX_GHOST = 16 * 1024;
 
 class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -27,6 +28,7 @@ const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const rid = n => crypto.randomBytes(n).toString('base64url');
 
 function createApi(db, cfg) {
+  const MAXF = Math.max(1, Math.min(20, Math.floor(+cfg.maxFriends) || 5)), hooks = { linked: null, unlinked: null };
   const st = {
     playerByHash: db.prepare('SELECT * FROM players WHERE token_hash = ?'),
     playerById: db.prepare('SELECT * FROM players WHERE id = ?'),
@@ -36,6 +38,16 @@ function createApi(db, cfg) {
     seen: db.prepare('UPDATE players SET last_seen = ? WHERE id = ?'),
     saveSave: db.prepare('UPDATE players SET save = ?, save_rev = save_rev + 1, save_at = ?, public = COALESCE(?, public) WHERE id = ? AND save_rev = ?'),
     setFriend: db.prepare('UPDATE players SET friend_id = ? WHERE id = ?'),
+    frList: db.prepare('SELECT p.id, p.name, p.girl, p.last_seen, p.public, p.friend_id FROM friends f JOIN players p ON p.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END WHERE f.a = ? OR f.b = ? ORDER BY f.created, f.rowid'),
+    frIds: db.prepare('SELECT CASE WHEN a = ? THEN b ELSE a END AS id FROM friends WHERE a = ? OR b = ? ORDER BY created, rowid'),
+    frAdd: db.prepare('INSERT OR IGNORE INTO friends (a, b, created) VALUES (?, ?, ?)'),
+    frDel: db.prepare('DELETE FROM friends WHERE a = ? AND b = ?'),
+    reqGet: db.prepare('SELECT * FROM friend_req WHERE from_id = ? AND to_id = ?'),
+    reqPut: db.prepare("INSERT INTO friend_req (from_id, to_id, status, created) VALUES (?, ?, 'open', ?) ON CONFLICT(from_id, to_id) DO UPDATE SET status = 'open', created = excluded.created"),
+    reqNo: db.prepare("UPDATE friend_req SET status = 'no', created = ? WHERE from_id = ? AND to_id = ? AND status = 'open'"),
+    reqDel: db.prepare('DELETE FROM friend_req WHERE from_id = ? AND to_id = ?'),
+    reqIn: db.prepare("SELECT p.id, p.name, p.girl, r.created FROM friend_req r JOIN players p ON p.id = r.from_id WHERE r.to_id = ? AND r.status = 'open' ORDER BY r.created LIMIT 20"),
+    reqOut: db.prepare("SELECT p.id, p.name, r.created FROM friend_req r JOIN players p ON p.id = r.to_id WHERE r.from_id = ? AND r.status = 'open' ORDER BY r.created LIMIT 20"),
     setName: db.prepare('UPDATE players SET name = ?, girl = ? WHERE id = ?'),
     inboxCount: db.prepare('SELECT COUNT(*) AS n FROM inbox WHERE to_id = ? AND read = 0'),
     inboxList: db.prepare('SELECT id, from_id, type, payload, created FROM inbox WHERE to_id = ? AND read = 0 ORDER BY id LIMIT 100'),
@@ -60,6 +72,7 @@ function createApi(db, cfg) {
     tradeSet: db.prepare('UPDATE trades SET status = ?, updated = ? WHERE id = ? AND status = \'open\''),
     tradesFrom: db.prepare('SELECT * FROM trades WHERE from_id = ? AND status = \'open\' ORDER BY id DESC LIMIT 20'),
     tradesTo: db.prepare('SELECT * FROM trades WHERE to_id = ? AND status = \'open\' ORDER BY id DESC LIMIT 20'),
+    tradesPair: db.prepare("SELECT * FROM trades WHERE status = 'open' AND ((from_id = ? AND to_id = ?) OR (from_id = ? AND to_id = ?))"),
     tradeOpenN: db.prepare('SELECT COUNT(*) AS n FROM trades WHERE from_id = ? AND status = \'open\''),
     board: db.prepare('SELECT id, name, girl, public FROM players ORDER BY last_seen DESC LIMIT 50'),
     chatAdd: db.prepare('INSERT INTO chat (pair, from_id, text, stk, created) VALUES (?, ?, ?, ?, ?)'),
@@ -104,12 +117,31 @@ function createApi(db, cfg) {
     st.seen.run(Date.now(), p.id);
     return p;
   }
-  function friendOf(p) {
-    if (!p.friend_id) return null;
-    const f = st.playerById.get(p.friend_id);
-    if (!f || f.friend_id !== p.id) return null;
-    return f;
+  // ---------- Freundschaften ----------
+  // Wer auf 2.7.x zurückgeht und sich dort verbindet, findet die Freundin nach dem nächsten Update auch hier wieder.
+  db.exec('INSERT OR IGNORE INTO friends (a, b, created) SELECT p.id, q.id, 0 FROM players p JOIN players q ON q.id = p.friend_id AND q.friend_id = p.id WHERE p.id < q.id');
+  const friendIds = id => st.frIds.all(id, id, id).map(r => r.id);
+  // Um welche Freundin geht es? Ohne Angabe (ältere Spielversion) um die erste.
+  function friendOf(p, id) {
+    const ids = friendIds(p.id); if (id == null || id === '') return ids.length ? st.playerById.get(ids[0]) : null;
+    if (!ids.includes(String(id))) throw new HttpError(409, 'Ihr seid nicht mehr verbunden.');
+    return st.playerById.get(String(id));
   }
+  function connect(p, f, tell) {
+    const t = Date.now(), [a, b] = pairKey(p.id, f.id);
+    st.frAdd.run(a, b, t); st.reqDel.run(p.id, f.id); st.reqDel.run(f.id, p.id);
+    if (!st.playerById.get(p.id).friend_id && !st.playerById.get(f.id).friend_id) { st.setFriend.run(f.id, p.id); st.setFriend.run(p.id, f.id); }
+    if (tell) st.inboxAdd.run(f.id, p.id, 'linked', JSON.stringify({ name: p.name }), t);
+    if (hooks.linked) hooks.linked(p.id, f.id);
+  }
+  function disconnect(p, f) {
+    const [a, b] = pairKey(p.id, f.id), t = Date.now(); st.frDel.run(a, b);
+    if (p.friend_id === f.id) st.setFriend.run(null, p.id); if (f.friend_id === p.id) st.setFriend.run(null, f.id);
+    // offene Tauschangebote zurückgeben, sonst wären die Sachen verloren
+    st.tradesPair.all(p.id, f.id, f.id, p.id).forEach(x => { if (st.tradeSet.run('cancel', t, x.id).changes) st.inboxAdd.run(x.from_id, x.to_id, 'trade_back', JSON.stringify({ tid: x.id, give: json(x.give, {}), why: 'unlink' }), t); });
+    if (hooks.unlinked) hooks.unlinked(p.id, f.id);
+  }
+  function requests(p) { return { in: st.reqIn.all(p.id).map(r => ({ id: r.id, name: r.name, girl: r.girl })), out: st.reqOut.all(p.id).map(r => ({ id: r.id, name: r.name })) }; }
   function pubOf(f) { return { id: f.id, name: f.name, girl: f.girl, lastSeen: f.last_seen, public: json(f.public, null) }; }
   function str(v, max, name) { if (typeof v !== 'string') throw new HttpError(400, `${name} fehlt`); v = v.trim(); if (!v || v.length > max) throw new HttpError(400, `${name} ungültig`); return v; }
   function sleeping() {
@@ -118,10 +150,10 @@ function createApi(db, cfg) {
     return a > b ? (h >= a || h < b) : (h >= a && h < b);
   }
   function used(p, kind) { return (st.sendGet.get(p.id, dayKey(), kind) || { n: 0 }).n; }
-  function pairOf(p) { const f = friendOf(p); return f ? pairKey(p.id, f.id).join(':') : p.id; }
+  function pairOf(p, f) { return f ? pairKey(p.id, f.id).join(':') : p.id; }
   function weekNum(wk) { const m = /^(\d{4})-W(\d{2})$/.exec(wk); return m ? +m[1] * 53 + +m[2] : 0; }
-  function raidRow(p) {
-    const pair = pairOf(p), wk = weekKey();
+  function raidRow(p, f) {
+    const pair = pairOf(p, f), wk = weekKey();
     let r = st.raidGet.get(pair, wk);
     if (!r) {
       const tier = st.raidKills.get(pair, wk).n, boss = RAID_IDS[weekNum(wk) % RAID_IDS.length];
@@ -130,7 +162,7 @@ function createApi(db, cfg) {
     }
     return r;
   }
-  function raidOut(p, r) { const d = json(r.dmg, {}), f = friendOf(p); return { week: r.week, boss: r.boss, tier: r.tier, max: r.max, hp: r.hp, killed: r.killed || null, dmg: { me: d[p.id] || 0, friend: f ? (d[f.id] || 0) : 0 } }; }
+  function raidOut(p, f, r) { const d = json(r.dmg, {}); return { f: f ? f.id : null, week: r.week, boss: r.boss, tier: r.tier, max: r.max, hp: r.hp, killed: r.killed || null, dmg: { me: d[p.id] || 0, friend: f ? (d[f.id] || 0) : 0 } }; }
   function cleanTrade(x) {
     const o = { mats: {}, item: null };
     if (x && x.mats && typeof x.mats === 'object') for (const k of Object.keys(x.mats).slice(0, 10)) { const n = Math.floor(+x.mats[k] || 0); if (/^[a-z]{2,12}$/.test(k) && n > 0 && n <= 99999) o.mats[k] = n; }
@@ -150,7 +182,19 @@ function createApi(db, cfg) {
     return out;
   }
   function chatMsg(p, m) { return { id: m.id, me: m.from_id === p.id, text: m.text, stk: m.stk || null, t: m.created }; }
-  function chatUnread(p) { const f = friendOf(p); if (!f) return 0; const pair = pairKey(p.id, f.id).join(':'); return st.chatUnread.get(pair, p.id, (st.readGet.get(p.id, pair) || { last_id: 0 }).last_id).n; }
+  function chatUnread(p, fid) { const pair = pairKey(p.id, fid).join(':'); return st.chatUnread.get(pair, p.id, (st.readGet.get(p.id, pair) || { last_id: 0 }).last_id).n; }
+  function counts(p) { const fs = {}, chats = {}; let chatN = 0; friendIds(p.id).forEach(id => { fs[id] = fsXp(p.id, id); chats[id] = chatUnread(p, id); chatN += chats[id]; }); return { fs, chats, chatN }; }
+  function friendsOut(p) {
+    const wk = weekKey(), week = id => json((st.weekGet.get(id, wk) || {}).counters, {});
+    const list = st.frList.all(p.id, p.id, p.id).map(f => {
+      const r = st.raidGet.get(pairOf(p, f), wk);
+      return Object.assign(pubOf(f), { xp: fsXp(p.id, f.id), chatN: chatUnread(p, f.id), ghosts: st.ghostList.all(f.id).map(g => ({ L: g.level, time: g.time })), week: week(f.id), raid: r ? raidOut(p, f, r) : null });
+    });
+    return { friends: list, week: { key: wk, me: week(p.id) }, req: requests(p), max: MAXF };
+  }
+  function left(p, f) {
+    const o = {}; for (const k in SEND) { const r = SEND[k]; o[k] = Math.max(0, Math.min(r.limit - (f ? used(p, k + '@' + f.id) : 0), r.all ? r.all - used(p, k) : 99)); } return o;
+  }
   function config() {
     const t = tourney(), bz = blitzOverride();
     return { version: cfg.version, chat: cfg.chat !== false, tourney: t ? { id: t.id, name: t.name, start: t.start, end: t.end, levels: t.levels, active: t.active, ended: t.ended } : null, blitz: bz, needPin: !!cfg.pin, seasonStart, dropDays: cfg.dropDays, foalHours: cfg.foalHours, reminderMin: cfg.reminderMin, sleeping: sleeping(), sleepHours: cfg.sleepHours, day: dayKey(), week: weekKey(), now: Date.now() };
@@ -169,12 +213,12 @@ function createApi(db, cfg) {
     },
 
     'GET /api/me': (req) => {
-      const p = auth(req), f = friendOf(p);
-      return {
+      const p = auth(req), f = friendOf(p), c = counts(p);
+      return Object.assign({
         me: { id: p.id, name: p.name, girl: p.girl, code: p.code },
         friend: f ? pubOf(f) : null, friendship: { xp: fsXp(p.id, f && f.id) },
-        save: json(p.save, null), rev: p.save_rev, inbox: st.inboxCount.get(p.id).n, chatN: chatUnread(p), config: config()
-      };
+        save: json(p.save, null), rev: p.save_rev, inbox: st.inboxCount.get(p.id).n, chatN: c.chatN, config: config()
+      }, friendsOut(p));
     },
 
     'PUT /api/save': (req, body, raw) => {
@@ -196,23 +240,47 @@ function createApi(db, cfg) {
     'POST /api/link': (req, body) => {
       const p = auth(req);
       const code = str(body.code, 20, 'Code').toUpperCase().replace(/\s+/g, '');
+      if (used(p, 'link') >= LINK_DAY) throw new HttpError(429, 'Das waren heute schon viele Codes – morgen geht es weiter.');
+      st.sendAdd.run(p.id, dayKey(), 'link');
       const f = st.playerByCode.get(code);
       if (!f) throw new HttpError(404, 'Diesen Freundschafts-Code gibt es nicht.');
       if (f.id === p.id) throw new HttpError(400, 'Das ist dein eigener Code.');
-      const cur = friendOf(f);
-      if (cur && cur.id !== p.id) throw new HttpError(409, `${f.name} ist schon mit jemand anderem verbunden.`);
-      st.setFriend.run(f.id, p.id); st.setFriend.run(p.id, f.id);
-      const t = Date.now();
-      st.inboxAdd.run(f.id, p.id, 'linked', JSON.stringify({ name: p.name }), t);
-      return { friend: pubOf(st.playerById.get(f.id)), friendship: { xp: fsXp(p.id, f.id) } };
+      const mine = friendIds(p.id), hers = friendIds(f.id), done = more => Object.assign({ friend: pubOf(st.playerById.get(f.id)), friendship: { xp: fsXp(p.id, f.id) } }, more, friendsOut(p));
+      if (mine.includes(f.id)) return done({ already: true });
+      if (mine.length >= MAXF) throw new HttpError(409, MAXF === 1 ? 'Du bist schon mit einer Freundin verbunden.' : `Du hast schon ${MAXF} Freundinnen. Löse zuerst eine Verbindung.`);
+      if (hers.length >= MAXF) throw new HttpError(409, MAXF === 1 ? `${f.name} ist schon mit jemand anderem verbunden.` : `${f.name} hat schon ${MAXF} Freundinnen.`);
+      const back = st.reqGet.get(f.id, p.id);
+      // Die allererste Freundschaft klappt sofort. Danach muss die andere zustimmen – oder sie hat selbst schon gefragt.
+      if ((!mine.length && !hers.length) || (back && back.status === 'open')) { connect(p, f, true); return done({}); }
+      const old = st.reqGet.get(p.id, f.id), t = Date.now();
+      if (old && old.status === 'no' && t - old.created < REQ_WAIT) throw new HttpError(409, `Das hat gerade nicht geklappt. Frag ${f.name} am besten selbst.`);
+      if (!old || old.status !== 'open') { if (st.reqOut.all(p.id).length >= REQ_OPEN) throw new HttpError(429, 'Du hast schon viele offene Anfragen. Warte erst einmal auf eine Antwort.'); st.reqPut.run(p.id, f.id, t); }
+      return Object.assign({ pending: true, to: { id: f.id, name: f.name } }, friendsOut(p));
     },
 
-    'POST /api/unlink': (req) => {
-      const p = auth(req), f = friendOf(p);
-      st.setFriend.run(null, p.id); if (f) st.setFriend.run(null, f.id);
-      return { ok: true };
+    'POST /api/friend/answer': (req, body) => {
+      const p = auth(req), q = st.reqGet.get(String(body.id || ''), p.id);
+      if (!q || q.status !== 'open') throw new HttpError(404, 'Diese Anfrage gibt es nicht mehr.');
+      const f = st.playerById.get(q.from_id); if (!f) { st.reqDel.run(q.from_id, p.id); throw new HttpError(404, 'Diese Anfrage gibt es nicht mehr.'); }
+      if (body.accept) {
+        if (friendIds(p.id).length >= MAXF) throw new HttpError(409, `Du hast schon ${MAXF === 1 ? 'eine Freundin' : MAXF + ' Freundinnen'}. Löse zuerst eine Verbindung.`);
+        if (friendIds(f.id).length >= MAXF) throw new HttpError(409, `${f.name} hat inzwischen schon ${MAXF === 1 ? 'eine Freundin' : MAXF + ' Freundinnen'}.`);
+        connect(p, f, true);
+      } else st.reqNo.run(Date.now(), f.id, p.id);
+      return Object.assign({ ok: true, id: f.id }, friendsOut(p));
     },
 
+    'POST /api/friend/cancel': (req, body) => { const p = auth(req), q = st.reqGet.get(p.id, String(body.id || '')); if (q && q.status === 'open') st.reqDel.run(p.id, q.to_id); return friendsOut(p); },
+
+    'POST /api/unlink': (req, body) => {
+      const p = auth(req), f = friendOf(p, body.f);
+      if (f) disconnect(p, f);
+      return Object.assign({ ok: true }, friendsOut(p));
+    },
+
+    'GET /api/friends': (req) => friendsOut(auth(req)),
+
+    // Einzelabfrage für Handys, auf denen noch 2.7.x offen ist
     'GET /api/friend': (req) => {
       const p = auth(req), f = friendOf(p);
       if (!f) return { friend: null };
@@ -225,31 +293,28 @@ function createApi(db, cfg) {
     },
 
     'POST /api/send': (req, body) => {
-      const p = auth(req), f = friendOf(p);
+      const p = auth(req), f = friendOf(p, body.f);
       if (!f) throw new HttpError(409, 'Ihr seid noch nicht verbunden.');
       const type = String(body.type || ''), rule = SEND[type];
       if (!rule) throw new HttpError(400, 'Unbekannte Sendung');
       const payload = JSON.stringify(body.payload || {});
       if (payload.length > MAX_PAYLOAD) throw new HttpError(413, 'Zu groß');
-      const day = dayKey(), used = (st.sendGet.get(p.id, day, type) || { n: 0 }).n;
-      if (used >= rule.limit) throw new HttpError(429, 'Für heute ist das Limit erreicht – morgen geht wieder was!');
+      const day = dayKey(), key = type + '@' + f.id, inKey = type + '_in';
+      if (used(p, key) >= rule.limit || (rule.all && used(p, type) >= rule.all)) throw new HttpError(429, 'Für heute ist das Limit erreicht – morgen geht wieder was!');
+      if (rule.get && used(f, inKey) >= rule.get) throw new HttpError(429, `${f.name} hat davon heute schon genug bekommen – morgen klappt es wieder!`);
       const t = Date.now();
-      st.sendAdd.run(p.id, day, type);
+      st.sendAdd.run(p.id, day, type); st.sendAdd.run(p.id, day, key); if (rule.get) st.sendAdd.run(f.id, day, inKey);
       st.inboxAdd.run(f.id, p.id, type, payload, t);
       const [a, b] = pairKey(p.id, f.id); st.fsAdd.run(a, b, rule.xp * (new Date().getMonth() === 1 ? 2 : 1)); // Februar: Herzklopfen-Event
-      return { ok: true, left: rule.limit - used - 1, friendship: { xp: fsXp(p.id, f.id) } };
+      return { ok: true, f: f.id, left: left(p, f)[type], friendship: { xp: fsXp(p.id, f.id) } };
     },
 
-    'GET /api/limits': (req) => {
-      const p = auth(req), day = dayKey(), o = {};
-      for (const k in SEND) o[k] = SEND[k].limit - ((st.sendGet.get(p.id, day, k) || { n: 0 }).n);
-      return { left: o };
-    },
+    'GET /api/limits': (req, body, raw, url) => { const p = auth(req), f = friendOf(p, url.searchParams.get('f')); return { f: f ? f.id : null, left: left(p, f) }; },
 
     'GET /api/inbox': (req) => {
       const p = auth(req), f = friendOf(p);
       const names = { spielleitung: 'Spielleitung' }; const nameOf = id => names[id] || (names[id] = ((st.playerById.get(id) || {}).name || 'Jemand'));
-      return { items: st.inboxList.all(p.id).map(r => ({ id: r.id, from: nameOf(r.from_id), type: r.type, payload: json(r.payload, {}), created: r.created })), friendship: { xp: fsXp(p.id, f && f.id) }, chatN: chatUnread(p) };
+      return Object.assign({ items: st.inboxList.all(p.id).map(r => ({ id: r.id, from: nameOf(r.from_id), fid: r.from_id, type: r.type, payload: json(r.payload, {}), created: r.created })), friendship: { xp: fsXp(p.id, f && f.id) }, req: requests(p).in }, counts(p));
     },
 
     'POST /api/inbox/ack': (req, body) => {
@@ -269,16 +334,16 @@ function createApi(db, cfg) {
     },
 
     'GET /api/ghost': (req, body, raw, url) => {
-      const p = auth(req), f = friendOf(p);
+      const p = auth(req), f = friendOf(p, url.searchParams.get('f'));
       if (!f) return { ghost: null };
       const g = st.ghostGet.get(f.id, +url.searchParams.get('L'));
       return { ghost: g ? { L: g.level, time: g.time, data: g.data } : null };
     },
 
-    'GET /api/raid': (req) => { const p = auth(req); return { raid: raidOut(p, raidRow(p)), left: Math.max(0, RAID_TRIES - used(p, 'raid')) }; },
+    'GET /api/raid': (req, body, raw, url) => { const p = auth(req), f = friendOf(p, url.searchParams.get('f')); return { raid: raidOut(p, f, raidRow(p, f)), left: Math.max(0, RAID_TRIES - used(p, 'raid')) }; },
 
     'POST /api/raid/hit': (req, body) => {
-      const p = auth(req), r = raidRow(p);
+      const p = auth(req), f = friendOf(p, body.f), r = raidRow(p, f);
       if (body.week && body.week !== r.week) throw new HttpError(409, 'Das Abenteuer dieser Woche ist schon vorbei – ein neues wartet!');
       const n = used(p, 'raid'); if (n >= RAID_TRIES) throw new HttpError(429, 'Für heute sind alle Versuche verbraucht – morgen geht es weiter!');
       const dmg = Math.max(0, Math.min(8000, Math.floor(+body.dmg || 0)));
@@ -286,15 +351,15 @@ function createApi(db, cfg) {
       const d = json(r.dmg, {}); d[p.id] = (d[p.id] || 0) + dmg;
       const hp = Math.max(0, r.hp - dmg), killed = r.killed || (hp <= 0 ? Date.now() : null);
       st.raidUpd.run(hp, JSON.stringify(d), killed, r.pair, r.week);
-      if (killed && !r.killed) { const f = friendOf(p); if (f) st.inboxAdd.run(f.id, p.id, 'raidwin', JSON.stringify({ boss: r.boss, week: r.week }), Date.now()); }
-      if (r.pair.includes(':') && dmg > 0) { const f = friendOf(p); if (f) { const [a, b] = pairKey(p.id, f.id); st.fsAdd.run(a, b, 4); } }
-      return { raid: raidOut(p, st.raidGet.get(r.pair, r.week)), left: Math.max(0, RAID_TRIES - n - 1) };
+      if (killed && !r.killed) { if (f) st.inboxAdd.run(f.id, p.id, 'raidwin', JSON.stringify({ boss: r.boss, week: r.week }), Date.now()); }
+      if (f && dmg > 0) { const [a, b] = pairKey(p.id, f.id); st.fsAdd.run(a, b, 4); }
+      return { raid: raidOut(p, f, st.raidGet.get(r.pair, r.week)), left: Math.max(0, RAID_TRIES - n - 1) };
     },
 
     'GET /api/trades': (req) => { const p = auth(req); return { mine: st.tradesFrom.all(p.id).map(tradeOut), forMe: st.tradesTo.all(p.id).map(tradeOut) }; },
 
     'POST /api/trade': (req, body) => {
-      const p = auth(req), f = friendOf(p);
+      const p = auth(req), f = friendOf(p, body.f);
       if (!f) throw new HttpError(409, 'Ihr seid noch nicht verbunden.');
       if (used(p, 'trade') >= TRADE_DAY) throw new HttpError(429, 'Für heute sind genug Tauschangebote unterwegs – morgen geht wieder was!');
       if (st.tradeOpenN.get(p.id).n >= TRADE_OPEN) throw new HttpError(429, 'Du hast schon viele offene Angebote. Warte, bis deine Freundin antwortet.');
@@ -304,7 +369,7 @@ function createApi(db, cfg) {
       st.sendAdd.run(p.id, dayKey(), 'trade');
       st.inboxAdd.run(f.id, p.id, 'trade', JSON.stringify({ tid: id, give, want }), t);
       const [a, b] = pairKey(p.id, f.id); st.fsAdd.run(a, b, 6);
-      return { id, friendship: { xp: fsXp(p.id, f.id) } };
+      return { id, f: f.id, friendship: { xp: fsXp(p.id, f.id) } };
     },
 
     'POST /api/trade/answer': (req, body) => {
@@ -329,9 +394,9 @@ function createApi(db, cfg) {
       return { players: st.board.all().map(r => { const pu = json(r.public, {}) || {}; return { id: r.id, name: r.name, girl: r.girl, season: pu.season && pu.season.id === month ? pu.season.xp || 0 : 0, tower: pu.tower || 0, gs: pu.gs || 0, bosses: pu.bosses || 0, hero: pu.hero || 0 }; }) };
     },
 
-    // ---------- eigene Nachrichten (nur zwischen den beiden verbundenen Freundinnen) ----------
+    // ---------- eigene Nachrichten (immer nur zwischen zwei verbundenen Freundinnen) ----------
     'GET /api/chat': (req, body, raw, url) => {
-      const p = auth(req), f = friendOf(p);
+      const p = auth(req), f = friendOf(p, url.searchParams.get('f'));
       if (!f) return { msgs: [], on: cfg.chat !== false };
       const pair = pairKey(p.id, f.id).join(':'), after = +url.searchParams.get('after') || 0, before = +url.searchParams.get('before') || 0;
       const rows = before ? st.chatBefore.all(pair, before).reverse() : after ? st.chatAfter.all(pair, after) : st.chatLast.all(pair, 80).reverse();
@@ -339,7 +404,7 @@ function createApi(db, cfg) {
     },
 
     'POST /api/chat': (req, body) => {
-      const p = auth(req), f = friendOf(p);
+      const p = auth(req), f = friendOf(p, body.f);
       if (cfg.chat === false) throw new HttpError(403, 'Nachrichten sind auf diesem Server ausgeschaltet.');
       if (!f) throw new HttpError(409, 'Ihr seid noch nicht verbunden.');
       if (sleeping()) throw new HttpError(403, 'Jetzt ist Schlafenszeit – morgen könnt ihr weiterschreiben.');
@@ -350,19 +415,19 @@ function createApi(db, cfg) {
       const pair = pairKey(p.id, f.id).join(':'), t = Date.now(), lastMine = st.chatMine.get(pair, p.id);
       if (lastMine && t - lastMine.created < 600) throw new HttpError(429, 'Nicht so schnell!');
       if (used(p, 'chat') >= CHAT_DAY) throw new HttpError(429, 'Für heute habt ihr ganz schön viel geschrieben – morgen geht es weiter!');
-      const n = used(p, 'chat'); st.sendAdd.run(p.id, dayKey(), 'chat');
+      const n = used(p, 'chat@' + f.id); st.sendAdd.run(p.id, dayKey(), 'chat'); st.sendAdd.run(p.id, dayKey(), 'chat@' + f.id);
       const r = st.chatAdd.run(pair, p.id, text, stk, t), id = Number(r.lastInsertRowid);
       st.readSet.run(p.id, pair, id);
       if (n < CHAT_XP_DAY) { const [a, b] = pairKey(p.id, f.id); st.fsAdd.run(a, b, 2); }
       if (id % 50 === 0) st.chatTrim.run(pair, pair);
-      return { msg: chatMsg(p, { id, from_id: p.id, text, stk, created: t }), friendship: { xp: fsXp(p.id, f.id) } };
+      return { msg: chatMsg(p, { id, from_id: p.id, text, stk, created: t }), f: f.id, friendship: { xp: fsXp(p.id, f.id) } };
     },
 
     'POST /api/chat/read': (req, body) => {
-      const p = auth(req), f = friendOf(p);
+      const p = auth(req), f = friendOf(p, body.f);
       if (!f) return { ok: true };
       st.readSet.run(p.id, pairKey(p.id, f.id).join(':'), Math.max(0, Math.floor(+body.id || 0)));
-      return { ok: true, chatN: chatUnread(p) };
+      const c = counts(p); return { ok: true, chatN: c.chatN, chats: c.chats };
     },
 
     // ---------- Familienturnier ----------
@@ -394,14 +459,14 @@ function createApi(db, cfg) {
 
   // Zugriff für server/live.js (zusammen reiten). Freundschaftspunkte gibt es für die ersten Runden am Tag.
   const live = {
-    byToken: t => st.playerByHash.get(sha(String(t))) || null, player: id => st.playerById.get(id) || null, friendOf, sleeping,
+    byToken: t => st.playerByHash.get(sha(String(t))) || null, player: id => st.playerById.get(id) || null, friendIds, sleeping,
     award: (a, b) => {
-      const [x, y] = pairKey(a, b), day = dayKey(), n = (st.sendGet.get(x, day, 'live') || { n: 0 }).n; st.sendAdd.run(x, day, 'live');
+      const [x, y] = pairKey(a, b), day = dayKey(), n = (st.sendGet.get(x, day, 'live@' + y) || { n: 0 }).n; st.sendAdd.run(x, day, 'live@' + y);
       const add = n < LIVE_XP_DAY ? LIVE_XP : 0; if (add) st.fsAdd.run(x, y, add); return { add, xp: fsXp(x, y) };
     }
   };
 
-  return { routes, HttpError, config, live };
+  return { routes, HttpError, config, live, hooks };
 }
 
 module.exports = { createApi, HttpError, sha, rid };

@@ -95,7 +95,7 @@ async function main() {
     };
     const X = await cl('falsch', '1'); ok((await X.wait(m => m.t === 'err', 'Ablehnung')).auth === 1, 'Live: ohne gültige Anmeldung kommt niemand hinein');
     const A = await cl(a.token, '1'), B = await cl(b.token, '1'), O = await cl(outsider.token, '1');
-    ok((await B.wait(m => m.t === 'hi', 'hi')).on === true && (await A.wait(m => m.t === 'pres' && m.on, 'Anwesenheit')), 'Live: beide sehen, dass die andere da ist');
+    ok((await B.wait(m => m.t === 'hi', 'hi')).fr[a.id].on === true && (await A.wait(m => m.t === 'pres' && m.on, 'Anwesenheit')), 'Live: beide sehen, dass die andere da ist');
     A.send({ t: 'invite', mode: 'duell', wi: 1 }); const inv = await B.wait(m => m.t === 'room' && m.room, 'Einladung'); ok(inv.room.me.joined === false && inv.room.host === false && inv.room.mode === 'duell', 'Live: Einladung kommt an');
     B.send({ t: 'accept' }); await A.wait(m => m.t === 'room' && m.room && m.room.fr.joined, 'Zusage'); A.send({ t: 'ready', on: 1 }); B.send({ t: 'ready', on: 1 });
     const la = await A.wait(m => m.t === 'room' && m.room.st === 'load', 'Laden'), lb = await B.wait(m => m.t === 'room' && m.room.st === 'load', 'Laden'); ok(la.room.seed === lb.room.seed && la.room.seed > 0, 'Live: beide bekommen dieselbe Strecke');
@@ -105,6 +105,54 @@ async function main() {
     await B.wait(m => m.t === 'end', 'Ergebnis'); ok(!O.log.some(m => m.t !== 'hi' && m.t !== 'room') && !O.log.some(m => m.room), 'Live: eine dritte Spielerin bekommt nichts davon mit');
     [X, A, B, O].forEach(c => c.ws.close());
   } else console.log('  – Live-Test übersprungen (dieses Node kennt kein WebSocket)');
+  // 2.8: mehrere Freundschaften. Leni und Lucie sind verbunden, Mia und Anna kommen dazu.
+  {
+    const no = async (code, f) => { try { await f(); } catch (e) { return e.message.includes(code); } return false; };
+    const mia = await call('POST', '/api/register', { pin: PIN, name: 'Mia', girl: 'leni' });
+    const q = await call('POST', '/api/link', { code: a.code }, mia.token);
+    ok(q.pending && !q.friend && q.friends.length === 0 && q.req.out[0].name === 'Leni', 'Zweite Freundschaft: der Code allein genügt nicht, es entsteht eine Anfrage');
+    ok(await no('409', () => call('POST', '/api/chat', { f: a.id, text: 'Hallo?' }, mia.token)) && (await call('GET', '/api/ghost?L=0&f=' + b.id, null, a.token)).ghost === null && await no('409', () => call('GET', '/api/chat?f=' + b.id, null, mia.token)), 'Ohne Zusage gibt es weder Nachrichten noch Einblick');
+    const ri = await call('GET', '/api/inbox', null, a.token); ok(ri.req.length === 1 && ri.req[0].name === 'Mia', 'Leni sieht die Anfrage');
+    ok(await no('404', () => call('POST', '/api/friend/answer', { id: mia.id, accept: true }, b.token)), 'Nur Leni selbst kann sie beantworten');
+    const ac = await call('POST', '/api/friend/answer', { id: mia.id, accept: true }, a.token);
+    ok(ac.friends.length === 2 && ac.friends[0].name === 'Lucie' && ac.friends[0].xp > 0 && ac.friends[1].name === 'Mia' && ac.friends[1].xp === 0 && !ac.req.in.length, 'Nach der Zusage hat Leni zwei Freundinnen, die Punkte mit Lucie bleiben');
+    ok((await call('GET', '/api/inbox', null, mia.token)).items.some(i => i.type === 'linked' && i.fid === a.id), 'Mia bekommt Bescheid');
+    ok((await call('GET', '/api/friends', null, b.token)).friends.length === 1 && await no('409', () => call('POST', '/api/send', { f: mia.id, type: 'hearts', payload: {} }, b.token)), 'Lucie und Mia sind dadurch nicht verbunden');
+    // jede Freundschaft für sich
+    await new Promise(r => setTimeout(r, 650));
+    await call('POST', '/api/chat', { f: mia.id, text: 'Nur für Mia' }, a.token);
+    ok((await call('GET', '/api/chat?f=' + a.id, null, mia.token)).msgs.map(m => m.text).join() === 'Nur für Mia' && !(await call('GET', '/api/chat?f=' + a.id, null, b.token)).msgs.some(m => m.text === 'Nur für Mia'), 'Jede Freundin hat ihren eigenen Chat');
+    const un = await call('GET', '/api/inbox', null, mia.token); ok(un.chats[a.id] === 1 && un.chatN === 1, 'Ungelesene Nachrichten werden pro Freundin gezählt');
+    for (const [f, n] of [[b, 3], [mia, 3]]) for (let i = 0; i < n; i++) await call('POST', '/api/send', { f: f.id, type: 'gift', payload: { kind: 'basket' } }, a.token);
+    ok(await no('429', () => call('POST', '/api/send', { f: mia.id, type: 'gift', payload: { kind: 'basket' } }, a.token)) && (await call('GET', '/api/limits?f=' + b.id, null, a.token)).left.gift === 0, 'Drei Geschenke am Tag pro Freundin, höchstens sechs zusammen');
+    await call('POST', '/api/send', { f: mia.id, type: 'shard', payload: {} }, a.token);
+    ok(await no('429', () => call('POST', '/api/send', { f: b.id, type: 'shard', payload: {} }, a.token)), 'Ein Traumsplitter am Tag, egal an wen');
+    const r1 = await call('GET', '/api/raid?f=' + b.id, null, a.token), r2 = await call('GET', '/api/raid?f=' + mia.id, null, a.token);
+    ok(r1.raid.hp === r1.raid.max - 700 && r2.raid.hp === r2.raid.max && r1.left === r2.left, 'Eigenes Abenteuer mit jeder Freundin, die Versuche am Tag zählen zusammen');
+    await call('PUT', '/api/ghost', { L: 0, time: 40.1, data: 'BBBB' }, mia.token);
+    const fr = await call('GET', '/api/friends', null, a.token); ok(fr.friends[1].ghosts[0].time === 40.1 && (await call('GET', '/api/ghost?L=0&f=' + mia.id, null, a.token)).ghost.data === 'BBBB', 'Bestzeiten und Geister pro Freundin');
+    // Absage, gegenseitige Codes, Obergrenze
+    const anna = await call('POST', '/api/register', { pin: PIN, name: 'Anna', girl: 'lucie' });
+    await call('POST', '/api/link', { code: anna.code }, b.token); await call('POST', '/api/friend/answer', { id: b.id, accept: false }, anna.token);
+    ok(await no('409', () => call('POST', '/api/link', { code: anna.code }, b.token)), 'Nach einer Absage kann man nicht gleich wieder fragen');
+    await call('POST', '/api/link', { code: mia.code }, b.token); const both = await call('POST', '/api/link', { code: b.code }, mia.token);
+    ok(both.friend && both.friend.name === 'Lucie' && both.friends.length === 2, 'Haben beide den Code der anderen eingegeben, sind sie sofort verbunden');
+    ok(await no('429', async () => { for (let i = 0; i < 25; i++) { try { await call('POST', '/api/link', { code: 'PONY-0000' }, outsider.token); } catch (e) { if (!/404/.test(e.message)) throw e; } } }), 'Codes lassen sich nicht durchprobieren');
+    // Tausch geht beim Lösen nicht verloren
+    const t2 = await call('POST', '/api/trade', { f: mia.id, give: { mats: { perle: 2 } }, want: {} }, a.token); const ul = await call('POST', '/api/unlink', { f: mia.id }, a.token);
+    ok(ul.friends.length === 1 && ul.friends[0].name === 'Lucie' && (await call('GET', '/api/inbox', null, a.token)).items.some(i => i.type === 'trade_back' && i.payload.tid === t2.id && i.payload.give.mats.perle === 2), 'Beim Lösen kommen offene Tauschsachen zurück, die andere Freundschaft bleibt');
+    if (typeof WebSocket === 'function') {
+      const cl = async token => { const ws = new WebSocket(BASE.replace(/^http/, 'ws') + '/live'), log = [], c = { ws, log, send: o => ws.send(JSON.stringify(o)), wait: async (f, name) => { for (let i = 0; i < 160; i++) { const m = log.find(f); if (m) { log.splice(0, log.indexOf(m) + 1); return m; } await new Promise(r => setTimeout(r, 25)); } throw new Error('Live wartet vergeblich: ' + name); } }; ws.onmessage = e => log.push(JSON.parse(e.data)); await new Promise(r => { ws.onopen = r; }); c.send({ t: 'hello', token, v: '1' }); return c; };
+      const M = await cl(mia.token), A = await cl(a.token), B = await cl(b.token), hi = await B.wait(m => m.t === 'hi', 'hi');
+      ok(hi.fr[a.id].on && hi.fr[mia.id].on, 'Live: Lucie sieht beide Freundinnen');
+      A.send({ t: 'leave' }); await B.wait(m => m.t === 'room' && !m.room, 'Treffpunkt zu'); await new Promise(r => setTimeout(r, 60)); B.log.length = A.log.length = 0;
+      A.send({ t: 'invite', f: b.id, mode: 'duell', wi: 1 }); ok((await B.wait(m => m.t === 'room' && m.room, 'Einladung')).room.f === a.id, 'Live: Die Einladung sagt, von wem sie kommt');
+      M.send({ t: 'invite', f: b.id, mode: 'team', wi: 1 }); ok(/gerade schon eine Einladung/.test((await M.wait(m => m.t === 'err', 'Hinweis')).msg), 'Live: Eine zweite Einladung stört die erste nicht');
+      M.send({ t: 'invite', f: a.id, mode: 'team', wi: 1 }); ok(/noch nicht verbunden/.test((await M.wait(m => m.t === 'err', 'Hinweis')).msg), 'Live: Einladen geht nur unter Freundinnen');
+      B.send({ t: 'invite', f: mia.id, mode: 'boss', wi: 0 }); await A.wait(m => m.t === 'room' && !m.room && m.why === 'nein', 'Absage'); ok((await M.wait(m => m.t === 'room' && m.room, 'Einladung')).room.f === b.id, 'Live: Lucie kann stattdessen Mia einladen, Leni bekommt eine Absage');
+      [M, A, B].forEach(c => c.ws.close());
+    }
+  }
   // 2.1: Familienturnier über die Verwaltung
   if (!process.env.BASE) {
     const { execFileSync } = require('node:child_process');

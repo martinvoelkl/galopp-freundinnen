@@ -32,9 +32,9 @@ const fmt = t => (t ? new Date(t).toLocaleString('de-DE') : '–');
 
 switch (cmd) {
   case 'players': {
-    const rows = db.prepare('SELECT id, name, girl, code, friend_id, last_seen, save_rev FROM players ORDER BY created').all();
+    const rows = db.prepare('SELECT id, name, girl, code, last_seen, save_rev FROM players ORDER BY created').all(), fr = db.prepare('SELECT p.name, p.id FROM friends f JOIN players p ON p.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END WHERE f.a = ? OR f.b = ? ORDER BY f.created, f.rowid');
     if (!rows.length) console.log('Noch keine Spielerinnen.');
-    rows.forEach(r => console.log(`${r.id}  ${r.name.padEnd(12)} (${r.girl})  Code ${r.code}  Freundin: ${r.friend_id || '–'}  zuletzt: ${fmt(r.last_seen)}  Speicherstand #${r.save_rev}`));
+    rows.forEach(r => console.log(`${r.id}  ${r.name.padEnd(12)} (${r.girl})  Code ${r.code}  Freundinnen: ${fr.all(r.id, r.id, r.id).map(f => `${f.name} (${f.id})`).join(', ') || '–'}  zuletzt: ${fmt(r.last_seen)}  Speicherstand #${r.save_rev}`));
     break;
   }
   case 'restore': {
@@ -47,17 +47,28 @@ switch (cmd) {
     break;
   }
   case 'unlink': {
-    const p = db.prepare('SELECT id, friend_id FROM players WHERE id = ?').get(arg || '');
+    // unlink <id>  löst alle Freundschaften, unlink <id> <id>  nur die eine
+    const p = db.prepare('SELECT id, name FROM players WHERE id = ?').get(arg || '');
     if (!p) { console.log('Unbekannte ID.'); process.exit(1); }
-    db.prepare('UPDATE players SET friend_id = NULL WHERE id = ? OR id = ?').run(p.id, p.friend_id || '');
-    console.log('Verbindung gelöst.');
+    const all = db.prepare('SELECT CASE WHEN a = ? THEN b ELSE a END AS id FROM friends WHERE a = ? OR b = ?').all(p.id, p.id, p.id).map(r => r.id), ids = args[1] ? all.filter(id => id === args[1]) : all, t = Date.now();
+    if (!ids.length) { console.log(args[1] ? 'Diese beiden sind nicht verbunden.' : `${p.name} ist mit niemandem verbunden.`); break; }
+    ids.forEach(id => {
+      db.prepare('DELETE FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)').run(p.id, id, id, p.id);
+      db.prepare('UPDATE players SET friend_id = NULL WHERE (id = ? AND friend_id = ?) OR (id = ? AND friend_id = ?)').run(p.id, id, id, p.id);
+      // offene Tauschangebote zurückgeben
+      db.prepare("SELECT * FROM trades WHERE status = 'open' AND ((from_id = ? AND to_id = ?) OR (from_id = ? AND to_id = ?))").all(p.id, id, id, p.id).forEach(x => {
+        db.prepare("UPDATE trades SET status = 'cancel', updated = ? WHERE id = ?").run(t, x.id);
+        db.prepare('INSERT INTO inbox (to_id, from_id, type, payload, created) VALUES (?, ?, ?, ?, ?)').run(x.from_id, x.to_id, 'trade_back', JSON.stringify({ tid: x.id, give: jsonOf(x.give) || {}, why: 'unlink' }), t);
+      });
+    });
+    console.log(ids.length === 1 ? 'Verbindung gelöst.' : `${ids.length} Verbindungen gelöst.`);
     break;
   }
   case 'delete': {
     const p = db.prepare('SELECT id, name FROM players WHERE id = ?').get(arg || '');
     if (!p) { console.log('Unbekannte ID.'); process.exit(1); }
     db.prepare('UPDATE players SET friend_id = NULL WHERE friend_id = ?').run(p.id);
-    ['DELETE FROM inbox WHERE to_id = ? OR from_id = ?', 'DELETE FROM chat_read WHERE player_id = ? OR player_id = ?', 'DELETE FROM tourney_scores WHERE player_id = ? OR player_id = ?', 'DELETE FROM ghosts WHERE player_id = ? OR player_id = ?', 'DELETE FROM weekly WHERE player_id = ? OR player_id = ?', 'DELETE FROM friendship WHERE a = ? OR b = ?', 'DELETE FROM trades WHERE from_id = ? OR to_id = ?', 'DELETE FROM players WHERE id = ? OR id = ?'].forEach(q => db.prepare(q).run(p.id, p.id));
+    ['DELETE FROM inbox WHERE to_id = ? OR from_id = ?', 'DELETE FROM chat_read WHERE player_id = ? OR player_id = ?', 'DELETE FROM tourney_scores WHERE player_id = ? OR player_id = ?', 'DELETE FROM ghosts WHERE player_id = ? OR player_id = ?', 'DELETE FROM weekly WHERE player_id = ? OR player_id = ?', 'DELETE FROM friendship WHERE a = ? OR b = ?', 'DELETE FROM friends WHERE a = ? OR b = ?', 'DELETE FROM friend_req WHERE from_id = ? OR to_id = ?', 'DELETE FROM trades WHERE from_id = ? OR to_id = ?', 'DELETE FROM players WHERE id = ? OR id = ?'].forEach(q => db.prepare(q).run(p.id, p.id));
     db.prepare("DELETE FROM raids WHERE pair = ? OR pair LIKE ? OR pair LIKE ?").run(p.id, p.id + ':%', '%:' + p.id);
     db.prepare("DELETE FROM chat WHERE pair LIKE ? OR pair LIKE ?").run(p.id + ':%', '%:' + p.id);
     console.log(`${p.name} wurde gelöscht.`);

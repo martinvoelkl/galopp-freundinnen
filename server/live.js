@@ -1,6 +1,6 @@
 'use strict';
 // Live zusammen reiten: kleine WebSocket-Verbindung ohne Zusatzpakete (RFC 6455).
-// Immer nur zwei verbundene Freundinnen teilen sich einen Raum. Jedes Handy rechnet sein eigenes Pferd,
+// Immer nur zwei verbundene Freundinnen teilen sich einen Raum, und jede ist höchstens in einem. Jedes Handy rechnet sein eigenes Pferd,
 // der Server reicht Positionen weiter, startet beide gleichzeitig und stellt das Ergebnis fest.
 // Räume liegen nur im Arbeitsspeicher, in der Datenbank ändert sich nichts.
 const crypto = require('node:crypto');
@@ -76,12 +76,12 @@ function createLive(api, opts) {
 
   function view(r, id) {
     const o = other(r, id), s = x => ({ joined: !!r.p[x].joined, ready: !!r.p[x].ready, on: online.has(x), gone: !!r.p[x].gone });
-    return { id: r.id, st: r.st, mode: r.mode, wi: r.wi, host: r.host === id, me: s(id), fr: s(o), seed: r.seed, round: r.round, at: r.at };
+    return { id: r.id, f: o, st: r.st, mode: r.mode, wi: r.wi, host: r.host === id, me: s(id), fr: s(o), seed: r.seed, round: r.round, at: r.at };
   }
   function push(r) { both(r, id => ({ t: 'room', room: view(r, id) })); }
-  function presence(id) { // sagt der Freundin, ob ich da bin
-    const p = api.player(id), f = p && api.friendOf(p); if (!f) return;
-    const c = online.get(id); to(f.id, { t: 'pres', on: !!c, busy: !!(c && c.busy) });
+  const state = id => { const c = online.get(id), r = c && roomOf(id); return { on: !!c, busy: !!(c && (c.busy || (r && r.st !== 'lobby'))) }; };
+  function presence(id) { // sagt allen Freundinnen, ob ich da bin
+    const x = Object.assign({ t: 'pres', f: id }, state(id)); api.friendIds(id).forEach(f => to(f, x));
   }
   function close(r, why, by) { rooms.delete(r.pair); r.ids.forEach(id => to(id, { t: 'room', room: null, why, me: by === id })); }
 
@@ -94,14 +94,14 @@ function createLive(api, opts) {
     r.ids.forEach(id => Object.assign(r.p[id], { ready: 0, loaded: 0, fin: null, gone: 0, d: 0, c: 0 }));
     push(r);
   }
-  function go(r) { r.st = 'run'; r.t = Date.now(); r.at = Date.now() + D.count; push(r); }
+  function go(r) { r.ids.forEach(presence); r.st = 'run'; r.t = Date.now(); r.at = Date.now() + D.count; push(r); }
   const dmg = r => r.ids.reduce((a, id) => a + r.p[id].d, 0);
   function finish(r, win) {
     if (r.st !== 'run') return;
     const [a, b] = r.ids, played = !r.p[a].gone && !r.p[b].gone;
     const xp = played ? api.award(a, b) : null;
     both(r, id => { const m = r.p[id], o = r.p[other(r, id)]; return { t: 'end', round: r.round, mode: r.mode, win: !!win, hp: Math.max(0, Math.round(r.hp - dmg(r))), max: r.hp, me: { fin: m.fin, d: m.d, c: m.c }, fr: { fin: o.fin, d: o.d, c: o.c, gone: !!o.gone }, xp }; });
-    r.st = 'lobby'; r.t = Date.now(); r.at = 0;
+    r.st = 'lobby'; r.t = Date.now(); r.at = 0; r.ids.forEach(presence);
     // Ist eine schon gegangen, löst sich der Raum auf – sonst geht es am Treffpunkt weiter
     if (r.ids.some(id => r.p[id].gone || !r.p[id].joined)) return close(r, 'weg');
     r.ids.forEach(id => { r.p[id].ready = 0; }); push(r);
@@ -126,21 +126,28 @@ function createLive(api, opts) {
   function onMsg(c, m) {
     if (m.t === 'ping') return c.ws.send({ t: 'pong', c: num(m.c, 0, 1e15), s: Date.now() });
     if (!c.id) { if (m.t === 'hello') hello(c, m); return; }
-    const p = api.player(c.id), f = p && api.friendOf(p); if (!p) return c.ws.end(4001);
+    const p = api.player(c.id); if (!p) return c.ws.end(4001);
     const err = msg => c.ws.send({ t: 'err', msg });
     if (m.t === 'busy') { const b = !!m.on; if (b !== c.busy) { c.busy = b; presence(c.id); } return; }
-    if (!f) return m.t === 'leave' ? leave(c.id) : err('Ihr seid noch nicht verbunden.');
-    const r = rooms.get(pairOf(p.id, f.id)), me = r && r.p[p.id], fc = online.get(f.id);
+    if (m.t === 'leave') return leave(p.id);
+    const r = roomOf(p.id), ids = api.friendIds(p.id);
+    // Eingeladen wird immer eine bestimmte Freundin, alles andere gilt für den Raum, in dem ich gerade bin
+    const fid = m.t === 'invite' ? (ids.includes(m.f) ? m.f : m.f == null ? ids[0] : null) : r ? other(r, p.id) : null;
+    if (m.t === 'invite' && !fid) return err('Ihr seid noch nicht verbunden.');
+    if (!fid) return m.t === 'accept' ? c.ws.send({ t: 'room', room: null, why: 'weg' }) : undefined;
+    const f = api.player(fid), me = r && r.p[p.id], fc = online.get(fid); if (!f) return;
     const mode = MODES.includes(m.mode) ? m.mode : 'duell', wi = Math.floor(num(m.wi, 0, 63));
     const verOk = () => { if (!fc || fc.v === c.v) return true; err('Ihr habt verschiedene Spielversionen. Schließt das Spiel auf beiden Handys ganz und öffnet es neu.'); return false; };
     switch (m.t) {
       case 'invite': {
         if (api.sleeping()) return err('Jetzt ist Schlafenszeit – morgen könnt ihr zusammen reiten.');
         if (!verOk()) return;
-        if (r && r.st !== 'lobby') return err('Ihr reitet schon zusammen.');
+        const mine = r && r.p[fid], hers = roomOf(fid);
+        if (r && r.st !== 'lobby') return err(mine ? 'Ihr reitet schon zusammen.' : 'Du reitest gerade noch mit jemand anderem.');
         // beide laden gleichzeitig ein: dann ist es eine Zusage
-        if (r && r.p[f.id].joined) { me.joined = 1; r.t = Date.now(); return push(r); }
-        if (r) rooms.delete(r.pair);
+        if (mine && mine.joined) { me.joined = 1; r.t = Date.now(); return push(r); }
+        if (hers && !hers.p[p.id]) return err(hers.p[fid].joined ? `${f.name} ist gerade mit jemand anderem verabredet. Probier es gleich noch mal!` : `${f.name} hat gerade schon eine Einladung. Probier es gleich noch mal!`);
+        if (r) { if (mine) rooms.delete(r.pair); else close(r, me.joined ? 'weg' : 'nein', p.id); }
         return push(newRoom(p, f, mode, wi));
       }
       case 'accept': if (!r || r.st !== 'lobby') return c.ws.send({ t: 'room', room: null, why: 'weg' }); if (!verOk()) return; me.joined = 1; r.t = Date.now(); return push(r);
@@ -167,21 +174,24 @@ function createLive(api, opts) {
         if (!r || r.st !== 'run' || me.gone || me.fin != null || +m.round !== r.round) return;
         me.fin = Math.round(num(m.ms, 1000, D.max)); me.d = Math.max(me.d, num(m.d, 0, 1e5)); me.c = Math.max(me.c, num(m.c, 0, 1e6));
         if (!r.firstFin) r.firstFin = Date.now(); to(f.id, { t: 'ffin', ms: me.fin }); return check(r);
-      case 'leave': return leave(p.id);
     }
   }
   function hello(c, m) {
     const p = typeof m.token === 'string' ? api.byToken(m.token) : null; if (!p) { c.ws.send({ t: 'err', msg: 'Nicht angemeldet', auth: 1 }); return c.ws.end(4001); }
     c.id = p.id; c.v = String(m.v || '').slice(0, 20); c.busy = !!m.busy; clearTimeout(c.helloT);
     const old = online.get(p.id); online.set(p.id, c); if (old && old !== c) { old.id = null; old.ws.send({ t: 'taken' }); old.ws.end(4002); }
-    const f = api.friendOf(p), fc = f && online.get(f.id);
-    c.ws.send({ t: 'hi', now: Date.now(), on: !!fc, busy: !!(fc && fc.busy) }); presence(p.id);
+    const fr = {}; api.friendIds(p.id).forEach(id => { fr[id] = state(id); });
+    c.ws.send({ t: 'hi', now: Date.now(), fr }); presence(p.id);
     const r = roomOf(p.id); if (r) { r.p[p.id].away = 0; push(r); } else c.ws.send({ t: 'room', room: null, why: 'keiner' });
   }
   function closed(c) {
     conns.delete(c); clearTimeout(c.helloT); if (!c.id || online.get(c.id) !== c) return;
     online.delete(c.id); presence(c.id); const r = roomOf(c.id); if (r) { r.p[c.id].away = Date.now(); push(r); }
   }
+
+  // Freundschaft geschlossen oder gelöst, während beide im Spiel sind
+  function linked(a, b) { to(a, Object.assign({ t: 'pres', f: b }, state(b))); to(b, Object.assign({ t: 'pres', f: a }, state(a))); }
+  function unlinked(a, b) { const r = rooms.get(pairOf(a, b)); if (r) close(r, 'weg'); [[a, b], [b, a]].forEach(([x, y]) => to(x, { t: 'pres', f: y, on: false, busy: false })); }
 
   // ---------- Aufräumen ----------
   const timer = setInterval(() => {
@@ -213,7 +223,7 @@ function createLive(api, opts) {
     conns.add(c); c.helloT = setTimeout(() => { if (!c.id) c.ws.end(4001); }, D.hello);
     if (head && head.length) socket.unshift(head);
   }
-  return { upgrade, stop: () => { clearInterval(timer); for (const c of conns) c.ws.end(1001); }, stats: () => ({ online: online.size, rooms: rooms.size }) };
+  return { upgrade, linked, unlinked, stop: () => { clearInterval(timer); for (const c of conns) c.ws.end(1001); }, stats: () => ({ online: online.size, rooms: rooms.size }) };
 }
 
 module.exports = { createLive };
