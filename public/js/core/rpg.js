@@ -372,7 +372,7 @@ function rpgReward(o) {
   if (o.kind === 'world' || o.kind === 'event') {
     if (o.worldFinal) out.chest = 'silber';
     else if (o.first3) out.chest = 'holz';
-    else if (o.ok && o.place === 1 && Math.random() < .07 + (P.lootB || 0) * .05 + h * .02) out.chest = 'holz';
+    else if (o.ok && o.place === 1 && Math.random() < .15 + (P.lootB || 0) * .05 + h * .02) out.chest = 'holz';
     if (out.chest) storeChest(out.chest, { luck: P.lootB, matB: P.matB });
   }
   useBuffs();

@@ -6,6 +6,20 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [2.7.1] – 2026-12-24
+
+Spannendere Rennen: Bisher war der Sieg fast immer sicher, und drei Sterne gab es am Anfang beinahe automatisch. Jetzt sind ein bis zwei Sterne normal, der dritte ist etwas Besonderes.
+
+### Geändert
+- **Starke Gegnerinnen:** In jedem Rennen treten ein bis zwei starke Reiterinnen an, jede mit zufälliger Tagesform. Ihr Tempo passt zum eigenen Pferd und zur Strecke. Gutes Training und gute Ausrüstung bringen trotzdem einen Vorteil, vor allem auf früheren Strecken.
+- Die ersten Rennen bleiben etwas leichter. Nach mehreren Rennen ohne Sieg treten schwächere Gegnerinnen an, nach einer Siegesserie etwas stärkere.
+- **Münzen:** Mehr Reihen hängen so hoch, dass man für sie springen muss. Dafür sind sie eineinhalbmal so viel wert.
+- Im Rennen: Ansage der starken Gegnerin, „Du führst!“, Endspurt und ein Pfeil mit Abstand, wenn sie aus dem Bild ist.
+- Ergebnis: eigene Feier für drei Sterne, Hinweis, was für alle drei noch fehlt, und der Abstand bei knappen Rennen.
+- Siege bringen öfter eine Holztruhe. Das Wochenziel „Gewinne Rennen“ verlangt 6 statt 10 Siege.
+
+Die Regeln für die drei Sterne sind gleich geblieben. Das nächste Level öffnet sich weiter auch ohne Sieg. Bosspferde, Sternenturm, gemeinsame Abenteuer, Live-Rennen und Spielstände sind unverändert.
+
 ## [2.7.0] – 2026-12-24
 
 Live zusammen reiten: Leni und Lucie können jetzt gleichzeitig gegeneinander oder als Team antreten, jede am eigenen Handy. Alle bisherigen Modi, Spielstände und die Datenbank bleiben unverändert.

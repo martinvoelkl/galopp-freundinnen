@@ -30,7 +30,7 @@ const MISSIONS = [
 const WEEKLY = [
   { k: 'races', n: 20, d: 'Reite diese Woche {n} Rennen' }, { k: 'stars', n: 15, d: 'Hol diese Woche {n} Sterne' },
   { k: 'brush', n: 5, d: 'Striegle diese Woche {n}-mal blitzsauber' }, { k: 'jumps', n: 300, d: 'Springe diese Woche {n}-mal' },
-  { k: 'wins', n: 10, d: 'Gewinne diese Woche {n} Rennen' }, { k: 'care', n: 40, d: 'Pflege diese Woche {n}-mal' }
+  { k: 'wins', n: 6, d: 'Gewinne diese Woche {n} Rennen' }, { k: 'care', n: 40, d: 'Pflege diese Woche {n}-mal' }
 ];
 
 // Turnierliga: jede Woche ein Pokal aus 3 Rennen
