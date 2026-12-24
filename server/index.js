@@ -7,6 +7,7 @@ const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { openDb } = require('./db');
 const { createApi, HttpError } = require('./api');
+const { createLive } = require('./live');
 
 const ROOT = path.join(__dirname, '..');
 const PUB = path.join(ROOT, 'public');
@@ -29,7 +30,8 @@ const cfg = {
 };
 
 const db = openDb(cfg.dataDir);
-const { routes, config } = createApi(db, cfg);
+const { routes, config, live: liveApi } = createApi(db, cfg);
+const live = createLive(liveApi);
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.mp3': 'audio/mpeg' };
 const SEC = {
@@ -82,6 +84,8 @@ function serveStatic(req, res, url) {
   const e = fileEntry(fp);
   const html = e.type.startsWith('text/html');
   const h = Object.assign({ 'Content-Type': e.type, ETag: e.etag, 'Cache-Control': html ? 'no-cache' : 'public, max-age=3600' }, SEC);
+  // Ältere iPhones zählen die Live-Verbindung nicht zu 'self' – deshalb steht die eigene Adresse ausdrücklich dabei
+  const host = String(req.headers.host || ''); if (html && /^[\w.:[\]-]{1,200}$/.test(host)) h['Content-Security-Policy'] = SEC['Content-Security-Policy'].replace("connect-src 'self'", `connect-src 'self' ws://${host} wss://${host}`);
   if (req.headers['if-none-match'] === e.etag) { res.writeHead(304, h); res.end(); return true; }
   let buf = e.buf;
   if (e.gz && /gzip/.test(req.headers['accept-encoding'] || '')) { buf = e.gz; h['Content-Encoding'] = 'gzip'; h['Vary'] = 'Accept-Encoding'; }
@@ -135,6 +139,7 @@ const server = http.createServer(async (req, res) => {
     send(res, req, status, JSON.stringify({ error: e.message || 'Fehler' }), 'application/json; charset=utf-8', { 'Cache-Control': 'no-store' });
   }
 });
+server.on('upgrade', live.upgrade); // zusammen reiten (WebSocket unter /live)
 server.listen(cfg.port, () => console.log(`Galopp-Freundinnen v${VERSION} läuft auf Port ${cfg.port} · Daten: ${cfg.dataDir} · Familien-Code ${cfg.pin ? 'aktiv' : 'AUS'}`));
 // Tägliche Sicherung der Datenbank (data/backups), ältere werden aufgeräumt
 function dailyBackup() {
@@ -147,5 +152,5 @@ function dailyBackup() {
   } catch (e) { console.error('Sicherung fehlgeschlagen:', e.message); }
 }
 setTimeout(dailyBackup, 15000); setInterval(dailyBackup, 3600e3).unref();
-const stop = () => { server.close(); try { db.close(); } catch (e) { } process.exit(0); };
+const stop = () => { live.stop(); server.close(); try { db.close(); } catch (e) { } process.exit(0); };
 process.on('SIGTERM', stop); process.on('SIGINT', stop);

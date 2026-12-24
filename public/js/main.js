@@ -25,7 +25,7 @@ let last = performance.now();
 function frame(ts) {
   const dt = Math.min(.05, Math.max(0, (ts - last) / 1000)); last = ts; G.t += dt;
   try {
-    if (G.mode === 'race') { updRace(dt); renderRace(); }
+    if (G.mode === 'race') { if (R.live) { liveFrame(); renderRace(); liveHud(cx); } else { updRace(dt); renderRace(); } }
     else if (G.mode === 'title' || G.mode === 'onboard') renderTitle(dt);
     else if (G.mode === 'hub' && DRAW[TAB]) DRAW[TAB](dt);
     soundScene();

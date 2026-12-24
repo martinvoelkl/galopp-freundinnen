@@ -103,7 +103,7 @@ async function startRace(L, ghostRaw, X) {
     coinV: 0, coinN: 0, gems: 0, crashes: 0, jumps: 0, pups: 0, turboT: 0, t: 0, ph: 0, fin: false, over: false, endT: 0, stumble: 0, exh: false, jbuf: 0,
     fx: [], fl: [], amb: [], help: false, paused: false, banner: null, shake: 0, place: 0, fplace: 0, done: false,
     gx: [], gy: [], gT: 0, X: X || null, boss: X && (X.hpMax || X.kind === 'raid') ? rivals[0] : null, mods, coinCnt: 0, phoenix: P.phoenix || 0, mpick: {}, dmg: 0, shots: [], fogT: 0, cleared: 0, hopV: 0, trailT: 0, bonusV: 0,
-    tut: L === 0 && !S.tut.race ? { step: 0, t: 0 } : null
+    tut: L === 0 && !S.tut.race ? { step: 0, t: 0 } : null, live: null
   });
   if (S.boost) { S.boost = null; save(); }
   const AMBN = { butterfly: 10, gull: 8, firefly: 26, snow: 60, petal: 36, rain: 50, wind: 14, sand: 30, dust: 12, drops: 30, leaves: 26, hearts: 16, shooting: 3, sparkle: 26, none: 0 };
@@ -160,7 +160,7 @@ function jump() {
   if (R.tut && R.tut.step === 2) { R.tut.step = 3; setBanner('Klasse Sprung!\nWische nach links, um langsamer zu werden.', 99); }
 }
 function togglePause() {
-  if (G.mode !== 'race' || R.done) return;
+  if (G.mode !== 'race' || R.done) return; if (R.live) return liveMenu();
   R.paused = !R.paused; pauseSound(R.paused);
   if (R.paused) modal(`<h2>Pause</h2><p class="muted center">${esc(R.I.w.n)} · ${esc(R.I.name)}</p>
     <div class="acts"><button class="btn mint" data-m="go">Weiter reiten</button><button class="btn ghost" data-m="again">Neu starten</button><button class="btn ghost" data-m="quit">Aufgeben</button></div>`,
@@ -287,6 +287,7 @@ function updRace(dt) {
   if (P.carrotHelp && !R.help && R.px > R.len * .45) { R.help = true; R.items.push({ x: R.px + 320, y: 50, t: 'carrot', gift: 1 }); float(`${NET.friend ? NET.friend.name : 'Deine Freundin'} wirft dir eine Karotte zu!`, '#ffd1e3', 40, 1); }
   R.rivals.forEach((r, i) => {
     if (r.special) { updSpecial(r, dt); return; }
+    if (r.net) { updNet(r, dt); return; }
     if (r.ghost) {
       const g = r.ghost, f = R.t / GHOST_DT, i0 = Math.floor(f), u = f - i0, n = g.px.length;
       const x0 = r.x; if (i0 >= n - 1) { r.x = g.px[n - 1] + Math.max(0, R.t - r.time) * 120; r.y = 0; } else { r.x = lerp(g.px[i0], g.px[i0 + 1], u); r.y = lerp(g.py[i0], g.py[i0 + 1], u); }
@@ -322,6 +323,7 @@ function crash(o, gap) {
   R.hearts--; R.crashes++; R.inv = 1.6; R.stumble = R.P.stumble; R.shake = 8; if (gap) SFX.splash(); SFX.crash(); vib(90);
   if (gap) for (let i = 0; i < 16; i++) R.fx.push({ x: R.px, y: 4, vx: (Math.random() - .5) * 200, vy: 80 + Math.random() * 160, t: .6, m: .6, k: 'spark', c: R.w.id === 'west' ? '#c98f4f' : '#bfe6ff' });
   float(gap ? 'Platsch!' : 'Autsch!', '#ffffff', 20, 1);
+  if (R.hearts <= 0 && R.live) return liveDown();
   if (R.hearts <= 0) { R.over = true; endMusic(2.6); SFX.down(); R.endT = R.t + 1.6; setBanner(`Oh nein! ${horseState().name} braucht eine Pause.`, 3); }
 }
 // ---------- Zeichnen ----------

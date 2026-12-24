@@ -22,6 +22,7 @@ VIEWS.friend = () => {
     <div class="bar" style="margin-top:4px"><i style="width:${pct}%;background:#ff5fa2"></i></div>
     <div class="muted small" style="margin-top:6px">Zuletzt da: ${f.lastSeen ? relTime(f.lastSeen) : '–'}${p.stars != null ? ` · ${p.stars} Sterne` : ''}</div></div></div>
   ${CFG.chat === false ? '' : `<button class="chatbtn ${NET.chatN ? 'hot' : ''}" data-a="fchat">${ico('chat')}<span class="grow"><b>Nachrichten</b><span>${NET.chatN ? `${NET.chatN === 1 ? 'Eine neue Nachricht' : NET.chatN + ' neue Nachrichten'} von ${esc(f.name)}!` : `Schreib ${esc(f.name)} in deinen eigenen Worten`}</span></span>${NET.chatN ? `<b class="badge on">${NET.chatN}</b>` : ''}</button>`}
+  ${liveBtn()}
   <div class="fgrid" style="margin-top:14px">
     <button class="fact" data-a="fgift">${ico('gift')}<b>Geschenk machen</b><span>${lim.gift != null ? `heute noch ${lim.gift}` : 'bis zu 3 am Tag'}</span></button>
     <button class="fact" data-a="fletter">${ico('letter')}<b>Brief schreiben</b><span>Aus Bausteinen und Stickern</span></button>

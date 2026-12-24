@@ -20,6 +20,7 @@ Ein Pferderennspiel fürs Handy für zwei Freundinnen: reiten, springen, Münzen
 | Handwerk | Truhen, Schmiede (+10, Veredeln, 12 Verzauberungen), 3 Berufe, 18 Rezepte, 6 Materialien, Tauschen |
 | Klang | 24 Landesmusiken im Stil der jeweiligen Tradition mit echten Instrumenten und Chorgesang, dazu Musik für Stall, Turm und Bosspferde, Hufschläge im Takt der Beine, 10 Umgebungen |
 | Sammeln | Sticker-Album, 197 Abzeichen, 8 Tricks, 5 Liga-Stufen |
+| Live zusammen | Wettrennen, Bosspferd zu zweit und Teamlauf in Echtzeit, jede am eigenen Handy |
 | Freundschaft | 10 Stufen, 8 Geschenkarten, 24 Freundschaftsstücke (jeden Monat 2, nur zum Verschenken), Traumsplitter, Briefe aus 28 Bausteinen, Geisterrennen, Team-Ziele |
 
 ## Auf der Synology einrichten
@@ -148,6 +149,26 @@ Beim Start eines Turniers bekommen alle Spielerinnen Post von der „Spielleitun
 **Sicherung:** Alle Daten liegen in `docker/galopp-freundinnen/data` (Datenbank `galopp.db` plus tägliche Kopien in `backups/`). Den Ordner am besten in Hyper Backup aufnehmen. Zum Zurückspielen: Container stoppen, gewünschte Sicherung als `galopp.db` in den `data`-Ordner kopieren (vorher `galopp.db-wal` und `galopp.db-shm` löschen), Container starten.
 
 **Datenschutz:** Gespeichert werden nur Vornamen, Spielstände, die Post und die Nachrichten zwischen den verbundenen Freundinnen. Keine E-Mail-Adressen, keine Werbung, keine Käufe, kein Kontakt zu Fremden. Die Geräte melden sich mit einem zufälligen Schlüssel an, der auf dem Server nur als Hash liegt.
+
+## Live zusammen reiten
+
+Im Tab *Freundin* → **Zusammen reiten** treffen sich die beiden und reiten gleichzeitig: Wettrennen, Bosspferd zu zweit oder Teamlauf. Sind beide im Spiel, zeigt der Knopf einen grünen Punkt. Einladen geht auch vorher, die andere sieht die Einladung beim Öffnen (15 Minuten gültig). Alle bisherigen Rennen laufen unverändert weiter.
+
+- **Fair:** Beide bekommen dieselbe Strecke und gleich starke Pferde. Ausrüstung und Training sieht man, sie bringen live keinen Vorteil.
+- **Belohnung:** Münzen (die ersten 4 Runden am Tag voll, danach ein Viertel), Freundschaftspunkte für die ersten 4 Runden und einmal am Tag eine Holztruhe für einen gemeinsamen Erfolg. Sterne, Bestzeiten, Liga und Missionen bleiben den normalen Rennen vorbehalten.
+- **Verbindung weg?** Das Rennen läuft weiter. Bis zu 30 Sekunden kann eine zurückkommen, danach reitet die andere allein zu Ende.
+- Beide Handys brauchen dieselbe Spielversion. Zur Ruhezeit (`SLEEP_HOURS`) geht es nicht.
+
+**Reverse-Proxy:** Live läuft über eine WebSocket-Verbindung (`/live`) auf demselben Port.
+
+| Zugang | Zu tun |
+|---|---|
+| Heimnetz direkt (`http://<NAS-IP>:8095`) | nichts |
+| Caddy | nichts |
+| Reverse-Proxy der Synology | *Anmeldeportal → Erweitert → Reverse Proxy → Eintrag bearbeiten → Benutzerdefinierter Header → Erstellen → WebSocket*, dann speichern |
+| nginx | `proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade";` |
+
+Fehlt die Einstellung, steht im Spiel „Live geht gerade nicht“. Alles andere funktioniert trotzdem.
 
 ## Versionen und Updates
 

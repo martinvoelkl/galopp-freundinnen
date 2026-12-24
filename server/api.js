@@ -19,6 +19,7 @@ const SEND = {
 };
 const RAID_IDS = ['frost', 'sturm', 'lava', 'mond', 'meer', 'sonne'], RAID_TRIES = 3, TRADE_DAY = 8, TRADE_OPEN = 6;
 const CHAT_MAX = 300, CHAT_DAY = 200, CHAT_XP_DAY = 6, CHAT_STK = ['heart', 'star', 'horseshoe', 'flowers', 'clover', 'crown', 'rainbow', 'muffin'];
+const LIVE_XP = 8, LIVE_XP_DAY = 4;
 const MAX_SAVE = 1024 * 1024, MAX_PUBLIC = 64 * 1024, MAX_PAYLOAD = 4096, MAX_GHOST = 16 * 1024;
 
 class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -391,7 +392,16 @@ function createApi(db, cfg) {
     }
   };
 
-  return { routes, HttpError, config };
+  // Zugriff für server/live.js (zusammen reiten). Freundschaftspunkte gibt es für die ersten Runden am Tag.
+  const live = {
+    byToken: t => st.playerByHash.get(sha(String(t))) || null, player: id => st.playerById.get(id) || null, friendOf, sleeping,
+    award: (a, b) => {
+      const [x, y] = pairKey(a, b), day = dayKey(), n = (st.sendGet.get(x, day, 'live') || { n: 0 }).n; st.sendAdd.run(x, day, 'live');
+      const add = n < LIVE_XP_DAY ? LIVE_XP : 0; if (add) st.fsAdd.run(x, y, add); return { add, xp: fsXp(x, y) };
+    }
+  };
+
+  return { routes, HttpError, config, live };
 }
 
 module.exports = { createApi, HttpError, sha, rid };

@@ -86,6 +86,25 @@ async function main() {
   const outsider = await call('POST', '/api/register', { pin: PIN, name: 'Fremd', girl: 'leni' });
   const ch3 = await call('GET', '/api/chat', null, outsider.token);
   ok(ch3.msgs.length === 0, 'Eine dritte Spielerin sieht den Verlauf nicht');
+  // Live zusammen reiten: Einladung, gemeinsamer Start, Positionen, Ergebnis
+  if (typeof WebSocket === 'function') {
+    const cl = async (token, v) => {
+      const ws = new WebSocket(BASE.replace(/^http/, 'ws') + '/live'), log = [], c = { ws, log, send: o => ws.send(JSON.stringify(o)), wait: async (f, name) => { for (let i = 0; i < 160; i++) { const m = log.find(f); if (m) { log.splice(0, log.indexOf(m) + 1); return m; } await new Promise(r => setTimeout(r, 50)); } throw new Error('Live: keine Antwort – ' + name); } };
+      ws.onmessage = e => log.push(JSON.parse(e.data)); await new Promise((ok2, no) => { ws.onopen = ok2; ws.onerror = () => no(new Error('Live-Verbindung kommt nicht zustande (WebSocket)')); });
+      c.send({ t: 'hello', token, v }); return c;
+    };
+    const X = await cl('falsch', '1'); ok((await X.wait(m => m.t === 'err', 'Ablehnung')).auth === 1, 'Live: ohne gültige Anmeldung kommt niemand hinein');
+    const A = await cl(a.token, '1'), B = await cl(b.token, '1'), O = await cl(outsider.token, '1');
+    ok((await B.wait(m => m.t === 'hi', 'hi')).on === true && (await A.wait(m => m.t === 'pres' && m.on, 'Anwesenheit')), 'Live: beide sehen, dass die andere da ist');
+    A.send({ t: 'invite', mode: 'duell', wi: 1 }); const inv = await B.wait(m => m.t === 'room' && m.room, 'Einladung'); ok(inv.room.me.joined === false && inv.room.host === false && inv.room.mode === 'duell', 'Live: Einladung kommt an');
+    B.send({ t: 'accept' }); await A.wait(m => m.t === 'room' && m.room && m.room.fr.joined, 'Zusage'); A.send({ t: 'ready', on: 1 }); B.send({ t: 'ready', on: 1 });
+    const la = await A.wait(m => m.t === 'room' && m.room.st === 'load', 'Laden'), lb = await B.wait(m => m.t === 'room' && m.room.st === 'load', 'Laden'); ok(la.room.seed === lb.room.seed && la.room.seed > 0, 'Live: beide bekommen dieselbe Strecke');
+    A.send({ t: 'loaded', round: 1 }); B.send({ t: 'loaded', round: 1 }); const ra1 = await A.wait(m => m.t === 'room' && m.room.st === 'run', 'Start'), rb1 = await B.wait(m => m.t === 'room' && m.room.st === 'run', 'Start'); ok(ra1.room.at === rb1.room.at && ra1.room.at > Date.now() + 2000, 'Live: gemeinsamer Startzeitpunkt');
+    A.send({ t: 's', round: 1, at: 5, x: 123.4, y: 9, vy: 100, v: 250, f: 0, d: 0, c: 12 }); const s1 = await B.wait(m => m.t === 's', 'Position'); ok(s1.x === 123.4 && s1.c === 12, 'Live: Positionen kommen an');
+    A.send({ t: 'fin', round: 1, ms: 48000, c: 50 }); B.send({ t: 'fin', round: 1, ms: 48500, c: 60 }); const e1 = await A.wait(m => m.t === 'end', 'Ergebnis'); ok(e1.me.fin === 48000 && e1.fr.fin === 48500 && e1.xp.add > 0, `Live: Ergebnis und Freundschaftspunkte (+${e1.xp.add})`);
+    await B.wait(m => m.t === 'end', 'Ergebnis'); ok(!O.log.some(m => m.t !== 'hi' && m.t !== 'room') && !O.log.some(m => m.room), 'Live: eine dritte Spielerin bekommt nichts davon mit');
+    [X, A, B, O].forEach(c => c.ws.close());
+  } else console.log('  – Live-Test übersprungen (dieses Node kennt kein WebSocket)');
   // 2.1: Familienturnier über die Verwaltung
   if (!process.env.BASE) {
     const { execFileSync } = require('node:child_process');
