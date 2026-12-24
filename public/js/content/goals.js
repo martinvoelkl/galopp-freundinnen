@@ -3,12 +3,13 @@
 const ALBUM = [
   { id: 'rassen', n: 'Pferderassen', reward: { gems: 10 } },
   { id: 'laender', n: 'Länder der Welt', reward: { gems: 15, coins: 5000 } },
+  { id: 'staedte', n: 'Städtereise', reward: { gems: 25, coins: 8000 } },
   { id: 'events', n: 'Jahreszeiten-Events', reward: { gems: 20 } },
   { id: 'glitzer', n: 'Glitzer-Sticker', reward: { gems: 25, coins: 10000 } }
 ];
 const STICKERS = [];
 HORSES.forEach(h => STICKERS.push({ id: 'r_' + h.id, page: 'rassen', n: h.breed, kind: 'breed', h: h.id }));
-WORLDS.forEach((w, i) => STICKERS.push({ id: 'l_' + w.id, page: 'laender', n: w.land, kind: 'land', wi: i }));
+WORLDS.forEach((w, i) => STICKERS.push({ id: 'l_' + w.id, page: w.city ? 'staedte' : 'laender', n: w.city ? w.n : w.land, kind: 'land', wi: i }));
 EVENTS.forEach(e => ['land', 'horse', 'motif', 'girl'].forEach((v, k) => STICKERS.push({ id: 'e_' + e.id + k, page: 'events', n: e.n, kind: 'ev_' + v, ev: e.id })));
 ['horseshoe', 'star', 'heart', 'clover', 'crown', 'unicorn', 'rainbow', 'moon', 'sun', 'butterfly', 'feather', 'gem', 'trophy', 'friends', 'shooting']
   .forEach(m => STICKERS.push({ id: 'g_' + m, page: 'glitzer', n: { horseshoe: 'Goldenes Hufeisen', star: 'Glitzerstern', heart: 'Funkelherz', clover: 'Glücksklee', crown: 'Krönchen', unicorn: 'Einhorn', rainbow: 'Regenbogen', moon: 'Mondsichel', sun: 'Sonnenschein', butterfly: 'Schmetterling', feather: 'Zauberfeder', gem: 'Kristall', trophy: 'Siegerpokal', friends: 'Beste Freundinnen', shooting: 'Sternschnuppe' }[m], kind: 'glitter', m }));
@@ -23,8 +24,8 @@ const MISSIONS = [
   { k: 'turbo', n: [10, 20], d: 'Reite {n} Sekunden im Turbo' }, { k: 'perfect', n: [1], d: 'Schaffe ein Rennen ohne Zusammenstoß' },
   { k: 'gems', n: [1, 2], d: 'Finde {n} Edelsteine' }, { k: 'stars3', n: [1], d: 'Hol 3 Sterne in einem Rennen' },
   { k: 'powerups', n: [2, 3], d: 'Sammle {n} Power-Ups' }, { k: 'trick', n: [1, 2], d: 'Lass ein Pferd {n} Tricks zeigen' },
-  { k: 'letters', n: [1], d: 'Schreib deiner Freundin einen Brief', friend: 1 }, { k: 'gifts', n: [1], d: 'Mach deiner Freundin ein Geschenk', friend: 1 },
-  { k: 'visit', n: [1], d: 'Besuche den Hof deiner Freundin', friend: 1 }, { k: 'ghost', n: [1], d: 'Reite gegen die Bestzeit deiner Freundin', friend: 1 },
+  { k: 'letters', n: [1], d: 'Schreib einen Brief', friend: 1 }, { k: 'gifts', n: [1], d: 'Mach jemandem ein Geschenk', friend: 1 },
+  { k: 'visit', n: [1], d: 'Besuche einen anderen Hof', friend: 1 }, { k: 'ghost', n: [1], d: 'Reite gegen einen Geist', friend: 1 },
   { k: 'foalcare', n: [2], d: 'Kümmere dich {n}-mal um ein Fohlen', foal: 1 }
 ];
 const WEEKLY = [
@@ -45,11 +46,12 @@ function badgeSet(cat, n, key, steps, label, ico, reward) { steps.forEach((v, i)
 badgeSet('races', 'Rennen', 'races', [1, 10, 25, 50, 100, 250, 500], v => v === 1 ? 'Erstes Rennen' : `${v} Rennen geritten`, 'flag');
 badgeSet('wins', 'Siege', 'wins', [1, 10, 25, 50, 100, 250], v => v === 1 ? 'Erster Sieg' : `${v} Siege`, 'trophy');
 badgeSet('earned', 'Münzen', 'earned', [1000, 10000, 50000, 100000, 500000, 1000000, 5000000], v => `${v.toLocaleString('de-DE')} Münzen verdient`, 'coin');
-badgeSet('stars', 'Sterne', 'starsTotal', [10, 30, 60, 100, 150, 200, 300, 360], v => `${v} Sterne`, 'star');
-WORLDS.forEach((w, i) => BADGES.push({ id: 'world_' + w.id, cat: 'Länder', key: 'world', v: i, n: `${w.n} geschafft`, ico: 'flag', rw: { gems: 1 + Math.floor(i / 6) } }));
+badgeSet('stars', 'Sterne', 'starsTotal', [10, 30, 60, 100, 150, 200, 300, 360, 450, 540, 630], v => `${v} Sterne`, 'star');
+WORLDS.forEach((w, i) => BADGES.push({ id: 'world_' + w.id, cat: w.city ? 'Städte' : 'Länder', key: 'world', v: i, n: `${w.n} geschafft`, ico: 'flag', rw: { gems: 1 + Math.floor((w.city ? i - CITY0 + 6 : i) / 6) } }));
+badgeSet('wurst', 'Wurstwelt', 'wurst', [22, 222, 1222, 2222], v => `${v.toLocaleString('de-DE')} fliegende Würstchen gefangen`, 'wurst');
 badgeSet('horses', 'Pferde', 'horses', [2, 4, 6, 8, 10, 14], v => `${v} Pferde im Stall`, 'horseshoe');
 badgeSet('foals', 'Zucht', 'foals', [1, 3, 5, 10, 20], v => v === 1 ? 'Erstes Fohlen' : `${v} Fohlen gezüchtet`, 'heart');
-badgeSet('stickers', 'Album', 'stickers', [10, 25, 50, 75, 100], v => `${v} Sticker gesammelt`, 'book');
+badgeSet('stickers', 'Album', 'stickers', [10, 25, 50, 75, 100, 120], v => `${v} Sticker gesammelt`, 'book');
 badgeSet('gifts', 'Freundschaft', 'gifts', [1, 10, 25, 50, 100], v => v === 1 ? 'Erstes Geschenk' : `${v} Geschenke gemacht`, 'gift');
 badgeSet('letters', 'Freundschaft', 'letters', [1, 10, 50], v => v === 1 ? 'Erster Brief' : `${v} Briefe geschrieben`, 'chat');
 for (let i = 1; i <= 10; i++) BADGES.push({ id: 'friend_' + i, cat: 'Freundschaft', key: 'flevel', v: i, n: `Freundschaft Stufe ${i}`, ico: 'heart', rw: { coins: 150 * i } });
@@ -61,7 +63,7 @@ badgeSet('maxed', 'Park', 'maxed', [1, 5, 14], v => `${v} Gebäude voll ausgebau
 LEAGUE.slice(1).forEach((l, i) => BADGES.push({ id: 'league_' + i, cat: 'Liga', key: 'tier', v: i + 1, n: `Liga ${l.n} erreicht`, ico: 'trophy', rw: { gems: 2 + i * 2 } }));
 badgeSet('cups', 'Liga', 'cups', [1, 5, 10, 25], v => v === 1 ? 'Erster Wochenpokal' : `${v} Wochenpokale`, 'trophy');
 badgeSet('tricks', 'Bindung', 'tricksKnown', [1, 4, 8], v => `${v} Tricks gelernt`, 'star');
-badgeSet('ghost', 'Freundschaft', 'ghostWins', [1, 10, 25], v => `${v}-mal die Bestzeit der Freundin geschlagen`, 'flag');
+badgeSet('ghost', 'Freundschaft', 'ghostWins', [1, 10, 25], v => `${v}-mal einen Geist überholt`, 'flag');
 badgeSet('team', 'Freundschaft', 'team', [1, 5, 10], v => `${v} Team-Ziele geschafft`, 'heart');
 EVENTS.forEach(e => BADGES.push({ id: 'event_' + e.id, cat: 'Events', key: 'event', v: e.id, n: `${e.n} mitgeritten`, ico: 'star', rw: { gems: 2 } }));
 badgeSet('sets', 'Shop', 'sets', [1, 3, 8], v => `${v} Sets komplett`, 'bag');

@@ -11,16 +11,18 @@ Ein Pferderennspiel fürs Handy für beste Freundinnen: reiten, springen, Münze
 | | |
 |---|---|
 | Länder | 24 (12 sofort, 12 Expeditionen – alle 14 Tage kommt eins dazu) |
-| Rennen | 120 + 3 Event-Rennen pro Monat |
+| Städtereise | 18 weitere Orte für das Endgame, von München bis Schloss Funkelstein, offen nach „Paris bei Nacht“ |
+| Rennen | 120 auf der Weltreise, 90 auf der Städtereise + 3 Event-Rennen pro Monat |
+| Figuren | Mädchen, Junge oder weder noch, 23 Frisuren und 22 weitere Merkmale zum Einstellen |
 | Events | 12 (eins pro Monat, kommen jedes Jahr wieder) + Adventskalender |
-| Kleidung & Pferdezubehör | 236 Teile in 12 Kategorien, 32 Sets mit eigenen Effekten, 5 Seltenheiten (bis Legendär und Mythisch), Traumstück mit Splittern |
+| Kleidung & Pferdezubehör | 237 Teile in 12 Kategorien, 32 Sets mit eigenen Effekten, 5 Seltenheiten (bis Legendär und Mythisch), Traumstück mit Splittern |
 | Pferde | 14 Rassen, 24 zähmbare Bosspferde, 6 Abenteuer-Pferde + unbegrenzt viele selbst gezüchtete Fohlen; Stufe 1–50, 21 Talente, 5 Sternenpferd-Stufen |
 | Upgrades | über 250 (Kleidung, 14 Gebäude mit 77 Ausbaustufen, Training, Power-Ups) |
 | Abenteuer | 24 Bosse, Heldenstufen 0–10, endloser Sternenturm, wöchentliches gemeinsames Abenteuer, Monats-Saison mit 40 Stufen |
 | Handwerk | Truhen, Schmiede (+10, Veredeln, 12 Verzauberungen), 3 Berufe, 18 Rezepte, 6 Materialien, Tauschen |
-| Klang | 24 Landesmusiken im Stil der jeweiligen Tradition mit echten Instrumenten und Chorgesang, dazu Musik für Stall, Turm und Bosspferde, Hufschläge im Takt der Beine, 10 Umgebungen |
-| Sammeln | Sticker-Album, 197 Abzeichen, 8 Tricks, 5 Liga-Stufen |
-| Live zusammen | Wettrennen, Bosspferd zu zweit und Teamlauf in Echtzeit, jede am eigenen Handy |
+| Klang | 42 Musikstücke für Länder und Städte im Stil der jeweiligen Tradition mit echten Instrumenten und Chorgesang, dazu Musik für Stall, Turm und Bosspferde, Hufschläge im Takt der Beine, 10 Umgebungen |
+| Sammeln | Sticker-Album, 223 Abzeichen, 8 Tricks, 5 Liga-Stufen |
+| Live zusammen | Wettrennen, Bosspferd zu zweit und Teamlauf in Echtzeit, alle am eigenen Handy |
 | Freundschaft | 10 Stufen, 8 Geschenkarten, 24 Freundschaftsstücke (jeden Monat 2, nur zum Verschenken), Traumsplitter, Briefe aus 28 Bausteinen, Geisterrennen, Team-Ziele |
 
 ## Auf der Synology einrichten
@@ -90,7 +92,7 @@ galopp.deine-domain.de {
 2. *Teilen → Zum Home-Bildschirm* (iPhone) bzw. *⋮ → App installieren* (Android).
 3. Spiel öffnen, Leni oder Lucie wählen, Aussehen und Pferdenamen aussuchen, Familien-Code eingeben.
 4. Eine der beiden öffnet den Tab **Freundin** und tippt den Code der anderen ein (steht im Begrüßungsfenster und unter *Einstellungen*). Fertig – ab jetzt kann geschenkt, geschrieben und um die Wette geritten werden.
-5. Weitere Freundinnen kommen im selben Tab über **Neue** dazu (bis zu fünf). Ab der zweiten Freundschaft muss die andere zustimmen. Jede braucht dafür einen eigenen Platz auf dem Server (`MAX_PLAYERS`) und den Familien-Code.
+5. Weitere Freundinnen kommen im selben Tab über **Neue** dazu (bis zu zehn). Ab der zweiten Freundschaft muss die andere zustimmen. Jede braucht dafür einen eigenen Platz auf dem Server (`MAX_PLAYERS`) und den Familien-Code.
 
 ## Einstellungen
 
@@ -99,8 +101,8 @@ Alle Einstellungen sind Umgebungsvariablen im `docker-compose.yml`:
 | Variable | Standard | Bedeutung |
 |---|---|---|
 | `GAME_PIN` | *(leer)* | Familien-Code für neue Anmeldungen. **Bitte immer setzen**, wenn der Server aus dem Internet erreichbar ist. |
-| `MAX_PLAYERS` | `6` | Höchstzahl an Spielerinnen auf diesem Server |
-| `MAX_FRIENDS` | `5` | So viele Freundinnen darf jede haben (`1` = nur eine beste Freundin) |
+| `MAX_PLAYERS` | `12` | Höchstzahl an Spielerinnen und Spielern auf diesem Server |
+| `MAX_FRIENDS` | `10` | So viele Freunde kann man haben (`1` = nur eine beste Freundin) |
 | `TZ` | `Europe/Berlin` | Zeitzone (Tageswechsel, Missionen, Ruhezeit) |
 | `SLEEP_HOURS` | *(aus)* | Ruhezeit, z. B. `21-7` – dann schlafen die Pferde und es kann nicht gespielt werden |
 | `PLAY_REMINDER_MINUTES` | `45` | Sanfte Pausen-Erinnerung nach so vielen Minuten (`0` = aus) |

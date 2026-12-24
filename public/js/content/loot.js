@@ -13,7 +13,7 @@ const MATS = [
   { id: 'perle', n: 'Glitzerperle', col: '#ff8fd1', d: 'Zum Verzaubern. Funkelt manchmal auf den Rennstrecken.' },
   { id: 'faden', n: 'Regenbogenfaden', col: '#6bd3ff', d: 'Zum Umschmieden und für die Werkstatt. Bekommst du von Bosspferden.' },
   { id: 'mond', n: 'Mondstein', col: '#9fb0ff', d: 'Zum Veredeln. Liegt im Sternenturm.' },
-  { id: 'einhorn', n: 'Einhornhaar', col: '#e6d2ff', d: 'Für legendäre Sachen. Aus gemeinsamen Abenteuern mit deiner Freundin.' },
+  { id: 'einhorn', n: 'Einhornhaar', col: '#e6d2ff', d: 'Für legendäre Sachen. Aus gemeinsamen Abenteuern.' },
   { id: 'phoenix', n: 'Phönixfeder', col: '#ff6a2a', d: 'Für mythische Sachen. Sehr selten – ab Heldenstufe 3.' }
 ];
 const MAT = Object.fromEntries(MATS.map(m => [m.id, m]));

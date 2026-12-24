@@ -5,9 +5,9 @@ const DREAM_SRC = { missions: 1, boss: 1, week: 2, duo: 1, raid: 2, friend: 1 };
 const DREAM_HOW = [
   ['goals', 'Alle drei Tagesmissionen', '+1 am Tag'],
   ['raid', 'Erstes besiegtes Bosspferd am Tag', '+1 am Tag'],
-  ['gift', 'Splitter von deiner Freundin', '+1 am Tag'],
+  ['gift', 'Geschenkte Splitter', '+1 am Tag'],
   ['horseshoe', '20 Hufeisen in der Wochenkiste', '+2 in der Woche'],
-  ['heart', 'Doppel-Ziel mit deiner Freundin', '+1 in der Woche'],
+  ['heart', 'Doppel-Ziel zu zweit', '+1 in der Woche'],
   ['castle', 'Gemeinsames Abenteuer geschafft', '+2 in der Woche']
 ];
 const LEG_DAYS = 10; // so viele Tage, bis legendäre Funde wieder voll wahrscheinlich sind

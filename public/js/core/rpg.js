@@ -406,7 +406,7 @@ function tradeTxt(x) {
 function rpgInbox(it) {
   const p = it.payload || {}, f = it.from;
   switch (it.type) {
-    case 'trade': return { title: `${f} möchte mit dir tauschen`, text: `Sie gibt dir: ${tradeTxt(p.give)}. Sie wünscht sich: ${tradeTxt(p.want)}.`, ico: 'trade', trade: p };
+    case 'trade': return { title: `${f} möchte mit dir tauschen`, text: `Du bekommst: ${tradeTxt(p.give)}. Du gibst dafür: ${tradeTxt(p.want)}.`, ico: 'trade', trade: p };
     case 'trade_done': { const got = tradeTake(p.want); return { title: `${f} hat deinen Tausch angenommen!`, text: got.length ? `Du bekommst: ${got.join(', ')}.` : 'Danke fürs Schenken!', ico: 'trade' }; }
     case 'trade_back': { const got = tradeTake(p.give); return { title: p.why === 'declined' ? `${f} hat den Tausch abgelehnt` : 'Tausch zurückgegeben', text: got.length ? `Du bekommst zurück: ${got.join(', ')}.` : '', ico: 'trade' }; }
     case 'raidwin': return { title: 'Gemeinsam geschafft!', text: `${f} hat ${(RAID[p.boss] || {}).n || 'das Abenteuer'} den letzten Funkenstern zugeworfen. Holt euch eure Abenteuertruhe im Tab „Abenteuer“!`, ico: 'raid', raidwin: 1 };

@@ -38,6 +38,8 @@ defItems('jacke', [
   ['j7', 'Polarlicht-Weste', 16000, 0, 'A8 P2', '#29c7a5', '#7b61ff', 'glitter'],
   ['j8', 'Champion-Glitzersakko', 48000, 24, 'A10 ALL2', '#1b1b3a', '#ffd23f', 'glitter']
 ]);
+// Gibt es nur in der Wurstwelt: für 222 gefangene fliegende Würstchen (siehe game/wurst.js)
+defItems('jacke', [['xWurst', 'Wurstwelt-Pulli', -3, 0, 'A7 G7 ALL2', '#f4b62a', '#c8321e', 'wurst']], { uniq: 1, src: 'wurst', r0: 5, leg: 'magnetherz' });
 defItems('hose', [
   ['p1', 'Beige Reithose', 0, 0, 'T1', '#e9dcc3', '#c9b48f'],
   ['p2', 'Mint-Reitleggings', 130, 0, 'T2', '#9fe6d2', '#ffffff'],

@@ -19,7 +19,7 @@ function genLevel(L, gemC, I, X) {
   const pairP = mods.includes('doppelt') ? .45 : 0, carP = mods.includes('karotten') ? .16 : .06;
   const obs = [], coins = [], items = [], ref = I.ev ? Math.max(0, I.L) : L;
   const kinds = [['low', 1], ['fence', 1]];
-  const lr = I.ev || X ? Math.round(D * (NLEV - 1)) : L;
+  const lr = I.ev || X ? Math.round(D * (NLEV - 1)) : isCity(L) ? Math.round(I.q) : L;
   if (lr >= 2) kinds.push(['gap', .8]); if (lr >= 4) kinds.push(['mover', .7]); if (lr >= 7) kinds.push(['high', .8]); if (lr >= 11) kinds.push(['wide', .7]);
   const tot = kinds.reduce((a, k) => a + k[1], 0);
   const pk = () => { let v = r() * tot; for (const k of kinds) { v -= k[1]; if (v <= 0) return k[0]; } return 'low'; };
@@ -56,13 +56,13 @@ function genLevel(L, gemC, I, X) {
   return { obs, coins: ok, items };
 }
 const sec1 = s => s.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s';
-const raceT = t => t < 60 ? sec1(t) : `${Math.floor(t / 60)}:${(t % 60).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1, minimumIntegerDigits: 2 })} min`;
+const raceT = t => (t = Math.round(t * 10) / 10) < 60 ? sec1(t) : `${Math.floor(t / 60)}:${(t % 60).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1, minimumIntegerDigits: 2 })} min`;
 // Bestzeiten: bei einer Freundin das Duell, bei mehreren die Rangliste der Strecke
 function timeDuel(L, mine, prev, gid) {
   const all = friendTimes(L); if (all.length > 1) return timeRank(L, mine, prev, gid);
   const fr = all.length ? all[0].t : null, row = (n, t, win) => `<div class="tdu ${win ? 'win' : ''}"><span>${esc(n)}</span><b>${t ? raceT(t) : '–'}</b></div>`; if (!mine && fr == null) return '';
   const d = fr != null && mine ? Math.abs(mine - fr) : 0, now2 = prev !== undefined, name = all.length ? all[0].f.name : '';
-  const txt = fr != null ? (!mine ? `Schaffst du es schneller als ${esc(name)}?` : d < .05 ? 'Genau gleich schnell!' : mine < fr ? `Du ${now2 ? 'warst' : 'bist'} ${sec1(d)} schneller als ${esc(name)}!` : `${esc(name)} ${now2 ? 'war' : 'ist'} ${sec1(d)} schneller. ${now2 ? 'Gleich nochmal?' : 'Holst du sie ein?'}`) : '';
+  const txt = fr != null ? (!mine ? `Schaffst du es schneller als ${esc(name)}?` : d < .05 ? 'Genau gleich schnell!' : mine < fr ? `Du ${now2 ? 'warst' : 'bist'} ${sec1(d)} schneller als ${esc(name)}!` : `${esc(name)} ${now2 ? 'war' : 'ist'} ${sec1(d)} schneller. ${now2 ? 'Gleich nochmal?' : 'Holst du ' + pf(all[0].f, 'sie', 'ihn') + ' ein?'}`) : '';
   return `<div class="tduel"><div class="tdus">${row(now2 ? 'Deine Zeit' : 'Deine Bestzeit', mine, fr != null && mine && mine < fr - .049)}${fr != null ? row(`Bestzeit von ${name}`, fr, !mine || fr < mine - .049) : ''}</div>${txt ? `<p>${txt}</p>` : ''}${bestTxt(mine, prev)}</div>`;
 }
 function bestTxt(mine, prev) { const t = prev === undefined ? '' : !prev ? 'Deine erste Zeit auf dieser Strecke' : mine < prev - .049 ? `Neue Bestzeit! ${sec1(prev - mine)} schneller als bisher` : `Deine Bestzeit: ${raceT(prev)}`; return t ? `<p class="muted small">${t}</p>` : ''; }
@@ -72,12 +72,17 @@ function timeRows(L, best) {
   l.sort((a, b) => a.t - b.t || (a.me ? -1 : 1)); l.forEach((x, i) => { x.p = i && Math.round(x.t * 10) === Math.round(l[i - 1].t * 10) ? l[i - 1].p : i + 1; }); return l;
 }
 // Mit gid (vor dem Rennen) kann man antippen, wer als Geist mitreitet
-const timeList = (rows, gid) => `<div class="trank">${rows.map(x => { const t = gid && x.f ? 'button' : 'div'; return `<${t} class="${x.me ? 'me' : ''}${t === 'button' && x.f.id === gid ? 'on' : ''}" ${t === 'button' ? `data-m="ghost" data-v="${x.f.id}"` : ''}><i class="p${x.p}">${x.p}</i><span>${esc(x.n)}</span>${t === 'button' ? `<em>${ico('ghost')}</em>` : ''}<b>${raceT(x.t)}</b></${t}>`; }).join('')}</div>`;
+// Bei vielen Freunden stehen die ersten drei, du selbst und wer direkt vor dir liegt oben, der Rest lässt sich aufklappen.
+function timeList(rows, gid) {
+  if (rows.length <= 5) return `<div class="trank">${timeRow(rows, gid)}</div>`; const i = rows.findIndex(x => x.me), top = rows.filter((x, k) => k < 3 || x.me || k === i - 1 || (gid && x.f && x.f.id === gid)), rest = rows.filter(x => !top.includes(x));
+  return `<div class="trank">${timeRow(top, gid)}</div>${rest.length ? `<details class="tmore"><summary>${rest.length} weitere</summary><div class="trank">${timeRow(rest, gid)}</div></details>` : ''}`;
+}
+const timeRow = (rows, gid) => `${rows.map(x => { const t = gid && x.f ? 'button' : 'div'; return `<${t} class="${x.me ? 'me' : ''}${t === 'button' && x.f.id === gid ? 'on' : ''}" ${t === 'button' ? `data-m="ghost" data-v="${x.f.id}"` : ''}><i class="p${x.p}">${x.p}</i><span>${esc(x.n)}</span>${t === 'button' ? `<em>${ico('ghost')}</em>` : ''}<b>${raceT(x.t)}</b></${t}>`; }).join('')}`;
 function timeRank(L, mine, prev, gid) {
   const now2 = prev !== undefined, best = now2 ? (prev ? Math.min(prev, mine) : mine) : mine, rows = timeRows(L, best), i = rows.findIndex(x => x.me), up = i > 0 ? rows.slice(0, i).reverse().find(x => x.p < rows[i].p) : null; let t;
   if (!best) t = `Du hast hier noch keine Zeit. Wen holst du dir zuerst?`;
   else if (now2 && prev && mine < prev && rows[i].p < timeRows(L, prev).find(x => x.me).p) t = `Von Platz ${timeRows(L, prev).find(x => x.me).p} auf Platz ${rows[i].p}!`;
-  else t = up ? `${esc(up.n)} ist ${sec1(best - up.t)} schneller. ${now2 ? 'Gleich nochmal?' : 'Holst du sie ein?'}` : rows.length > 1 && rows[1].p > 1 ? `Du bist die Schnellste, ${sec1(rows[1].t - best)} vor ${esc(rows[1].n)}!` : 'Ihr teilt euch den ersten Platz!';
+  else t = up ? `${esc(up.n)} ist ${sec1(best - up.t)} schneller. ${now2 ? 'Gleich nochmal?' : `Holst du ${pfE(up.f, 'sie', 'ihn')} ein?`}` : rows.length > 1 && rows[1].p > 1 ? `Du bist ${meSex() === 'm' ? 'der' : 'die'} Schnellste, ${sec1(rows[1].t - best)} vor ${esc(rows[1].n)}!` : 'Ihr teilt euch den ersten Platz!';
   return `<div class="tduel">${now2 ? `<div class="tdus"><div class="tdu ${!prev || mine < prev - .049 ? 'win' : ''}"><span>Deine Zeit</span><b>${raceT(mine)}</b></div></div>` : ''}${timeList(rows, gid)}<p>${t}</p>${gid ? `<p class="muted small">Tippe an, wer als Geist mitreitet ${ico('ghost')}</p>` : bestTxt(mine, prev)}</div>`;
 }
 // Wer reitet als Geist mit? Die Nächstschnellere. Bist du vorne, die engste Verfolgerin.
@@ -117,7 +122,7 @@ const paceExpected = L => ({ spd: 1 + softcap(5 + L * .42, 60, 45) * .0085, stMa
 // etwa .95, wer noch übt, etwa 1.1. So sind die Gegnerinnen für jede fordernd, egal wie sie reitet (siehe learnPace).
 const CARROT_PACE = .4, PACK = [1.035, 1.1]; // PACK: Zielzeit der übrigen Gegnerinnen
 function setRivals(rivals, P, I, lv) {
-  const car = lv.items.filter(i => i.t === 'carrot').length, mine = paceOf(P, I.len, car), exp = paceOf(paceExpected(I.ev ? Math.max(3, S.maxL) : I.L), I.len, car);
+  const car = lv.items.filter(i => i.t === 'carrot').length, mine = paceOf(P, I.len, car), exp = paceOf(paceExpected(I.ev ? Math.max(3, S.maxL) : I.q), I.len, car);
   R.par = I.len / mine + .4; // Zeit eines guten Ritts mit genau diesem Pferd
   const par = R.par * (S.pace || 1) * clamp(Math.pow(mine / exp, .3), .97, 1.35) * (1 - .012 * (I.hero || 0)), easy = I.ev ? 1 : RIVAL_EASY[I.L] || 1;
   // Nach mehreren Rennen ohne Sieg treten schwächere an, nach einer Siegesserie etwas stärkere
@@ -190,17 +195,17 @@ async function startRace(L, ghostRaw, X) {
     coinV: 0, coinN: 0, gems: 0, crashes: 0, jumps: 0, pups: 0, turboT: 0, t: 0, ph: 0, fin: false, over: false, endT: 0, stumble: 0, exh: false, jbuf: 0,
     fx: [], fl: [], amb: [], help: false, paused: false, banner: null, shake: 0, place: 0, fplace: 0, done: false,
     gx: [], gy: [], gT: 0, X: X || null, boss: X && (X.hpMax || X.kind === 'raid') ? rivals[0] : null, mods, coinCnt: 0, phoenix: P.phoenix || 0, mpick: {}, dmg: 0, shots: [], fogT: 0, cleared: 0, hopV: 0, trailT: 0, bonusV: 0,
-    tut: L === 0 && !S.tut.race ? { step: 0, t: 0 } : null, live: null, sprint: false, newsT: 0
+    tut: L === 0 && !S.tut.race ? { step: 0, t: 0 } : null, live: null, sprint: false, newsT: 0, fly: X ? null : flyWaves(I, lv.obs, L + 1)
   });
   if (S.boost) { S.boost = null; save(); }
-  const AMBN = { butterfly: 10, gull: 8, firefly: 26, snow: 60, petal: 36, rain: 50, wind: 14, sand: 30, dust: 12, drops: 30, leaves: 26, hearts: 16, shooting: 3, sparkle: 26, none: 0 };
+  const AMBN = { butterfly: 10, gull: 8, firefly: 26, snow: 60, petal: 36, rain: 50, wind: 14, sand: 30, dust: 12, drops: 30, leaves: 26, hearts: 16, shooting: 3, sparkle: 26, steam: 12, none: 0 };
   for (let i = 0; i < (AMBN[R.w.part] || 0); i++) R.amb.push(newAmb(true));
   HS = R.w.look2 ? 1 : .8; R.gait = 0; R.jb = 0; R.zm = 1.42; R.lift = 0; R.lt = 0;
   if (R.w.look2) stage2For(R.w, L);
   G.mode = 'race'; showScreen('racehud');
   if (R.tut) setBanner('Wische nach rechts → schneller!\nJe schneller, desto mehr Münzen.', 99);
   else if (X) setBanner(X.kind === 'raid' ? `${X.name}!\nSammle Funkensterne und wirf sie!` : X.kind === 'boss' ? `${X.name}\nSammle Funkensterne – sie bremsen das Bosspferd!` : `Sternenturm · ${I.name}${mods.length ? '\n' + mods.map(m => TOWER_MOD[m].n).join(' · ') : ''}`, 3);
-  else setBanner(ghost ? `Geisterrennen gegen ${ghost.name}!\nIhre Bestzeit: ${ghost.time.toFixed(1)} s` : `${I.w.land === 'Event' ? 'Event' : I.w.land} · ${I.name}${I.hero ? ' · ' + HERO_N[I.hero] : ''}` + strongTxt(), 3.2);
+  else setBanner(ghost ? `Geisterrennen gegen ${ghost.name}!\nZeit zum Schlagen: ${ghost.time.toFixed(1)} s` : `${I.w.land === 'Event' ? 'Event' : I.w.land} · ${I.name}${I.hero ? ' · ' + HERO_N[I.hero] : ''}` + strongTxt(), 3.2);
   if (P.md.k === 'grumpy' || P.md.k === 'angry') float(`${horseState().name} ist ${P.md.n.toLowerCase()} …`, '#ffd1e3', 40);
   R.lead = null; if (ghost) track('ghost');
   raceMusic(); SFX.neigh();
@@ -258,7 +263,7 @@ function dust(n) { for (let i = 0; i < n; i++) R.fx.push({ x: R.px - 10 + Math.r
 function newAmb(init) {
   const k = R.w.part, vw = G.vw, top = Math.max(0, G.gy - 420);
   const a = { k, x: Math.random() * (vw + 40), y: init ? top + Math.random() * (G.gy - top + 40) : -10, s: .6 + Math.random() * .8, ph: Math.random() * 6 };
-  if (['wind', 'sand', 'dust', 'gull', 'butterfly', 'firefly', 'sparkle', 'hearts'].includes(k)) { a.x = init ? a.x : vw + 20; a.y = top + Math.random() * (G.gy - top) * (k === 'gull' ? .5 : .95); }
+  if (['wind', 'sand', 'dust', 'gull', 'butterfly', 'firefly', 'sparkle', 'hearts', 'steam'].includes(k)) { a.x = init ? a.x : vw + 20; a.y = top + Math.random() * (G.gy - top) * (k === 'gull' ? .5 : .95); }
   if (k === 'butterfly' && R.w.look2) { a.y = G.gy - 20 - Math.random() * 150; if (R.w.night) a.k = 'firefly'; }
   if (k === 'hearts' && !init) { a.x = Math.random() * vw; a.y = G.gy + 10; }
   if (k === 'shooting') { a.x = Math.random() * vw; a.y = top + Math.random() * (G.gy - top) * .4; a.life = 0; a.wait = Math.random() * 4; }
@@ -292,6 +297,7 @@ function drawAmb(c) {
       case 'drops': c.fillStyle = 'rgba(200,255,230,.5)'; circ(c, a.x, a.y, 1.2); break;
       case 'wind': c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.2; seg(c, a.x, a.y, a.x + 26 * a.s, a.y); break;
       case 'sand': c.fillStyle = 'rgba(255,230,180,.6)'; circ(c, a.x, a.y, 1.2 * a.s); break;
+      case 'steam': { const q = 9 + a.s * 12, g = c.createRadialGradient(a.x, a.y, 0, a.x, a.y, q); g.addColorStop(0, `rgba(255,255,255,${.16 + .1 * Math.sin(t * 1.3 + a.ph)})`); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(a.x - q, a.y - q, q * 2, q * 2); break; }
       case 'dust': c.fillStyle = 'rgba(200,140,90,.25)'; circ(c, a.x, a.y, 3 * a.s); break;
       case 'gull': { c.strokeStyle = '#ffffff'; c.lineWidth = 1.6; c.beginPath(); const f = Math.sin(t * 6 + a.ph) * 3; c.moveTo(a.x - 7, a.y - f); c.quadraticCurveTo(a.x - 3, a.y - 4, a.x, a.y); c.quadraticCurveTo(a.x + 3, a.y - 4, a.x + 7, a.y - f); c.stroke(); break; }
       case 'butterfly': if (R.w.look2) { const f = .25 + Math.abs(Math.sin(t * 11 + a.ph)) * .75, n = Math.floor(a.ph) % 4, col = ['#ff8fc0', '#ffc93c', '#b48cff', '#7cc7ff'][n]; c.save(); c.translate(a.x, a.y); c.rotate(-.35); for (const q of [-1, 1]) { c.fillStyle = shade(col, q < 0 ? -.18 : .12); ell(c, q * 2.8 * f, -1.8, 2.9 * f, 3.1, q * .5); ell(c, q * 2.2 * f, 2, 2.1 * f, 2.2, -q * .4); } c.fillStyle = '#3a2430'; ell(c, 0, 0, .7, 3); c.restore(); break; }
@@ -369,9 +375,9 @@ function updRace(dt) {
     if (it.t === 'orb') { R.shots.push({ x: it.x, y: it.y, t: 0 }); SFX.power(); float('Funkenstern!', '#fff3b0', 30); }
     for (let i = 0; i < 12; i++) R.fx.push({ x: it.x, y: it.y, vx: (Math.random() - .5) * 220, vy: (Math.random() - .5) * 220, t: .7, m: .7, k: 'spark', c: it.t === 'orb' ? '#ffe066' : '#fff3b0' });
   }
-  updShots(dt); emitTrail(dt);
+  updFly(dt); updShots(dt); emitTrail(dt);
   if (R.fogT > 0) R.fogT -= dt;
-  if (P.carrotHelp && !R.help && R.px > R.len * .45) { R.help = true; R.items.push({ x: R.px + 320, y: 50, t: 'carrot', gift: 1 }); float(`${(bestFriend() || { name: 'Deine Freundin' }).name} wirft dir eine Karotte zu!`, '#ffd1e3', 40, 1); }
+  if (P.carrotHelp && !R.help && R.px > R.len * .45) { R.help = true; R.items.push({ x: R.px + 320, y: 50, t: 'carrot', gift: 1 }); float(`${(bestFriend() || { name: 'Jemand' }).name} wirft dir eine Karotte zu!`, '#ffd1e3', 40, 1); }
   R.rivals.forEach((r, i) => {
     if (r.special) { updSpecial(r, dt); return; }
     if (r.net) { updNet(r, dt); return; }
@@ -526,7 +532,7 @@ function renderRace2(c, w, t) {
     const ty = gy + r.lane - 128 * s - r.y, lbl = r.ghost ? r.name + ' (Geist)' : r.name, tw = c.measureText(lbl).width + 12; rrect(c, rx - tw / 2, ty - 9.5, tw, 13, 6.5); c.fill(); c.fillStyle = '#fff'; c.fillText(lbl, rx, ty);
   });
   obs.forEach(o => { if (o.kind !== 'gap') drawObs2(c, S2, k, o, w, o.x - camX, gy, t); });
-  drawPickups(c, camX, vw, gy, t);
+  drawPickups(c, camX, vw, gy, t); drawFly(c, T, camX, vw, gy, t);
   const md = R.P.md, blink = R.inv > 0 && Math.floor(R.t * 12) % 2, cy = gy - R.y - 58, stand = R.spd < (R.over ? 30 : 8);
   const face = R.over ? 'sad' : R.stumble > 0 ? 'surprised' : R.fin && R.place === 1 ? 'joy' : R.tier >= 3 ? 'determined' : md.k === 'angry' || md.k === 'grumpy' ? 'angry' : 'happy';
   foot(px0, gy, HS, R.y);
@@ -559,7 +565,7 @@ function hudRace(c) {
   const mk = (p, col, lbl, big) => { const xx = x0 + bw * clamp(p, 0, 1); c.fillStyle = col; circ(c, xx, py, big ? 9 : 7); c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(xx, py, big ? 9 : 7, 0, TAU); c.stroke(); c.fillStyle = '#fff'; c.font = '800 10px Nunito,sans-serif'; c.textAlign = 'center'; c.fillText(lbl, xx, py + 3.5); };
   R.rivals.forEach(r => mk(r.x / R.len, r.col, r.name[0], false));
   mk(R.px / R.len, '#ffc53d', S.player.name[0], true);
-  if (R.boss) hudBoss(c, vw, py + 18);
+  hudFly(c, py + 14); if (R.boss) hudBoss(c, vw, py + 18);
   const by = vh - G.safeB - 26, sw = Math.min(150, vw * .3);
   c.fillStyle = 'rgba(59,31,74,.6)'; rrect(c, 10, by - 18, sw + 16, 34, 12); c.fill();
   c.fillStyle = '#fff'; c.font = '800 11px Nunito,sans-serif'; c.textAlign = 'left'; c.fillText(R.exh ? 'Erschöpft!' : 'Ausdauer', 18, by - 6);
@@ -587,11 +593,11 @@ function finishRace() {
   const lines = []; let total = 0;
   const add = (n, v) => { v = Math.round(v); if (!v) return; lines.push([n, v]); total += v; };
   add(`Münzen gesammelt (${R.coinN}/${R.nCoins})`, R.coinV);
-  let stars = 0, gems = R.gems, story = null, ghostWin = false, sticker = null, cup = null, first3 = false, worldFinal = false, tnRes = null;
+  let stars = 0, gems = R.gems, story = null, ghostWin = false, sticker = null, cup = null, first3 = false, worldFinal = false, tnRes = null, cityNew = false; const fly = bookFly();
   if (ok) {
     add('Ziel erreicht', I.finish);
     add(`${R.place}. Platz`, [1, .5, .25, 0][R.place - 1] * I.finish);
-    if (R.P.friendCoin > 0) add(`Freundschafts-Bonus`, R.coinV * R.P.friendCoin);
+    if (R.P.friendCoin > 0) add(`Freundschafts-Bonus`, R.coinV * R.P.friendCoin); if (fly) add(`Fliegende Würstchen (${fly.n})`, fly.v);
     stars = 1 + (R.place === 1 ? 1 : 0) + (R.coinN / Math.max(1, R.nCoins) >= .7 ? 1 : 0);
     if (I.ev) {
       const k = I.li, prev = (S.evLv[I.ev.id] || {})[k] || 0; S.evLv[I.ev.id] = Object.assign({}, S.evLv[I.ev.id], { [k]: Math.max(prev, stars) });
@@ -600,7 +606,7 @@ function finishRace() {
       const prev = S.lv[R.L] || 0;
       if (stars === 3 && prev < 3) { gems += 2; first3 = true; }
       if (prev === 0 && R.L % LPW === LPW - 1) { gems += 3; story = I.w.story[1]; worldFinal = true; }
-      S.lv[R.L] = Math.max(prev, stars); S.maxL = Math.max(S.maxL, Math.min(NLEV - 1, R.L + 1));
+      S.lv[R.L] = Math.max(prev, stars); if (isCity(R.L)) S.maxC = Math.max(S.maxC, Math.min(NCITY - 1, R.L - CL0 + 1)); else { cityNew = !cityOpen(); S.maxL = Math.max(S.maxL, Math.min(NLEV - 1, R.L + 1)); cityNew = cityNew && cityOpen(); }
     }
     learnPace(); if (R.place === 1) track('wins'); S.row = R.place === 1 ? Math.max(1, (S.row || 0) + 1) : Math.min(-1, (S.row || 0) - 1);
     if (!R.crashes) track('perfect');
@@ -642,9 +648,9 @@ function finishRace() {
   const tip = !ok ? 'Tipp: Bessere Ausrüstung und Training im Shop machen die Sprünge leichter.'
     : md.k !== 'happy' ? `${hs.name} ist abgesattelt und freut sich jetzt auf Pflege im Stall.`
       : 'Großartig geritten!';
-  const close2 = ok && !R.ghost && gs < 2.5 ? `<p class="center" style="margin:0 0 6px"><b>${R.place === 1 ? `Nur ${sec1(gs)} vor ${esc(R.gapN)} – war das knapp!` : `Nur ${sec1(gs)} hinter ${esc(R.gapN)} – gleich nochmal?`}</b></p>` : '';
-  const next = ok && !I.ev && R.L + 1 < NLEV && (R.L + 1) % LPW !== 0;
-  const nextWorld = ok && !I.ev && R.L + 1 < NLEV && (R.L + 1) % LPW === 0;
+  const close2 = ok && !R.ghost && gs < 2.5 ? `<p class="center" style="margin:0 0 6px"><b>${gs < .05 ? `Nur eine Nasenlänge ${R.place === 1 ? 'vor' : 'hinter'} ${esc(R.gapN)}!` : R.place === 1 ? `Nur ${sec1(gs)} vor ${esc(R.gapN)} – war das knapp!` : `Nur ${sec1(gs)} hinter ${esc(R.gapN)} – gleich nochmal?`}</b></p>` : '';
+  const last = isCity(R.L) ? NALL : NLEV, next = ok && !I.ev && R.L + 1 < last && (R.L + 1) % LPW !== 0;
+  const nextWorld = ok && !I.ev && R.L + 1 < last && (R.L + 1) % LPW === 0;
   if (stars === 3) setTimeout(() => SFX.win(), 250);
   modal(`<h2>${title}</h2><div class="stars ${stars === 3 ? 'three' : ''}">${stH}${stars === 3 ? `<span class="sburst" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--a:${i * 20}deg;--d:${(i % 3) * .12}s;--c:${['#ffd23f', '#ff5fa2', '#7fdcc4'][i % 3]}"></i>`).join('')}</span>` : ''}</div>
     ${stars === 3 ? `<p class="center" style="margin:0 0 6px"><b>Perfekter Ritt! ${first3 ? 'Dein erster auf dieser Strecke: +2 Edelsteine und eine Truhe.' : 'Das schaffst du nicht jeden Tag.'}</b></p>` : ok ? `<p class="center small" style="margin:0 0 6px">Für alle drei Sterne fehlt noch: <b>${miss}</b></p>` : ''}${close2}
@@ -653,13 +659,15 @@ function finishRace() {
     <ul class="lines">${lines.map(([n, v]) => `<li><span>${esc(n)}</span><b>${v > 0 ? '+' : ''}${fmt(v)}</b></li>`).join('')}<li><span>Gesamt</span><span class="row" style="gap:6px"><span class="ic sm">${ico('coin')}</span>${fmt(total)}</span></li></ul>
     ${gems ? `<p class="row center" style="margin:6px 0 0"><span class="ic sm">${ico('gem')}</span><b>+${gems} Edelstein${gems > 1 ? 'e' : ''}</b></p>` : ''}
     ${sticker ? `<div class="rsticker"><img alt="" src="${stickerImg(sticker)}"><div><b>Neuer Sticker!</b><br><span class="muted">${esc(STICKER[sticker].n)}${S.album[sticker] > 1 ? ' (doppelt – zum Tauschen)' : ''}</span></div></div>` : ''}
+    ${flyLine(fly)}${cityNew ? `<div class="warn ok"><b>Neu: die Städtereise!</b><br>18 Orte mit 90 Rennen warten auf dich, von München bis zu einem geheimen Zauberschloss. Auf der Karte oben umschalten.</div>` : ''}
     ${cup ? `<div class="warn ok">Wochenpokal gewonnen! +${fmt(cup.coins)} Münzen · Aufstieg in die nächste Liga</div>` : ''}
     ${rpgLines(rw)}
     ${v21Lines(bz, recs, tnRes)}${dreamLine()}
-    ${story ? `<div class="bubble">${esc(I.w.rivals[0])}: ${esc(story)}</div>` : ''}${worldFinal && BOSSES.some(b => b.wi === I.wi) ? `<div class="warn ok">Neu im Abenteuer: ${esc(BOSSES.find(b => b.wi === I.wi).n)} wartet auf dich!</div>` : ''}
+    ${story ? `<div class="bubble">${esc(I.w.rivals[0])}: ${esc(storyT(story))}</div>` : ''}${worldFinal && BOSSES.some(b => b.wi === I.wi) ? `<div class="warn ok">Neu im Abenteuer: ${esc(BOSSES.find(b => b.wi === I.wi).n)} wartet auf dich!</div>` : ''}
     <p class="muted center small">${esc(tip)}</p>
-    <div class="acts ${next || nextWorld ? 'two' : ''}">${next ? `<button class="btn mint" data-m="next">Nächstes Rennen</button>` : nextWorld ? `<button class="btn mint" data-m="map">Nächstes Land</button>` : ''}<button class="btn ghost" data-m="again">Nochmal</button></div>
+    <div class="acts ${next || nextWorld ? 'two' : ''}">${next ? `<button class="btn mint" data-m="next">Nächstes Rennen</button>` : nextWorld ? `<button class="btn mint" data-m="map">${isCity(R.L) ? 'Nächster Ort' : 'Nächstes Land'}</button>` : ''}<button class="btn ghost" data-m="again">Nochmal</button></div>
     ${rw.chest ? `<div class="acts"><button class="btn sun" data-m="chest">${ico('chest')} ${esc(CHESTS[rw.chest].n)} öffnen</button></div>` : ''}
-    <div class="acts two"><button class="btn dark sm" data-m="stall">Zum Stall</button><button class="btn dark sm" data-m="map">${I.ev ? 'Zurück' : 'Weltkarte'}</button></div>`,
+    <div class="acts two"><button class="btn dark sm" data-m="stall">Zum Stall</button><button class="btn dark sm" data-m="map">${I.ev ? 'Zurück' : isCity(R.L) ? 'Zur Karte' : 'Weltkarte'}</button></div>`,
     { dismiss: false, on: k => { if (k === 'chest') { goHub(I.ev ? 'goals' : 'race'); openStoredChest(S.chests.length - 1); } else if (k === 'next') preRace(R.L + 1); else if (k === 'again') preRace(R.L); else goHub(k === 'stall' ? 'stall' : (I.ev ? 'goals' : 'race')); } });
+  if (fly && fly.won) pulliModal();
 }

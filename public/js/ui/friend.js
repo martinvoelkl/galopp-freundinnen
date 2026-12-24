@@ -5,20 +5,20 @@ let fdataT = 0;
 function friendPub() { return (NET.friend && NET.friend.public) || {}; }
 function careNow(h) { const hrs = Math.min(48, (now() - (h.t || now())) / 3.6e6), o = {}; for (const k in DECAY) { const v = h.care[k] - DECAY[k] * hrs; o[k] = v < CARE_FLOOR ? Math.min(h.care[k], CARE_FLOOR) : v; } return o; }
 VIEWS.friend = () => {
-  if (!NET.token) return `<h2 class="sec">Freundin</h2><div class="card"><p>Du spielst gerade ohne Verbindung zum Server. Sobald das Handy wieder online ist, kannst du hier mit deiner Freundin spielen.</p></div>`;
-  if (!NET.friend) return `<h2 class="sec">Verbinde dich mit deiner Freundin</h2>${reqHtml()}
+  if (!NET.token) return `<h2 class="sec">${frT('Freundin', 'Freunde')}</h2><div class="card"><p>Du spielst gerade ohne Verbindung zum Server. Sobald das Handy wieder online ist, kannst du hier ${frT('mit deiner Freundin', 'mit deinen Freunden')} spielen.</p></div>`;
+  if (!NET.friend) return `<h2 class="sec">${frT('Verbinde dich mit deiner Freundin', 'Verbinde dich mit deinen Freunden')}</h2>${reqHtml()}
     <div class="card"><div class="center"><span class="ic big">${ico('link')}</span></div>
-    <p>Ihr spielt jede auf ihrem eigenen Handy – und könnt euch trotzdem Geschenke, Briefe und Sticker schicken, gegeneinander Bestzeiten reiten und zusammen Ziele schaffen.</p>
-    <b>Dein Code</b><div class="code">${esc(NET.code || '…')}</div><p class="muted small" style="margin:0 0 12px">Sag deiner Freundin diesen Code – oder gib ihren Code hier ein:</p>
+    <p>Ihr spielt auf euren eigenen Handys und könnt euch trotzdem Geschenke, Briefe und Sticker schicken, gegeneinander Bestzeiten reiten und zusammen Ziele schaffen.</p>
+    <b>Dein Code</b><div class="code">${esc(NET.code || '…')}</div><p class="muted small" style="margin:0 0 12px">Sag ${frT('deiner Freundin', 'deinen Freunden')} diesen Code. Oder gib hier den Code vom anderen Handy ein:</p>
     ${codeField}
     <button class="btn wide" style="margin-top:10px" data-a="flink">Verbinden</button></div>`;
   const f = NET.friend, p = friendPub(), xp = f.xp, l = friendLevel(xp), nx = FXP[Math.min(10, l + 1)], pv = FXP[l];
   const pct = l >= 10 ? 100 : (xp - pv) / (nx - pv) * 100;
-  const tg = teamGoal(), myT = S.wk.prog[tg.k] || 0, frT = friendWk(f, tg.k), sum = myT + frT, tm = teamState(f.id), many = NET.friends.length > 1, bf = bestFriend(), bl = friendLevel(bf.xp);
+  const tg = teamGoal(), myT = S.wk.prog[tg.k] || 0, frP = friendWk(f, tg.k), sum = myT + frP, tm = teamState(f.id), many = NET.friends.length > 1, bf = bestFriend(), bl = friendLevel(bf.xp);
   const lim = NET.limits || {};
   let h = `${friendRow()}${reqHtml()}<div class="fhead"><canvas id="cv-friend"></canvas><div class="grow"><h2 class="sec" style="margin:0">${esc(f.name)}</h2>
     <div class="hearts">${Array.from({ length: 10 }, (_, i) => `<span class="${i < l ? '' : 'off'}">${ico('heart', '#ff5fa2')}</span>`).join('')}</div>
-    <div class="muted small">Freundschaft Stufe ${l}${l < 10 ? ` · noch ${nx - xp} Punkte` : ' · beste Freundinnen!'}</div>
+    <div class="muted small">Freundschaft Stufe ${l}${l < 10 ? ` · noch ${nx - xp} Punkte` : ' · ' + (allGirls() ? 'beste Freundinnen!' : 'beste Freunde!')}</div>
     <div class="bar" style="margin-top:4px"><i style="width:${pct}%;background:#ff5fa2"></i></div>
     <div class="muted small" style="margin-top:6px">Zuletzt da: ${f.lastSeen ? relTime(f.lastSeen) : '–'}${p.stars != null ? ` · ${p.stars} Sterne` : ''}</div></div></div>
   ${CFG.chat === false ? '' : `<button class="chatbtn ${f.chatN ? 'hot' : ''}" data-a="fchat">${ico('chat')}<span class="grow"><b>Nachrichten</b><span>${f.chatN ? `${f.chatN === 1 ? 'Eine neue Nachricht' : f.chatN + ' neue Nachrichten'} von ${esc(f.name)}!` : `Schreib ${esc(f.name)} in deinen eigenen Worten`}</span></span>${f.chatN ? `<b class="badge on">${f.chatN}</b>` : ''}</button>`}
@@ -34,14 +34,14 @@ VIEWS.friend = () => {
     <button class="fact" data-a="fraid">${ico('raid')}<b>Gemeinsames Abenteuer</b><span>${NET.raid ? (NET.raid.hp > 0 ? `noch ${fmt(NET.raid.hp)} Punkte` : 'diese Woche geschafft!') : 'Jede Woche ein neues'}</span></button>
   </div>
   <h3 class="sub">Team-Ziel dieser Woche${many ? ` mit ${esc(f.name)}` : ''}</h3><div class="card"><b>${esc(tg.d)}</b><div class="bar" style="margin:8px 0 6px;height:14px"><i style="width:${Math.min(100, sum / tg.n * 100)}%;background:linear-gradient(90deg,#ff5fa2,#7fdcc4)"></i></div>
-    <div class="row small"><span>Du: <b>${fmt(myT)}</b></span><span>${esc(f.name)}: <b>${fmt(frT)}</b></span><span class="grow"></span><span>${fmt(sum)} / ${fmt(tg.n)}</span></div>
+    <div class="row small"><span>Du: <b>${fmt(myT)}</b></span><span>${esc(f.name)}: <b>${fmt(frP)}</b></span><span class="grow"></span><span>${fmt(sum)} / ${fmt(tg.n)}</span></div>
     ${tm.got ? '<p class="muted small" style="margin:8px 0 0">Geschafft! Nächste Woche gibt es ein neues Ziel.</p>' : `<button class="btn wide" style="margin-top:10px" data-a="fteam" ${sum >= tg.n ? '' : 'disabled'}>Belohnung abholen: ${tm.first ? '800 Münzen, 2 Edelsteine, 1 Sticker' : '200 Münzen, 1 Sticker'}</button>`}</div>
   ${friendDreamHtml(f, p)}
   ${friendChronHtml(f, p)}
   ${bestShort(f)}
   <h3 class="sub">${many ? 'Was Freundschaft bringt' : 'Was eure Freundschaft bringt'}</h3><div class="card">${many ? `<p class="muted small" style="margin:0 0 8px">Hier zählt deine engste Freundschaft: ${esc(bf.name)}, Stufe ${bl}.</p>` : ''}${[[1, `Team-Bonus: +${Math.max(1, bl) * 3} % Münzen in jedem Rennen`], [2, `Karotten-Wurf: ${esc(bf.name)} wirft dir im Rennen eine Karotte zu`], [5, 'Start-Schild in jedem Rennen'], [8, 'Start-Magnet in jedem Rennen']].map(([n, d]) => `<div class="perk ${bl >= n ? '' : 'off'}"><span class="ic">${bl >= n ? ico('heart', '#ff5fa2') : ico('lock')}</span><span>${d}${bl >= n ? '' : ` <span class="muted">(ab Stufe ${n})</span>`}</span></div>`).join('')}
     ${FGIFT.slice(1).map((g, i) => `<div class="perk ${i + 1 <= bl ? '' : 'off'}"><span class="ic">${i + 1 <= bl ? ico('star', '#ffd23f') : ico('gift')}</span><span>Stufe ${i + 1}: ${esc(g.d)}</span></div>`).join('')}</div>
-  <h3 class="sub">Mein Wunschzettel</h3><div class="card">${S.fr.wishes.length ? S.fr.wishes.map(id => `<div class="row" style="padding:4px 0"><span class="ic sm">${itemIco(ITEMS[id])}</span><span class="grow">${esc(ITEMS[id].n)}</span><button class="btn ghost sm" data-a="wish" data-v="${id}">Entfernen</button></div>`).join('') : '<p class="muted small" style="margin:0">Im Shop kannst du bis zu 3 Sachen auf deinen Wunschzettel setzen. ' + (many ? 'Deine Freundinnen sehen' : 'Deine Freundin sieht') + ' sie hier.</p>'}</div>
+  <h3 class="sub">Mein Wunschzettel</h3><div class="card">${S.fr.wishes.length ? S.fr.wishes.map(id => `<div class="row" style="padding:4px 0"><span class="ic sm">${itemIco(ITEMS[id])}</span><span class="grow">${esc(ITEMS[id].n)}</span><button class="btn ghost sm" data-a="wish" data-v="${id}">Entfernen</button></div>`).join('') : '<p class="muted small" style="margin:0">Im Shop kannst du bis zu 3 Sachen auf deinen Wunschzettel setzen. ' + (many ? frT('Deine Freundinnen', 'Deine Freunde') + ' sehen' : esc(f.name) + ' sieht') + ' sie hier.</p>'}</div>
   <p class="foot"><button class="btn ghost sm" data-a="funlink">Verbindung${many ? ` mit ${esc(f.name)}` : ''} lösen</button></p>`;
   return h;
 };
@@ -58,7 +58,7 @@ async function doSend(type, payload, cost, okMsg, fid) {
 }
 function giftDialog() {
   const f = NET.friend.name;
-  modal(`<h2>Geschenk für ${esc(f)}</h2><p class="muted center small">Sie packt es aus, wenn sie das nächste Mal in die App kommt.</p><div class="gifts">${GIFTS.map(g => `<button class="gift" data-m="${g.id}" ${g.p && S.coins < g.p ? 'disabled' : ''}>${ico(g.ico)}<b>${esc(g.n)}</b><span class="muted">${esc(g.d)}</span><span class="pr">${g.p ? `${ico('coin')}${fmt(g.p)}` : 'du wählst'}</span></button>`).join('')}<button class="gift" data-m="bond">${itemIco(ITEMS[bondNow()[1]])}<b>Freundschaftsstück</b><span class="muted">Kann sie nicht selbst kaufen</span><span class="pr">ansehen</span></button><button class="gift" data-m="shard" ${(NET.limits || {}).shard === 0 || S.coins < SHARD_PRICE ? 'disabled' : ''}>${ico('dream')}<b>Traumsplitter</b><span class="muted">${(NET.limits || {}).shard === 0 ? 'Heute schon geschenkt' : 'Für ihr Traumstück, einmal am Tag'}</span><span class="pr">${ico('coin')}${fmt(SHARD_PRICE)}</span></button></div>`, {
+  modal(`<h2>Geschenk für ${esc(f)}</h2><p class="muted center small">Es wird beim nächsten Öffnen der App ausgepackt.</p><div class="gifts">${GIFTS.map(g => `<button class="gift" data-m="${g.id}" ${g.p && S.coins < g.p ? 'disabled' : ''}>${ico(g.ico)}<b>${esc(g.n)}</b><span class="muted">${esc(g.d)}</span><span class="pr">${g.p ? `${ico('coin')}${fmt(g.p)}` : 'du wählst'}</span></button>`).join('')}<button class="gift" data-m="bond">${itemIco(ITEMS[bondNow()[1]])}<b>Freundschaftsstück</b><span class="muted">Gibt es nur geschenkt</span><span class="pr">ansehen</span></button><button class="gift" data-m="shard" ${(NET.limits || {}).shard === 0 || S.coins < SHARD_PRICE ? 'disabled' : ''}>${ico('dream')}<b>Traumsplitter</b><span class="muted">${(NET.limits || {}).shard === 0 ? 'Heute schon geschenkt' : 'Für ein Traumstück, einmal am Tag'}</span><span class="pr">${ico('coin')}${fmt(SHARD_PRICE)}</span></button></div>`, {
     cls: 'wide', on: k => {
       if (k === 'bond') { setTimeout(bondDialog, 0); return; } if (k === 'shard') { giveShard(); return; }
       const g = GIFTS.find(x => x.id === k); if (!g) return;
@@ -72,11 +72,11 @@ function giftDialog() {
 function letterDialog() {
   const f = NET.friend.name, L = { h: 0, l: [], b: 0, s: [] };
   const render = m => {
-    m.querySelector('.lp').innerHTML = letterHtml(L, S.player.name).replace(esc((LETTER.hello[L.h]).replace('{f}', S.player.name)), esc(LETTER.hello[L.h].replace('{f}', f)));
+    m.querySelector('.lp').innerHTML = letterHtml(L, S.player.name).replace(esc(helloTxt(L.h, S.player.name, meSex())), esc(helloTxt(L.h, f, sexOf(NET.friend))));
     m.querySelectorAll('[data-lk]').forEach(b => { const k = b.dataset.lk, v = b.dataset.v; b.classList.toggle('on', k === 'h' ? L.h === +v : k === 'b' ? L.b === +v : k === 'l' ? L.l.includes(+v) : L.s.includes(v)); });
   };
   modal(`<h2>Brief an ${esc(f)}</h2><div class="lp"></div>
-    <b>Anfang</b><div class="lpick">${LETTER.hello.map((x, i) => `<button class="chip" data-lk="h" data-v="${i}">${esc(x.replace('{f}', f))}</button>`).join('')}</div>
+    <b>Anfang</b><div class="lpick">${LETTER.hello.map((x, i) => `<button class="chip" data-lk="h" data-v="${i}">${esc(helloTxt(i, f, sexOf(NET.friend)))}</button>`).join('')}</div>
     <b>Was willst du sagen? (bis zu 3)</b><div class="lpick">${LETTER.lines.map((x, i) => `<button class="chip" data-lk="l" data-v="${i}">${esc(x)}</button>`).join('')}</div>
     <b>Schluss</b><div class="lpick">${LETTER.bye.map((x, i) => `<button class="chip" data-lk="b" data-v="${i}">${esc(x.replace('{me}', S.player.name))}</button>`).join('')}</div>
     <b>Sticker (bis zu 3)</b><div class="lpick">${LETTER.stickers.map(s => `<button class="chip" data-lk="s" data-v="${s}" style="padding:4px 8px">${ico(s, '#ff5fa2').replace('<svg', '<svg style="width:28px;height:28px"')}</button>`).join('')}</div>
@@ -118,7 +118,7 @@ function visitDialog() {
 }
 function careHelpDialog() {
   const p = friendPub(), f = NET.friend.name, hs = (p.horses || []).filter(x => x.care);
-  modal(`<h2>Pflegehilfe</h2><p class="muted center small">Hilf ${esc(f)} – vor allem, wenn sie ein paar Tage nicht da war. Sie sieht beim nächsten Öffnen, dass du dich gekümmert hast.</p>
+  modal(`<h2>Pflegehilfe</h2><p class="muted center small">Hilf ${esc(f)} – vor allem nach ein paar Tagen Pause. Beim nächsten Öffnen ist zu sehen, dass du dich gekümmert hast.</p>
     ${hs.map(x => { const c = careNow(x); return `<div class="inbox-it" style="align-items:flex-start"><div class="grow"><b>${esc(x.name)}</b>${x.foal ? ' <span class="muted small">(Fohlen)</span>' : ''}<div class="mini"><span>Futter</span><div class="bar"><i style="width:${c.futter}%"></i></div><b></b></div><div class="mini"><span>Wasser</span><div class="bar"><i style="width:${c.wasser}%;background:#3d8bd9"></i></div><b></b></div><div class="mini"><span>Liebe</span><div class="bar"><i style="width:${c.liebe}%;background:#ff5fa2"></i></div><b></b></div>
       <div class="row" style="margin-top:6px;flex-wrap:wrap"><button class="btn sm mint" data-m="futter:${x.id}">Füttern</button><button class="btn sm mint" data-m="wasser:${x.id}">Tränken</button><button class="btn sm" data-m="liebe:${x.id}">Streicheln</button></div></div></div>`; }).join('') || '<p>Keine Pferde gefunden.</p>'}`, {
     on: k => { const [kk, hid] = k.split(':'); const x = hs.find(y => y.id === hid); if (!x) return; doSend('care', { hid, k: kk, v: { futter: 25, wasser: 30, liebe: 15 }[kk] }, 0, `Danke! ${x.name} freut sich.`); }

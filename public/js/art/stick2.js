@@ -2,7 +2,7 @@
 // ===================== Gemalte Sticker =====================
 // Bilder entstehen nacheinander im Hintergrund. Bis dahin steht im <img> ein leeres Bild mit einer Kennung, die danach ersetzt wird.
 const STICK_CACHE = {}, STICK_JOB = []; let stickT = 0;
-const STICK_CX = { farm: 190, steppe: 60, desert: 600, beach: 110, scot: 130, tusc: 215, norway: 90, west: 330, japan: 150, kenya: 265, jungle: 330, paris: 1900, iceland: 85, ireland: 80, nl: 60, swiss: 80, greece: 60, canada: 330, pampa: 90, outback: 250, india: 240, guilin: 230, forest: 200, clouds: 130 };
+const STICK_CX = { farm: 190, steppe: 60, desert: 600, beach: 110, scot: 130, tusc: 215, norway: 90, west: 330, japan: 150, kenya: 265, jungle: 330, paris: 1900, iceland: 85, ireland: 80, nl: 60, swiss: 80, greece: 60, canada: 330, pampa: 90, outback: 250, india: 240, guilin: 230, forest: 200, clouds: 130, muenchen: 0, augsburg: 0 };
 const STICK_LI = { norway: 0, paris: 0, forest: 0, clouds: 0, desert: 2, kenya: 3, tusc: 2, outback: 2, guilin: 1, scot: 1 };
 function stickerImg(id) {
   if (STICK_CACHE[id]) return STICK_CACHE[id]; if (!STICK_JOB.includes(id)) STICK_JOB.push(id); if (!stickT) stickT = setTimeout(stickStep, 30);
@@ -45,7 +45,7 @@ const MO2 = {
   friends(c) { c.save(); c.translate(0, -4); c.globalAlpha = .9; MO2.heart(c, '#ff7fb0'); c.restore(); drawGirl(c, -11, 5, .24, GIRLS.leni, { t: 1 }); drawGirl(c, 12, 6, .24, GIRLS.lucie, { t: 1 }); }
 };
 // ---------- Sticker zusammensetzen ----------
-const STICK_COL = { rassen: ['#2fb5a4', '#147a6f'], laender: ['#4a8ae0', '#2a5aa8'], bosse: ['#7a4ab8', '#432068'], glitzer: ['#e85a9a', '#8a4ad0'] };
+const STICK_COL = { rassen: ['#2fb5a4', '#147a6f'], laender: ['#4a8ae0', '#2a5aa8'], staedte: ['#f08a3a', '#b8481e'], bosse: ['#7a4ab8', '#432068'], glitzer: ['#e85a9a', '#8a4ad0'] };
 function stickerDraw(id) {
   const s = STICKER[id], W = 120, H = 150, k = 2.5, v = mkCv(W * k, H * k), c = v.getContext('2d'); c.scale(k, k); const gli = s.kind === 'glitter', ev = s.ev && EVENTS.find(e => e.id === s.ev), col = ev ? [shade2(ev.col, .12), shade2(ev.col, -.3)] : STICK_COL[s.page] || STICK_COL.rassen, cx0 = W / 2, bx = 8, by = 8, bw = W - 16, bh = H - 34;
   // weißer Stanzrand, bei Glitzer schillernd

@@ -10,7 +10,7 @@ services:
     environment:
       TZ: Europe/Berlin
       GAME_PIN: "bitte-aendern"          # Familien-Code für die Anmeldung neuer Spielerinnen
-      MAX_PLAYERS: "6"
+      MAX_PLAYERS: "12"
       # SLEEP_HOURS: "21-7"              # Ruhezeit: in dieser Zeit schlafen die Pferde
       # PLAY_REMINDER_MINUTES: "45"      # sanfte Pausen-Erinnerung (0 = aus)
       # DROP_DAYS: "14"                  # alle X Tage wird ein neues Expeditions-Land freigeschaltet

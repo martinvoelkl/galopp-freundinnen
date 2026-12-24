@@ -46,7 +46,7 @@ function loadSnd(n) {
 const landOf = w => w.ev ? (EVENTS.find(e => e.id === w.ev) || {}).base : w.id;
 async function warmLand(w) { const id = w && landOf(w); if (!id || !LANDMUSIK[id]) return; for (const t of ['', '-tempo']) try { await fetch(`/snd/musik/land/${id}${t}.mp3`).then(r => r.arrayBuffer()); } catch (e) { return; } }
 async function warmSnd() {
-  if (S) { const wi = Math.floor(Math.min(S.maxL, NLEV - 1) / LPW); await warmLand(WORLDS[wi]); await warmLand(WORLDS[wi + 1]); }
+  if (S) { const wi = Math.floor(Math.min(S.maxL, NLEV - 1) / LPW); await warmLand(WORLDS[wi]); if (wi + 1 < CITY0) await warmLand(WORLDS[wi + 1]); if (cityOpen()) { const ci = CITY0 + Math.floor(S.maxC / LPW); await warmLand(WORLDS[ci]); await warmLand(WORLDS[ci + 1]); } }
   for (const u of ['musik/rennen', 'musik/rennen-tempo', 'musik/boss', 'musik/stall', ...['meadow', 'forest', 'sea', 'night', 'jungle', 'wind', 'snow', 'rain', 'barn', 'clouds'].map(a => 'amb/' + a)]) try { await fetch('/snd/' + u + '.mp3').then(r => r.arrayBuffer()); } catch (e) { return; }
 }
 
@@ -86,8 +86,8 @@ const SFX = {
 // Untergrund und Umgebung einer Landschaft
 function soundOf(w) {
   const id = landOf(w), has = l => l.includes(id);
-  const surf = w.snow || id === 'clouds' ? 2 : has(['desert', 'beach', 'outback', 'greece', 'west']) ? 1 : has(['paris', 'nl']) ? 3 : 0;
-  const amb = id === 'clouds' ? 'clouds' : w.snow || w.part === 'snow' ? 'snow' : w.part === 'rain' ? 'rain' : has(['beach', 'greece']) ? 'sea' : id === 'jungle' || id === 'india' ? 'jungle' : w.night || w.part === 'firefly' ? 'night' : has(['steppe', 'desert', 'west', 'kenya', 'iceland', 'pampa', 'outback']) ? 'wind' : has(['japan', 'canada', 'guilin', 'forest', 'swiss']) ? 'forest' : 'meadow';
+  const surf = w.snow || id === 'clouds' ? 2 : has(['desert', 'beach', 'outback', 'greece', 'west', 'dubai', 'sydney', 'venedig']) ? 1 : has(['paris', 'nl', 'berlin', 'wien', 'paris2', 'london', 'newyork', 'tokio', 'wurstfabrik']) ? 3 : 0;
+  const amb = id === 'clouds' ? 'clouds' : w.snow || w.part === 'snow' ? 'snow' : w.part === 'rain' ? 'rain' : has(['beach', 'greece', 'venedig', 'sydney', 'sanfran']) ? 'sea' : id === 'zauber' ? 'night' : id === 'jungle' || id === 'india' || id === 'rio' ? 'jungle' : w.night || w.part === 'firefly' ? 'night' : has(['steppe', 'desert', 'west', 'kenya', 'iceland', 'pampa', 'outback', 'dubai', 'wurstfabrik']) ? 'wind' : has(['japan', 'canada', 'guilin', 'forest', 'swiss']) ? 'forest' : 'meadow';
   return { surf, amb };
 }
 // Spielt jeden Huf genau dann, wenn er im Bild aufsetzt: Die Schrittphase wird ein Stück vorausgerechnet und zeitgenau eingeplant.

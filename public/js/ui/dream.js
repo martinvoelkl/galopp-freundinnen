@@ -84,7 +84,7 @@ function friendDreamHtml(f, p) {
   const D = p.dream && ITEMS[p.dream.id] ? p.dream : null, lim = NET.limits || {}, no = lim.shard === 0;
   const [a, b] = bondNow().map(id => ITEMS[id]);
   return `<h3 class="sub">Für ${esc(f.name)}</h3><div class="card">
-    <div class="row"><span class="ii ${D ? 'r4' : ''}">${D ? itemIco(ITEMS[D.id]) : ico('dream')}</span><div class="grow"><b>${D ? `${esc(f.name)}s Traumstück: ${esc(ITEMS[D.id].n)}` : `${esc(f.name)}s Traumstück`}</b>${D ? `<div class="bar" style="margin:5px 0 3px"><i style="width:${Math.min(100, D.n / D.need * 100)}%;background:linear-gradient(90deg,#c58cff,#ff5fa2)"></i></div>` : '<br>'}<span class="muted small">${D ? `${Math.min(D.n, D.need)} von ${D.need} Splittern` : 'Sie hat sich noch keins ausgesucht. Splitter zählen trotzdem schon.'}</span></div></div>
+    <div class="row"><span class="ii ${D ? 'r4' : ''}">${D ? itemIco(ITEMS[D.id]) : ico('dream')}</span><div class="grow"><b>${D ? `${esc(f.name)}s Traumstück: ${esc(ITEMS[D.id].n)}` : `${esc(f.name)}s Traumstück`}</b>${D ? `<div class="bar" style="margin:5px 0 3px"><i style="width:${Math.min(100, D.n / D.need * 100)}%;background:linear-gradient(90deg,#c58cff,#ff5fa2)"></i></div>` : '<br>'}<span class="muted small">${D ? `${Math.min(D.n, D.need)} von ${D.need} Splittern` : 'Noch keins ausgesucht. Splitter zählen trotzdem schon.'}</span></div></div>
     <button class="btn wide sm" style="margin-top:8px" data-a="fshard" ${no || !canPay(SHARD_PRICE) ? 'disabled' : ''}>${no ? 'Heute schon einen Splitter geschenkt' : `Traumsplitter schenken ${coinTxt(SHARD_PRICE)}`}</button>
     <div class="bondrow"><span class="ii r3">${itemIco(a)}</span><span class="ii r4">${itemIco(b)}</span><div class="grow"><b>Freundschaftsstücke im ${monthName(new Date().getMonth())}</b><br><span class="muted small">Kann man nicht für sich selbst kaufen, nur verschenken.</span></div></div>
     <button class="btn wide sm mint" style="margin-top:8px" data-a="fbond">Ansehen und verschenken</button></div>`;
@@ -96,7 +96,7 @@ function bondDialog() {
   modal(`<h2>Freundschaftsstücke</h2><p class="muted center small">Nur im ${monthName(new Date().getMonth())}. Nächsten Monat gibt es zwei andere, nächstes Jahr kommen diese wieder.</p>
     <canvas class="bondcv" style="width:100%;height:210px;display:block;border-radius:18px;background:linear-gradient(#ffe3ee,#fff6ef)"></canvas><p class="muted center small" style="margin:4px 0 8px">So würde ${esc(f)} damit aussehen.</p>
     ${ids.map(id => { const it = ITEMS[id], r = baseR(it), lg = r >= 4 ? legOf(id, r) : null, has = friendHas(id), sent = bondSent(id); return `<div class="inbox-it" style="align-items:flex-start"><span class="ii r${r} bico">${itemIco(it)}</span><div class="grow"><b>${esc(it.n)}</b> ${rarTag(r)}<br><span class="stc" style="justify-content:flex-start;margin:4px 0">${chips(itemStats(id, r))}</span>${lg ? `<span class="small muted">${esc(lg.n)}: ${esc(lg.d)}</span>` : ''}
-      <button class="btn sm wide" style="margin-top:6px" data-m="${id}" ${has || sent || left || !canPay(it.bp) ? 'disabled' : ''}>${has ? 'Hat sie schon' : sent ? 'Schon verschenkt' : left ? 'Heute hast du schon 3 Geschenke gemacht' : `Schenken ${coinTxt(it.bp)}`}</button></div></div>`; }).join('')}
+      <button class="btn sm wide" style="margin-top:6px" data-m="${id}" ${has || sent || left || !canPay(it.bp) ? 'disabled' : ''}>${has ? 'Schon vorhanden' : sent ? 'Schon verschenkt' : left ? 'Heute hast du schon 3 Geschenke gemacht' : `Schenken ${coinTxt(it.bp)}`}</button></div></div>`; }).join('')}
     <p class="muted small center">Aus sechs Freundschaftsstücken wird ein Set: Winter, Frühling, Sommer und Herbst.</p>
     <div class="acts"><button class="btn ghost" data-m="x">Schließen</button></div>`, {
     cls: 'wide', open: m => {
@@ -115,7 +115,7 @@ function giveShard() {
 // ---------- „Neu in 2.3“ ----------
 function v23Welcome() {
   S.seen.v23 = 1; addShard(3); save();
-  const f = NET.friend ? esc(NET.friend.name) : 'deiner Freundin';
+  const f = NET.friend ? esc(NET.friend.name) : frT('deiner Freundin', 'deinen Freunden');
   modal(`<div class="center"><span class="ic big">${ico('dream')}</span><h2>Dein Traumstück wartet!</h2></div>
     <div class="card v21n">
       <p>${ico('dream')}<span><b>Traumstück:</b> Such dir im Shop ein Lieblingsteil aus und sammle Traumsplitter dafür. Dann bekommst du es legendär!</span></p>

@@ -29,12 +29,7 @@ const GIRLS = {
   leni: { n: 'Leni', hair: '#f2c95f', hair2: '#d9a93a', style: 'braid', eye: '#3d6bb3', top: '#ff6fa8', skin: '#f8d6c0' },
   lucie: { n: 'Lucie', hair: '#6b3b22', hair2: '#4a2614', style: 'pony', eye: '#4a7a3a', top: '#22a596', skin: '#f3cdb3' }
 };
-const AVATAR = {
-  hair: [['#f2c95f', '#d9a93a', 'Blond'], ['#6b3b22', '#4a2614', 'Braun'], ['#2a1a12', '#120a06', 'Dunkel'], ['#c0532b', '#8e3a1c', 'Rot'], ['#e8dcc8', '#c9b89a', 'Hellblond'], ['#ff8fbf', '#e8457a', 'Rosa (Glitzer)']],
-  style: [['braid', 'Zopf'], ['pony', 'Pferdeschwanz'], ['open', 'Offen'], ['bun', 'Dutt'], ['twin', 'Zwei Zöpfe'], ['short', 'Bob']],
-  eye: [['#3d6bb3', 'Blau'], ['#4a7a3a', 'Grün'], ['#6b4a2b', 'Braun'], ['#7b61ff', 'Lila'], ['#3a8a8a', 'Türkis']],
-  skin: [['#f8d6c0'], ['#f3cdb3'], ['#e0ac85'], ['#c08a5f'], ['#8d5a3b']]
-};
+const AVATAR = {}; // Auswahl für den Figuren-Baukasten, gefüllt in art/figur.js
 // Datum & Kalenderwoche (lokal)
 function dayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function weekKey(d) {

@@ -39,8 +39,8 @@ function onboard() {
   G.mode = 'onboard'; showScreen('onboard');
   const st0 = { girl: null, av: null };
   const ob = $('ob');
-  ob.innerHTML = `<h2>Willkommen!</h2><p class="center muted" style="margin:0 0 4px">Wer bist du? Deine Freundin spielt auf ihrem eigenen Handy.</p>
-    <div class="who2">${['leni', 'lucie'].map(g => `<button class="girl" data-g="${g}"><canvas width="300" height="300"></canvas><b>${GIRLS[g].n}</b></button>`).join('')}</div>
+  ob.innerHTML = `<h2>Willkommen!</h2><p class="center muted" style="margin:0 0 4px">Wer bist du? Jeder spielt auf dem eigenen Handy.</p>
+    <div class="who2">${['leni', 'lucie'].map(g => `<button class="girl" data-g="${g}"><canvas width="300" height="300"></canvas><b>${GIRLS[g].n}</b></button>`).join('')}<button class="girl own" data-g="neu"><canvas width="300" height="300"></canvas><span><b>Jemand anderes</b><small>Gestalte deine eigene Figur</small></span></button></div>
     <div id="ob2" style="display:none;margin-top:14px">
       <div class="card"><label class="f" for="ob-name" style="font-size:18px">Dein Name</label><input id="ob-name" class="field" maxlength="16" autocomplete="off">
       <div class="avbox" style="margin-top:12px"></div>
@@ -50,15 +50,16 @@ function onboard() {
     </div>
     <p class="center" style="margin-top:14px"><button class="btn ghost sm" data-o="restore">Ich habe schon einen Spielstand</button></p>`;
   fillIcons(ob);
-  const drawCards = () => ob.querySelectorAll('.girl').forEach(b => { const g = b.dataset.g, c = b.querySelector('canvas').getContext('2d'); c.clearRect(0, 0, 300, 300); drawGirl(c, 150, 150, 1.45, st0.girl === g ? st0.av : GIRLS[g], { t: 1 }); });
+  const NEU = { hair: '#a8683c', hair2: '#7c4a26', style: 'struppi', eye: '#3a8a8a', top: '#ffb13d', skin: '#ecc09c', freck: '1', mouth: 'grins' };
+  const drawCards = () => ob.querySelectorAll('.girl').forEach(b => { const g = b.dataset.g, c = b.querySelector('canvas').getContext('2d'); c.clearRect(0, 0, 300, 300); drawGirl(c, 150, 150, 1.45, st0.pick === g ? st0.av : g === 'neu' ? NEU : GIRLS[g], { t: 1 }); });
   drawCards();
   ob.onclick = async e => {
     const gb = e.target.closest('[data-g]');
     if (gb) {
-      audio(); SFX.pop(); st0.girl = gb.dataset.g; st0.av = Object.assign({}, GIRLS[st0.girl]); delete st0.av.n;
+      const neu = gb.dataset.g === 'neu'; audio(); SFX.pop(); if (st0.pick === gb.dataset.g) return; st0.pick = gb.dataset.g; st0.girl = neu ? 'leni' : gb.dataset.g; st0.av = Object.assign({}, neu ? NEU : GIRLS[st0.girl]); delete st0.av.n; if (neu) st0.av.sex = 'x';
       ob.querySelectorAll('.girl').forEach(x => x.classList.toggle('sel', x === gb));
-      $('ob2').style.display = 'block'; $('ob-name').value = GIRLS[st0.girl].n;
-      const box = ob.querySelector('.avbox'); box.innerHTML = avatarEditor(st0.av); const nb = box.cloneNode(true); box.replaceWith(nb); bindAvatar(nb, st0.av, drawCards);
+      $('ob2').style.display = 'block'; $('ob-name').value = neu ? '' : GIRLS[st0.girl].n;
+      const box = ob.querySelector('.avbox'); figurEditor(box, st0.av, {}, drawCards);
       drawCards(); setTimeout(() => $('ob2').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); return;
     }
     const ob2 = e.target.closest('[data-o]'); if (!ob2) return; audio();
@@ -70,7 +71,7 @@ function onboard() {
       try {
         const r = await api('POST', '/api/register', { pin: CFG.needPin ? $('ob-pin').value : '', name, girl: st0.girl });
         setLogin(r.id, r.token, r.code); NET.rev = 0; lsSet('gf-rev', 0);
-        S = newSave(name, st0.girl, st0.av, hname); save(); await syncNow();
+        delete st0.av.was; S = newSave(name, st0.girl, st0.av, hname); save(); await syncNow();
         SFX.win(); enterGame(true);
       } catch (err) { ob2.disabled = false; toast(err.message); }
     }
@@ -103,7 +104,7 @@ function reconnectDialog() {
       if (k === 'new') {
         api('POST', '/api/register', { pin: CFG.needPin ? m.querySelector('#rp').value : '', name: S.player.name, girl: S.player.girl })
           .then(r => { setLogin(r.id, r.token, r.code); NET.rev = 0; lsSet('gf-rev', 0); return syncNow(); })
-          .then(() => { toast('Verbunden! Gib deiner Freundin deinen neuen Code.'); enterGame(); })
+          .then(() => { toast('Verbunden! Gib deinen neuen Freundschafts-Code weiter.'); enterGame(); })
           .catch(err => toast(err.message));
       }
     }
@@ -118,7 +119,7 @@ function enterGame(first) {
     S.seen.v21 = 1; S.seen.v22 = 1; S.seen.v23 = 1; S.seen.v28 = 1; dailyLogin();
     modal(`<div class="center"><canvas class="hc" width="300" height="200" style="width:240px;height:160px"></canvas><h2>Hallo ${esc(S.player.name)}!</h2>
       <p>Das ist <b>${esc(horseState().name)}</b>, dein erstes Pferd. Pflege es im Stall, reite um die Welt und sammle Münzen für tolle Sachen.</p>
-      <div class="card" style="text-align:left"><b>Deine Freundin</b><p class="small" style="margin:4px 0 0">Ihr spielt jede auf eurem eigenen Handy. Damit ihr euch Geschenke und Briefe schicken könnt, gibt eine von euch im Tab „Freundin“ den Code der anderen ein. Dein Code:</p><div class="code">${esc(NET.code)}</div></div></div>
+      <div class="card" style="text-align:left"><b>${frT('Deine Freundin', 'Deine Freunde')}</b><p class="small" style="margin:4px 0 0">${frT('Ihr spielt jede auf eurem eigenen Handy. Damit ihr euch Geschenke und Briefe schicken könnt, gibt eine von euch im Tab „Freundin“ den Code der anderen ein.', 'Alle spielen auf dem eigenen Handy. Damit ihr euch Geschenke und Briefe schicken könnt, tippt einer von euch im Tab „Freunde“ den Code des anderen ein.')} Dein Code:</p><div class="code">${esc(NET.code)}</div></div></div>
       <div class="acts"><button class="btn" data-m="ok">Los geht's!</button></div>`, { open: m => drawHorse(m.querySelector('.hc').getContext('2d'), { x: 150, y: 190, s: 1.4, mode: 'stand', h: horseDef(), t: 1 }) });
   } else { welcomeBack(); if (S.seen.v2 === 'pending') v2Welcome(); if (S.seen.v21 === 'pending') v21Welcome(); if (S.seen.v22 === 'pending') v22Welcome(); if (S.seen.v23 === 'pending') v23Welcome(); if (S.seen.v28 === 'pending') v28Welcome(); }
   if (CFG.sleeping) sleepScreen();
@@ -161,7 +162,7 @@ const ACT = {
     const w = S.fr.wishes, i = w.indexOf(v);
     if (i >= 0) { w.splice(i, 1); toast('Vom Wunschzettel genommen.'); }
     else if (w.length >= 3) { toast('Auf deinem Wunschzettel ist Platz für 3 Sachen.'); return; }
-    else { w.push(v); toast(NET.friend ? `${NET.friends.length > 1 ? 'Deine Freundinnen können' : NET.friend.name + ' kann'} deinen Wunsch jetzt sehen!` : 'Steht jetzt auf deinem Wunschzettel.'); }
+    else { w.push(v); toast(NET.friend ? `${NET.friends.length > 1 ? frT('Deine Freundinnen', 'Deine Freunde') + ' können' : NET.friend.name + ' kann'} deinen Wunsch jetzt sehen!` : 'Steht jetzt auf deinem Wunschzettel.'); }
     SFX.pop(); save(); queueSync(300); rerender();
   },
   dset: (v, b) => { const g = $('dglit'); if (g) SUB.draft.glitter = g.checked ? 1 : 0; SUB.draft[b.dataset.k] = v; SFX.pop(); rerender(); },

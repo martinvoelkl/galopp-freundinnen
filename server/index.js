@@ -18,8 +18,8 @@ const cfg = {
   port: +env('PORT', 8080),
   dataDir: env('DATA_DIR', path.join(ROOT, 'data')),
   pin: String(env('GAME_PIN', '')).trim(),
-  maxPlayers: +env('MAX_PLAYERS', 6),
-  maxFriends: +env('MAX_FRIENDS', 5),
+  maxPlayers: +env('MAX_PLAYERS', 12),
+  maxFriends: +env('MAX_FRIENDS', 10),
   seasonStart: env('SEASON_START', ''),
   dropDays: +env('DROP_DAYS', 14),
   foalHours: +env('FOAL_HOURS', 168),
@@ -104,6 +104,7 @@ function limited(key, max, perMs) {
   b.n++; if (buckets.size > 5000) buckets.clear();
   return b.n > max;
 }
+function full(key, max) { const b = buckets.get(key); return !!b && Date.now() <= b.reset && b.n >= max; }
 function readBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = []; let n = 0;
@@ -123,11 +124,12 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/')) {
       const key = req.method + ' ' + url.pathname, fn = routes[key];
       if (!fn) throw new HttpError(404, 'Unbekannt');
-      if (limited('ip:' + ip, 240, 60000)) throw new HttpError(429, 'Zu viele Anfragen – kurz durchatmen!');
-      if (key === 'POST /api/register' && limited('reg:' + ip, 8, 3600000)) throw new HttpError(429, 'Zu viele Versuche.');
+      if (limited('ip:' + ip, 600, 60000)) throw new HttpError(429, 'Zu viele Anfragen – kurz durchatmen!');
+      // Nur falsche Codes zählen: Zehn Freundinnen dürfen sich am selben Nachmittag aus demselben WLAN anmelden
+      const reg = key === 'POST /api/register' ? 'reg:' + ip : null; if (reg && full(reg, 8)) throw new HttpError(429, 'Zu viele Versuche. Bitte in einer Stunde noch einmal probieren.');
       let raw = '', body = {};
       if (req.method !== 'GET') { raw = await readBody(req); if (raw) { try { body = JSON.parse(raw); } catch (e) { throw new HttpError(400, 'Ungültige Daten'); } } }
-      const out = await fn(req, body, raw, url);
+      let out; try { out = await fn(req, body, raw, url); } catch (e) { if (reg) limited(reg, 8, 3600000); throw e; }
       return send(res, req, 200, JSON.stringify(out), 'application/json; charset=utf-8', { 'Cache-Control': 'no-store' });
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Nicht erlaubt');

@@ -28,7 +28,7 @@ const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const rid = n => crypto.randomBytes(n).toString('base64url');
 
 function createApi(db, cfg) {
-  const MAXF = Math.max(1, Math.min(20, Math.floor(+cfg.maxFriends) || 5)), hooks = { linked: null, unlinked: null };
+  const MAXF = Math.max(1, Math.min(20, Math.floor(+cfg.maxFriends) || 10)), hooks = { linked: null, unlinked: null };
   const st = {
     playerByHash: db.prepare('SELECT * FROM players WHERE token_hash = ?'),
     playerById: db.prepare('SELECT * FROM players WHERE id = ?'),
@@ -247,8 +247,8 @@ function createApi(db, cfg) {
       if (f.id === p.id) throw new HttpError(400, 'Das ist dein eigener Code.');
       const mine = friendIds(p.id), hers = friendIds(f.id), done = more => Object.assign({ friend: pubOf(st.playerById.get(f.id)), friendship: { xp: fsXp(p.id, f.id) } }, more, friendsOut(p));
       if (mine.includes(f.id)) return done({ already: true });
-      if (mine.length >= MAXF) throw new HttpError(409, MAXF === 1 ? 'Du bist schon mit einer Freundin verbunden.' : `Du hast schon ${MAXF} Freundinnen. Löse zuerst eine Verbindung.`);
-      if (hers.length >= MAXF) throw new HttpError(409, MAXF === 1 ? `${f.name} ist schon mit jemand anderem verbunden.` : `${f.name} hat schon ${MAXF} Freundinnen.`);
+      if (mine.length >= MAXF) throw new HttpError(409, MAXF === 1 ? 'Du bist schon mit jemandem verbunden.' : `Du hast schon ${MAXF} Freunde. Löse zuerst eine Verbindung.`);
+      if (hers.length >= MAXF) throw new HttpError(409, MAXF === 1 ? `${f.name} ist schon mit jemand anderem verbunden.` : `${f.name} hat schon ${MAXF} Freunde.`);
       const back = st.reqGet.get(f.id, p.id);
       // Die allererste Freundschaft klappt sofort. Danach muss die andere zustimmen – oder sie hat selbst schon gefragt.
       if ((!mine.length && !hers.length) || (back && back.status === 'open')) { connect(p, f, true); return done({}); }
@@ -263,8 +263,8 @@ function createApi(db, cfg) {
       if (!q || q.status !== 'open') throw new HttpError(404, 'Diese Anfrage gibt es nicht mehr.');
       const f = st.playerById.get(q.from_id); if (!f) { st.reqDel.run(q.from_id, p.id); throw new HttpError(404, 'Diese Anfrage gibt es nicht mehr.'); }
       if (body.accept) {
-        if (friendIds(p.id).length >= MAXF) throw new HttpError(409, `Du hast schon ${MAXF === 1 ? 'eine Freundin' : MAXF + ' Freundinnen'}. Löse zuerst eine Verbindung.`);
-        if (friendIds(f.id).length >= MAXF) throw new HttpError(409, `${f.name} hat inzwischen schon ${MAXF === 1 ? 'eine Freundin' : MAXF + ' Freundinnen'}.`);
+        if (friendIds(p.id).length >= MAXF) throw new HttpError(409, `Du hast schon ${MAXF === 1 ? 'jemanden' : MAXF + ' Freunde'}. Löse zuerst eine Verbindung.`);
+        if (friendIds(f.id).length >= MAXF) throw new HttpError(409, `${f.name} hat inzwischen schon ${MAXF === 1 ? 'jemand anderen' : MAXF + ' Freunde'}.`);
         connect(p, f, true);
       } else st.reqNo.run(Date.now(), f.id, p.id);
       return Object.assign({ ok: true, id: f.id }, friendsOut(p));
@@ -362,7 +362,7 @@ function createApi(db, cfg) {
       const p = auth(req), f = friendOf(p, body.f);
       if (!f) throw new HttpError(409, 'Ihr seid noch nicht verbunden.');
       if (used(p, 'trade') >= TRADE_DAY) throw new HttpError(429, 'Für heute sind genug Tauschangebote unterwegs – morgen geht wieder was!');
-      if (st.tradeOpenN.get(p.id).n >= TRADE_OPEN) throw new HttpError(429, 'Du hast schon viele offene Angebote. Warte, bis deine Freundin antwortet.');
+      if (st.tradeOpenN.get(p.id).n >= TRADE_OPEN) throw new HttpError(429, 'Du hast schon viele offene Angebote. Warte erst auf eine Antwort.');
       const give = cleanTrade(body.give), want = cleanTrade(body.want);
       if (isEmpty(give) && isEmpty(want)) throw new HttpError(400, 'Der Tausch ist leer.');
       const t = Date.now(), r = st.tradeIns.run(p.id, f.id, JSON.stringify(give), JSON.stringify(want), t, t), id = Number(r.lastInsertRowid);

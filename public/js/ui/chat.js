@@ -61,7 +61,7 @@ async function chatSend(text, stk) {
 }
 function openChat(fid) {
   if (!NET.token) return toast('Ohne Verbindung zum Server geht das gerade nicht.');
-  if (!NET.friend) return toast('Verbinde dich zuerst mit deiner Freundin.');
+  if (!NET.friend) return toast('Verbinde dich zuerst mit jemandem.');
   if (CFG.chat === false) return toast('Nachrichten sind auf diesem Server ausgeschaltet.');
   CHAT.f = friendBy(fid) || NET.friend; const f = CHAT.f.name; CHAT.open = true; CHAT.busy = false; CHAT.msgs = []; CHAT.friendRead = 0; CHAT.readId = 0;
   modal(`<div class="chead"><canvas class="chav" width="104" height="104"></canvas><div class="grow"><b class="f">${esc(f)}</b><span class="muted small">Nur ihr zwei könnt das lesen.</span></div><button class="icb cclose" data-m="x" aria-label="Schließen">${ico('back')}</button></div>

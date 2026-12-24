@@ -8,16 +8,27 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 
 ## [2.8.0] – 2026-12-24
 
-Mehrere Freundschaften: Bisher war jede mit genau einer Freundin verbunden, jetzt sind bis zu fünf möglich. Wer schon verbunden ist, bleibt es und behält alles.
+Das große Städte-Update: 18 neue Orte mit 90 Rennen für das Endgame, ein Figuren-Editor mit viel mehr Auswahl und bis zu zehn Freunde statt nur einer Freundin. Wer schon verbunden ist, bleibt es und behält alles.
 
-### Neu
-- **Bis zu fünf Freundinnen:** Im Tab „Freundin“ stehen oben alle nebeneinander, mit grünem Punkt, wenn sie gerade da sind, und Zahl für neue Nachrichten. „Neue“ öffnet das Fenster für den Code.
+### Neu: Städtereise
+- **18 Orte, 90 Rennen:** München, Augsburg, Wurstwelt, Berlin, Wien, Paris, London, Rom, Venedig, New York, San Francisco, Rio, Dubai, Tokio, Sydney, der Hügel mit dem längsten Ortsnamen der Welt in Neuseeland, die Wurstfabrik und zum Schluss die Zauberschule Schloss Funkelstein.
+- Die Städtereise hat eine eigene Karte mit eigenem Fortschritt. Sie öffnet sich nach dem letzten Rennen von „Paris bei Nacht“ und wird nach hinten so schwer wie die letzten Länder der Weltreise. Umschalten oben auf der Karte.
+- Jeder Ort hat eigene Wahrzeichen, Hindernisse, Tiere, Gegner, Geschichten, einen Sticker und **eigene Musik**, von der Wiesn-Polka über Big-Band-Swing bis Neon-Pop.
+- **Fliegende Würstchen** in Wurstwelt und Wurstfabrik: im Sprung fangen, ganze Schwärme bringen extra. Wer 222 gefangen hat, bekommt den **Wurstwelt-Pulli** mit 14 Zweien. Den gibt es nirgends zu kaufen.
+
+### Neu: Figuren-Editor
+- Mädchen, Junge oder weder noch, dazu 23 Frisuren, 16 Haarfarben, Strähnen und Pony, 10 Augenfarben, 10 Hauttöne, Gesichts- und Augenform, Brauen, Nase, Mund (auch mit Zahnspange oder Zahnlücke), Sommersprossen, Brille, Ohrringe und Haarschmuck. Der Würfel macht Vorschläge.
+- Zu finden beim ersten Start und jederzeit mit Tipp auf das eigene Bild. Bestehende Figuren sehen genauso aus wie vorher.
+- Texte passen sich an: Spielt ein Junge mit, steht dort nicht mehr überall „Freundin“.
+
+### Neu: Freunde
+- **Bis zu zehn Freunde:** Im Tab „Freundin“ stehen oben alle nebeneinander, mit grünem Punkt, wenn sie gerade da sind, und Zahl für neue Nachrichten. „Neue“ öffnet das Fenster für den Code.
 - **Anfrage und Zusage:** Der Code allein genügt nicht mehr, die andere muss zustimmen. Eine Absage erfährt man nicht. Nur die allererste Freundschaft klappt wie bisher sofort, wenn beide noch keine haben.
 - **Alles für jede einzeln:** Chat, Post, Tausch, gemeinsames Abenteuer, Team-Ziel, Freundschaftsstücke und Freundschaftsstufe gehören immer nur den beiden.
-- **Bestzeiten-Rangliste:** Vor und nach jedem Rennen steht, wer auf der Strecke die Schnellste ist. Vor dem Start tippt man an, wer als Geist mitreitet. Alle Strecken zeigt Abenteuer → Rangliste → Bestzeiten.
+- **Bestzeiten-Rangliste:** Vor und nach jedem Rennen steht, wer auf der Strecke die Schnellste ist. Vor dem Start tippt man an, wer als Geist mitreitet. Alle Strecken zeigt Abenteuer → Rangliste → Bestzeiten. Bei vielen Freunden steht oben, was zählt, der Rest klappt auf.
 - **Live zusammen reiten** geht mit jeder Freundin, immer zu zweit. Die Einladung sagt, von wem sie kommt.
 - Weltkarte, Liga und Doppel-Ziel zeigen alle Freundinnen.
-- `MAX_FRIENDS` legt die Höchstzahl fest (Standard 5, `1` = wie früher).
+- `MAX_FRIENDS` legt die Höchstzahl fest (Standard 10, `1` = wie früher). `MAX_PLAYERS` steht jetzt auf 12. **Wer den Wert in der eigenen Compose-Datei selbst gesetzt hat, muss ihn dort anheben**, sonst ist beim siebten Kind kein Platz mehr.
 
 ### Damit es fair bleibt
 - Die großen Geschenke der Freundschaftsstufen gibt es weiter nur einmal. Jede weitere Freundschaft bringt pro Stufe Münzen. Der Bonus im Rennen richtet sich nach der engsten Freundschaft.
@@ -25,10 +36,12 @@ Mehrere Freundschaften: Bisher war jede mit genau einer Freundin verbunden, jetz
 - Geschenke: drei am Tag pro Freundin, höchstens sechs zusammen. Einen Traumsplitter am Tag kann man verschenken und höchstens zwei bekommen.
 
 ### Behoben
+- Die Sperre gegen Raten beim Familien-Code zählt nur noch falsche Codes. Vorher war nach acht Anmeldungen in einer Stunde Schluss, auch wenn alle richtig waren.
+- Bei gleicher Anzeige der Zeit steht jetzt auch der gleiche Platz.
 - Löst jemand eine Verbindung, kommen Sachen aus offenen Tauschangeboten per Post zurück.
 - Abenteuer-Punkte, die ohne Verbindung liegen geblieben sind, zählen später beim richtigen Abenteuer.
 
-Die Datenbank bekommt beim ersten Start zwei neue Tabellen, vorhandene Daten bleiben unverändert. Ein Zurück auf 2.7.2 ist möglich, dann zählt wieder nur die erste Freundschaft. Mit nur einer Freundin laufen alle Rennen genau wie in 2.7.2.
+Die Datenbank bekommt beim ersten Start zwei neue Tabellen, vorhandene Daten bleiben unverändert. Ein Zurück auf 2.7.2 ist möglich, dann zählt wieder nur die erste Freundschaft. Mit nur einer Freundin laufen alle bisherigen Rennen genau wie in 2.7.2. Das Image wird durch die neue Musik rund 20 MB größer.
 
 ## [2.7.2] – 2026-12-24
 

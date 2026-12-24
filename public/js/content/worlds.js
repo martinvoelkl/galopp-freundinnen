@@ -124,10 +124,17 @@ const WORLDS = [
     rivals: ['Pegasus-Prinzessin Aurelia', 'Sternenreiterin Vega'], lv: ['Wolkenwiese', 'Regenbogenbrücke', 'Sternenstaub', 'Himmelsschloss', 'Krone der Lüfte'],
     story: ['Willkommen im Wolkenreich! Ich bin Aurelia. Hier reiten nur die allerbesten Reiterinnen – auf Wolken!', 'Du bist die Königin der Lüfte! Danke, dass du die ganze Welt mit uns bereist hast.'] }
 ];
-WORLDS.forEach(w => w.look2 = 1); // alle Länder benutzen die gemalte Kulisse
 const LPW = 5;
 const BASE_WORLDS = WORLDS.filter(w => !w.exp).length;
-const NLEV = WORLDS.length * LPW;
+const NLEV = WORLDS.length * LPW; // Rennen der Weltreise. Alle Schwierigkeits-Rechnungen beziehen sich auf diese Zahl.
+// Die Städtereise hängt hinten an: Welt CITY0 und Rennen CL0 sind ihre ersten.
+const CITY0 = WORLDS.length, CL0 = NLEV; WORLDS.push(...CITIES);
+const NCITY = CITIES.length * LPW, NALL = WORLDS.length * LPW, CITY_NEED = BASE_WORLDS * LPW; // ab diesem Fortschritt offen: Paris bei Nacht geschafft
+WORLDS.forEach(w => w.look2 = 1); // alle Länder benutzen die gemalte Kulisse
+const isCity = L => L >= CL0 && L < NALL, cityOpen = () => S.maxL >= CITY_NEED;
+const lvOpen = L => isCity(L) ? cityOpen() && L - CL0 <= S.maxC : L <= S.maxL;
+const trackOf = wi => wi >= CITY0 ? [CITY0, WORLDS.length - 1] : [0, CITY0 - 1]; // erste und letzte Welt derselben Karte
+const cityRank = k => 62 + k * .6; // so schwer wie dieses Rennen der Weltreise (62 bis 115)
 
 // ---------- Monats-Events ----------
 const EVENTS = [
@@ -162,14 +169,14 @@ function levelInfo(L) {
     const base = Math.max(3, Math.min((S ? S.maxL : 0), NLEV - 1)) + k * 2, li = levelInfo(Math.min(base, NLEV - 1));
     return Object.assign({}, li, { L, w, wi: -1, li: k, name: ev.lv[k], ev, cv: li.cv * 1.15, len: Math.round(li.len * .8) });
   }
-  const wi = Math.floor(L / LPW), li = L % LPW, w = WORLDS[wi];
+  const wi = Math.floor(L / LPW), li = L % LPW, w = WORLDS[wi], q = isCity(L) ? cityRank(L - CL0) : L; // q: Schwierigkeit in Weltreise-Rennen
   return {
-    L, wi, li, w, name: w.lv[li],
-    len: (480 + L * 13) * 20,
-    cv: 1 + wi * .02, // Münzwert: wächst nur leicht, spätere Rennen sind ohnehin länger
-    finish: 40 + L * 3,
-    r1: 172 + L * 1.2, r2: 158 + L * 1.05,
-    D: L / (NLEV - 1)
+    L, wi, li, w, q, name: w.lv[li],
+    len: Math.round(480 + q * 13) * 20,
+    cv: 1 + (isCity(L) ? q / LPW : wi) * .02, // Münzwert: wächst nur leicht, spätere Rennen sind ohnehin länger
+    finish: Math.round(40 + q * 3),
+    r1: 172 + q * 1.2, r2: 158 + q * 1.05,
+    D: q / (NLEV - 1)
   };
 }
 // Wann wird ein Expeditions-Land freigeschaltet?

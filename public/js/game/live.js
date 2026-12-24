@@ -4,17 +4,17 @@
 // Jedes Handy rechnet sein eigenes Pferd. Die Freundin kommt als Mitreiterin dazu, ihre Position wird vorausgerechnet.
 const LIVE_MODE = {
   duell: { n: 'Wettrennen', ico: 'trophy', d: 'Seite an Seite: Wer ist zuerst im Ziel?', len: 13000,
-    tips: ['Gleiche Strecke, gleich schnelle Pferde', 'Knapp hinter ihr gibt es Windschatten', 'Stürze kosten nur Zeit'] },
+    tips: ['Gleiche Strecke, gleich schnelle Pferde', 'Knapp hintereinander gibt es Windschatten', 'Stürze kosten nur Zeit'] },
   boss: { n: 'Bosspferd zu zweit', ico: 'raid', d: 'Werft gemeinsam Funkensterne, bis es müde wird.', len: 15000,
-    tips: ['Ein Lebensbalken für euch beide', 'Funkensterne sammeln und Angriffen ausweichen', 'Fällt eine hin, hilft die andere auf'] },
+    tips: ['Ein Lebensbalken für euch beide', 'Funkensterne sammeln und Angriffen ausweichen', 'Nach einem Sturz helft ihr euch wieder auf'] },
   team: { n: 'Teamlauf', ico: 'coin', d: 'Sammelt zusammen in einen Topf und passt aufeinander auf.', len: 14000,
     tips: ['Nah beieinander zählen Münzen doppelt', 'Werft euch Schilde zu und helft euch auf', 'Kommt gemeinsam ins Ziel'] }
 };
 const LIVE_PU = { magnet: 1, double: 1, shield: 1, carrot: 1 }; // Power-Up-Stufen gelten hier für beide gleich
 const LIVE_NEAR = 240, LIVE_SEND = 80, LIVE_POT = 1.35, LIVE_HP = 520, LIVE_FULL = 4; // LIVE_FULL: so viele Runden am Tag bringen volle Münzen
 function liveSpec(o) {
-  const wi = clamp(o.wi, 0, WORLDS.length - 1), li = levelInfo(wi * LPW + o.seed % LPW), k = wi / (WORLDS.length - 1), M = LIVE_MODE[o.mode] || LIVE_MODE.duell;
-  const b = BOSSES.find(x => x.wi === wi) || BOSSES[0], I = Object.assign({}, li, { name: M.n, len: M.len, D: .1 + .5 * k, finish: Math.min(180, li.finish) });
+  const wi = clamp(o.wi, 0, WORLDS.length - 1), li = levelInfo(wi * LPW + o.seed % LPW), k = wi < CITY0 ? wi / (CITY0 - 1) : li.D, M = LIVE_MODE[o.mode] || LIVE_MODE.duell;
+  const b = BOSSES.find(x => x.wi === wi) || BOSSES[wi >= CITY0 ? (wi - CITY0) % BOSSES.length : 0], I = Object.assign({}, li, { name: M.n, len: M.len, D: .1 + .5 * k, finish: Math.min(180, li.finish) });
   return { I, M, b, hp: Math.round((LIVE_HP + 140 * k) / 10) * 10 };
 }
 // Beide bekommen dieselben Werte. Pferd, Kleidung und Hufspuren sieht man, sie bringen hier aber keinen Vorteil.
@@ -41,7 +41,7 @@ function liveStart(o) {
   R.P = livePar(o.mode, sp.I.D, R.P); L.spd = R.P.spd;
   const lv = genLevel(-1, 1, sp.I, X); // für beide dieselbe Strecke, ohne Edelsteine und Materialien
   lv.items = lv.items.filter(i => !['gem', 'perle', 'staub'].includes(i.t)); if (o.mode === 'duell') lv.items.forEach(i => { if (i.t === 'double') i.t = 'carrot'; });
-  Object.assign(R, { live: L, obs: lv.obs, coins: lv.coins, items: lv.items, nCoins: lv.coins.length, tut: null, fl: [], banner: null, tier: 2, st: R.P.stMax, hearts: o.mode === 'duell' ? 99 : 3, shN: 0, shT: 0, mag: 0, turbo: 0, phoenix: 0, endT: Infinity, rivals: boss ? [L.fr, R.boss] : [L.fr] });
+  Object.assign(R, { live: L, obs: lv.obs, coins: lv.coins, items: lv.items, nCoins: lv.coins.length, tut: null, fl: [], banner: null, tier: 2, st: R.P.stMax, hearts: o.mode === 'duell' ? 99 : 3, shN: 0, shT: 0, mag: 0, turbo: 0, phoenix: 0, endT: Infinity, rivals: boss ? [L.fr, R.boss] : [L.fr], fly: boss ? null : flyWaves(sp.I, lv.obs, o.seed) });
   if (!boss) { R.X = null; R.boss = null; } else R.boss.ab = sp.b.ab.filter(a => a !== 'shield').concat(sp.b.ab.includes('stomp') ? [] : ['stomp']);
   L.goal = Math.max(20, Math.round(lv.coins.length * COIN_V * sp.I.cv * TIERS[2].m * 2 * LIVE_POT / 10) * 10);
   raceMusic(); liveBar(); liveSend({ t: 'loaded', round: o.round, hp: sp.hp });
@@ -154,19 +154,20 @@ function liveVs(id) { const v = liveDay(); if (!v.vs) v.vs = NET.friends[0] && (
 function liveStars(L, m) { const pot = m.me.c + m.fr.c, both = m.me.fin != null && m.fr.fin != null; return [m.me.fin != null, pot >= L.goal, both && Math.abs(m.me.fin - m.fr.fin) <= 3000]; }
 function liveReward(L, m) {
   const v = liveDay(), I = R.I, out = { lines: [], total: 0, chest: null, n: ++v.n }; v.rounds++; const add = (n, x) => { x = Math.round(x); if (x) { out.lines.push([n, x]); out.total += x; } };
-  const alone = m.fr.gone;
+  const alone = m.fr.gone; out.fly = bookFly();
   if (L.mode === 'duell') {
     const a = m.me.fin, b = m.fr.fin; out.r = a == null ? -1 : b == null ? 1 : Math.abs(a - b) < 30 ? 0 : a < b ? 1 : -1; if (!alone) { const k = out.r > 0 ? 'me' : out.r < 0 ? 'fr' : 'tie'; liveVs(L.fid)[k]++; v[k]++; }
     add('Münzen gesammelt', R.coinV); { const w = out.r >= 0 && !alone; add(w ? 'Sieg-Bonus' : 'Mitreit-Bonus', I.finish * (w ? 1 : .8)); }
   } else if (L.mode === 'boss') { if (m.win) v.boss++; add('Münzen gesammelt', R.coinV); add(m.win ? 'Bosspferd beruhigt' : 'Mitreit-Bonus', I.finish * (m.win ? 1.5 : .4)); }
   else { out.st = liveStars(L, m); v.team++; add('Dein Anteil am Topf', (m.me.c + m.fr.c) / 3); add('Sterne-Bonus', out.st.filter(Boolean).length * I.finish * .5); }
+  if (out.fly) add(`Fliegende Würstchen (${out.fly.n})`, out.fly.v);
   if (v.n > LIVE_FULL && out.total > 3) { const cut = Math.round(out.total * .75); out.lines.push([`Mehr als ${LIVE_FULL} Live-Runden heute`, -cut]); out.total -= cut; }
   if (!v.chest && !alone && ((L.mode === 'boss' && m.win) || (L.mode === 'team' && out.st.every(Boolean)))) { v.chest = 1; storeChest('holz', {}); out.chest = 'holz'; }
   S.coins += out.total; S.st.earned = (S.st.earned || 0) + out.total; if (!alone) chron('live1', `Zum ersten Mal live mit ${L.fr.name} geritten`, 'flag');
   if (m.xp) setXp(L.fid, m.xp); checkBadges(); save(); return out;
 }
 // ---------- Tasten im Rennen ----------
-function liveOver() { LIVE.run = null; const b = document.querySelector('.livebar'); if (b) b.remove(); } // danach ist alles wieder wie vor dem Live-Rennen
+function liveOver() { if (R && R.live) { const w = bookFly(); if (w && w.won) setTimeout(pulliModal, 500); } LIVE.run = null; const b = document.querySelector('.livebar'); if (b) b.remove(); } // danach ist alles wieder wie vor dem Live-Rennen
 function liveBar() {
   const h = $('racehud'), old = h.querySelector('.livebar'); if (old) old.remove(); const b = document.createElement('div'); b.className = 'livebar';
   b.innerHTML = `${R.live.mode === 'duell' ? '' : `<button class="lbtn act" data-l="act"></button>`}<button class="lbtn" data-l="herz" aria-label="Herz schicken">${ico('heart', '#ff5fa2')}</button>`;

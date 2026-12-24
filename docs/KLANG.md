@@ -52,6 +52,29 @@ Jedes Land hat ein eigenes, für das Spiel neu geschriebenes Stück im Stil sein
 | Zauberwald | `forest` | Ratschenitza, der 7/8-Tanz vom Balkan | 7/8 (2+2+3) | 214 in Achteln-Paaren | Kaval, Gadulka, Tambura, Frauenchor, Dudelsack, Tapan, Zauberglöckchen |
 | Wolkenreich | `clouds` | Schwebender Himmelswalzer | 5/4 (3+3+2+2), lydisch | 168 | Spieluhr, Celesta, Harfe, Flöte, Chor, Handglocken, Streicher |
 
+### Städtereise
+
+| Ort | Datei | Stil | Takt | Tempo | Instrumente |
+| --- | --- | --- | --- | --- | --- |
+| München | `muenchen` | Wiesn-Polka | 2/4 | 126 | Trompete, Klarinette, Posaune, Tuba, Akkordeon, Hackbrett |
+| Augsburg | `augsburg` | Stadtpfeifer-Galliarde | 6/4, dorisch | 123 | Schalmei, Flöte, Laute, Posaune, Geigen, Trommeln |
+| Wurstwelt | `wurstwelt` | Bratwurst-Polka | 2/2 zum Schunkeln | 204 | Tuba, Posaune, Xylofon, Klarinette, Piccolo, Hackbrett, Holzlöffel |
+| Berlin | `berlin` | Charleston mit Bassdrum | 4/4, geswingt | 103, doppelt gezählt | Klarinette, Trompete, Klavier, Banjo, Kontrabass, Klatschen |
+| Wien | `wien` | Wiener Walzer | 3/4, mit vorgezogenem zweitem Schlag | 64 ganze Takte | Geigen, Celli, Querflöte, Hörner, Harfe, Celesta |
+| Paris | `paris2` | Jazz Manouche | 4/4, geswingt | 206 | Violine, Gitarren, Klarinette, Musette-Akkordeon, Kontrabass |
+| London | `london` | Marsch der Garde | 2/2, Marsch | 121 | Trompeten, Hörner, Piccolo, Posaune, Tuba, Rührtrommeln |
+| Rom | `rom` | Wagenrennen | 6/8 im Galopp | 128 | Hörner, Blechbläser, Celli, Geigen, große Trommeln, Gong |
+| Venedig | `venedig` | Concerto alla veneziana | 2/4 in Sechzehnteln, barock | 122 | Mandoline, Solovioline, Geigen, Bratschen, Celli, Laute |
+| New York | `newyork` | Big-Band-Swing | 4/4, geswingt | 210 | Trompeten, Posaunen, Klarinette, Flügel, Kontrabass, Schlagzeug |
+| San Francisco | `sanfran` | Flower-Power-Folkrock | 4/4, mixolydisch | 126 | Mundharmonika, Westerngitarren, Orgel, Geigen, Tamburin, Klatschen |
+| Rio de Janeiro | `rio` | Choro | 2/4 in Sechzehnteln | 102 | Querflöte, Klarinette, Cavaquinho, Gitarre, Kontrabass, Pandeiro |
+| Dubai | `dubai` | Chalidschi | 2/4, hinkender Khaleeji-Rhythmus | 110 | Oud, Qanun, Ney, Geigen, Rahmentrommeln, Klatschen |
+| Tokio | `tokio` | Neon-Pop mit 8-Bit-Klängen | 4/4 | 145 | Spielkonsolen-Klang, Shamisen, Flügel, Kontrabass, Geigen, Taiko |
+| Sydney | `sydney` | Hafen-Shanty | 6/8 | 122 | Akkordeon, Fiddle, Tin Whistle, Gitarre, Kontrabass, Stiefel und Löffel |
+| Taumata | `taumata` | Insel-Strumming mit Chor | 4/4 | 118 | Chor ohne Worte, Gitarren, Ukulele, Querflöte, Fußstampfen, Stäbe |
+| Wurstfabrik | `wurstfabrik` | Maschinen-Polka | 4/4, wird immer schneller | 134 bis 158 | Posaune, Tuba, Celli, Xylofon, Klarinette, Hammer, Ketten und Peitsche |
+| Schloss Funkelstein | `zauber` | Mitternachts-Tarantella | 6/8 | 143 | Klarinette, Xylofon, Kirchenorgel, Geigen, gezupfte Streicher, Glocken |
+
 Länge, Münztöne und Angaben stehen in `public/js/content/musik.js`. Wer ein Stück durch ein eigenes ersetzt, passt dort `n` an (Länge der Schleife in Abtastwerten bei 44,1 kHz, ohne den Überhang) und bei anderer Tonart die Münztöne `coin` (MIDI-Nummern).
 
 ## Gesang
@@ -121,4 +144,4 @@ Wind, Wellen, Wasser, der Luftzug beim Springen und die Cuíca im Samba sind ger
 
 Die Skripte liegen in `tools/klang/` (Python mit numpy und scipy, dazu ffmpeg). `KLANG` zeigt auf einen Arbeitsordner mit den drei Sammlungen unter `lib/`. Danach: `retune.py` einmal, dann `music.py`, `sfx.py`, `amb.py` und `enc.sh`. Die Noten stehen lesbar in `music.py`.
 
-Landesmusik: Zusätzlich `onnxruntime` und `mido` installieren und die Sammlungen oben herunterladen. `QUELLEN` zeigt auf den Ordner mit den GitHub-Sammlungen, `CHIAKI` auf die Stimmdaten (Ordner `Singers/Chiaki` des Downloads von chiaki.ch), der Chor liegt unter `KLANG/stimme/chor/samples`. `proof.py farm` rechnet ein Stück, `proof.py` alle, `encland.py` schreibt sie ins Spiel. Die Melodien stehen in ABC-Notation in `songs1.py` bis `songs3.py`, `umbau.py` legt fest, welche Aufnahme welche Stimme spielt, `echt.py` lädt, stimmt und spielt die Aufnahmen.
+Landesmusik: Zusätzlich `onnxruntime` und `mido` installieren und die Sammlungen oben herunterladen. `QUELLEN` zeigt auf den Ordner mit den GitHub-Sammlungen, `CHIAKI` auf die Stimmdaten (Ordner `Singers/Chiaki` des Downloads von chiaki.ch), der Chor liegt unter `KLANG/stimme/chor/samples`. `proof.py farm` rechnet ein Stück, `proof.py` alle, `encland.py` schreibt sie ins Spiel. Die Melodien stehen in ABC-Notation in `songs1.py` bis `songs4.py`, `umbau.py` legt fest, welche Aufnahme welche Stimme spielt, `echt.py` lädt, stimmt und spielt die Aufnahmen.

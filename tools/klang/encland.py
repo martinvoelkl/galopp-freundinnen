@@ -1,11 +1,13 @@
 # Landesmusik als MP3 ins Spiel schreiben, dazu content/musik.js mit Längen, Münztönen und Angaben zum Stück
 import wave,json,subprocess,os,sys,numpy as np
 from concurrent.futures import ThreadPoolExecutor
-W=os.environ.get('KLANG',os.path.expanduser('~/klang'))+'/work/land/'; G=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..')+'/public/'
-O='farm steppe desert beach scot tusc norway west japan kenya jungle paris iceland ireland nl swiss greece canada pampa outback india guilin forest clouds'.split()
+W=os.environ.get('KLANG','/home/claude/snd')+'/work/land/'; G=os.environ.get('SPIEL','/home/claude/galopp-freundinnen')+'/public/'
+O='farm steppe desert beach scot tusc norway west japan kenya jungle paris iceland ireland nl swiss greece canada pampa outback india guilin forest clouds muenchen augsburg wurstwelt berlin wien paris2 london rom venedig newyork sanfran rio dubai tokio sydney taumata wurstfabrik zauber'.split()
 os.makedirs(G+'snd/musik/land',exist_ok=True)
 def go(a):
-    n,t=a; w=wave.open(W+n+('_tempo' if t else '_grund')+'.wav'); x=np.frombuffer(w.readframes(w.getnframes()),'<i2').reshape(-1,2); p=11025; y=np.vstack([x[-p:],x,x[:p]]).tobytes(); d=G+f"snd/musik/land/{n}{'-tempo' if t else ''}.mp3"
+    n,t=a; w=wave.open(W+n+('_tempo' if t else '_grund')+'.wav'); L0=w.getnframes()
+    if len(sys.argv)>1 and n not in sys.argv[1:]: return n,L0 # nur die genannten neu schreiben
+    x=np.frombuffer(w.readframes(L0),'<i2').reshape(-1,2); p=11025; y=np.vstack([x[-p:],x,x[:p]]).tobytes(); d=G+f"snd/musik/land/{n}{'-tempo' if t else ''}.mp3"
     subprocess.run(['ffmpeg','-v','error','-y','-f','s16le','-ar','44100','-ac','2','-i','-','-c:a','libmp3lame','-b:a','96k' if t else '112k','-joint_stereo','1','-map_metadata','-1',d],input=y,check=True); return n,len(x)
 with ThreadPoolExecutor(2) as ex: r=list(ex.map(go,[(n,t) for n in O for t in(0,1)]))
 L=[]

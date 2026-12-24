@@ -34,7 +34,7 @@ switch (cmd) {
   case 'players': {
     const rows = db.prepare('SELECT id, name, girl, code, last_seen, save_rev FROM players ORDER BY created').all(), fr = db.prepare('SELECT p.name, p.id FROM friends f JOIN players p ON p.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END WHERE f.a = ? OR f.b = ? ORDER BY f.created, f.rowid');
     if (!rows.length) console.log('Noch keine Spielerinnen.');
-    rows.forEach(r => console.log(`${r.id}  ${r.name.padEnd(12)} (${r.girl})  Code ${r.code}  Freundinnen: ${fr.all(r.id, r.id, r.id).map(f => `${f.name} (${f.id})`).join(', ') || '–'}  zuletzt: ${fmt(r.last_seen)}  Speicherstand #${r.save_rev}`));
+    rows.forEach(r => console.log(`${r.id}  ${r.name.padEnd(12)} (${r.girl})  Code ${r.code}  Verbunden mit: ${fr.all(r.id, r.id, r.id).map(f => `${f.name} (${f.id})`).join(', ') || '–'}  zuletzt: ${fmt(r.last_seen)}  Speicherstand #${r.save_rev}`));
     break;
   }
   case 'restore': {

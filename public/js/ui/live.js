@@ -17,7 +17,7 @@ function liveHello(id) { // eine Freundin ist gerade gekommen
 }
 // ---------- Raum ----------
 function liveRoom(m) {
-  const old = LIVE.room, r = LIVE.room = m.room, L = LIVE.run, name = (friendBy((m.room || old || {}).f) || NET.friend || { name: 'Deine Freundin' }).name, open = LIVE.m && LIVE.m.isConnected;
+  const old = LIVE.room, r = LIVE.room = m.room, L = LIVE.run, name = (friendBy((m.room || old || {}).f) || NET.friend || { name: 'Jemand' }).name, open = LIVE.m && LIVE.m.isConnected;
   if (!r) {
     if (LIVE.invM && LIVE.invM.isConnected) { LIVE.invM.close(); if (!m.me) toast('Die Einladung wurde zurückgezogen.'); }
     if (L && !L.res) { if (L.gone || m.why === 'keiner') liveAbort('Das Live-Rennen ist vorbei.'); return; }
@@ -54,7 +54,7 @@ function liveShow(v) {
 function liveWorlds() { return WORLDS.map((w, i) => i).filter(worldOpen); }
 function liveOpen() {
   if (!NET.token) return toast('Ohne Verbindung zum Server geht das gerade nicht.');
-  if (!NET.friend) return toast('Verbinde dich zuerst mit deiner Freundin.');
+  if (!NET.friend) return toast('Verbinde dich zuerst mit jemandem.');
   if (CFG.sleeping) return sleepScreen();
   if (!liveHorseOk()) return;
   LIVE.taken = false; LIVE.wait = 0; if (!LIVE.ws) liveConnect(); refreshFriend().then(() => liveUi()); queueSync(100); LIVE.edit = false;
@@ -64,7 +64,7 @@ function liveOpen() {
 }
 function livePickHtml() {
   const s = LIVE.sel, f = liveF().name, on = LIVE.on && LIVE.fr.on, edit = LIVE.edit && LIVE.room;
-  const st = LIVE.blocked ? `<div class="warn"><b>Live geht gerade nicht.</b> Der Server ist da, aber die Live-Verbindung kommt nicht durch. Frag deine Eltern: In der Anleitung steht das unter „Live zusammen reiten“.</div>` : !LIVE.on ? '<p class="muted small center">Verbindung wird aufgebaut …</p>' : on ? `<div class="warn ok">${esc(f)} ist gerade da!</div>` : `<div class="warn sunny">${esc(f)} ist gerade nicht im Spiel. Du kannst sie trotzdem einladen: Sobald sie das Spiel öffnet, sieht sie es.</div>`;
+  const st = LIVE.blocked ? `<div class="warn"><b>Live geht gerade nicht.</b> Der Server ist da, aber die Live-Verbindung kommt nicht durch. Frag deine Eltern: In der Anleitung steht das unter „Live zusammen reiten“.</div>` : !LIVE.on ? '<p class="muted small center">Verbindung wird aufgebaut …</p>' : on ? `<div class="warn ok">${esc(f)} ist gerade da!</div>` : `<div class="warn sunny">${esc(f)} ist gerade nicht im Spiel. Du kannst ${pfE(liveF(), 'sie', 'ihn')} trotzdem einladen: Die Einladung erscheint, sobald das Spiel dort offen ist.</div>`;
   return `<h2>Zusammen reiten</h2>${edit ? '' : st}
     <div class="lmodes">${Object.keys(LIVE_MODE).map(k => { const M = LIVE_MODE[k]; return `<button class="lmode ${s.mode === k ? 'on' : ''}" data-m="mode" data-v="${k}">${ico(M.ico)}<span class="grow"><b>${esc(M.n)}</b><span>${esc(M.d)}</span></span></button>`; }).join('')}</div>
     <b class="f" style="font-size:18px">Wo reitet ihr?</b><div class="chips lworlds"><button class="chip ${s.wi < 0 ? 'on' : ''}" data-m="world" data-v="-1">Überraschung</button>${liveWorlds().map(i => `<button class="chip ${s.wi === i ? 'on' : ''}" data-m="world" data-v="${i}">${esc(WORLDS[i].n)}</button>`).join('')}</div>
@@ -80,7 +80,7 @@ function liveLobbyHtml() {
     <div class="ltags">${tag('Du', r.me, 1)}${tag(f.name, r.fr)}</div>
     <div class="afl ltips">${M.tips.map(t => `<div>${ico('star', '#ffc53d')}<span>${esc(t)}</span></div>`).join('')}</div>
     ${hs ? `<p class="center small muted" style="margin:8px 0 0">${hs}</p>` : ''}
-    ${!r.fr.joined ? `<p class="center small" style="margin:10px 0 0">${LIVE.fr.on ? (LIVE.fr.busy ? `${esc(f.name)} reitet noch ein Rennen und sieht deine Einladung gleich danach.` : `Einladung ist da – warte auf ${esc(f.name)} …`) : `${esc(f.name)} ist gerade nicht im Spiel. Lass das Fenster offen oder schreib ihr.`}</p>` : ''}
+    ${!r.fr.joined ? `<p class="center small" style="margin:10px 0 0">${LIVE.fr.on ? (LIVE.fr.busy ? `${esc(f.name)} reitet noch ein Rennen und sieht deine Einladung gleich danach.` : `Einladung ist da – warte auf ${esc(f.name)} …`) : `${esc(f.name)} ist gerade nicht im Spiel. Lass das Fenster offen oder schreib ${pfE(f, 'ihr', 'ihm')}.`}</p>` : ''}
     <div class="lstick"><div class="acts">${r.fr.joined ? `<button class="btn ${r.me.ready ? 'ghost' : 'mint'} big" data-m="${r.me.ready ? 'unready' : 'ready'}">${r.me.ready ? `Warte auf ${esc(f.name)} …` : 'Bereit!'}</button>` : CFG.chat === false ? '' : `<button class="btn sun" data-m="chat">${ico('chat')} Nachricht schreiben</button>`}</div>
     <div class="acts ${r.host ? 'two' : ''}">${r.host ? '<button class="btn ghost sm" data-m="edit">Etwas anderes</button>' : ''}<button class="btn ghost sm" data-m="leave">Verlassen</button></div></div>`;
 }
@@ -112,7 +112,7 @@ function liveResultHtml() {
   }
   const helped = L.help || L.helped ? `<p class="center small" style="margin:8px 0 0">${[L.help ? `Du hast ${esc(f)} ${L.help}-mal aufgeholfen` : '', L.helped ? `${esc(f)} hat dir ${L.helped}-mal aufgeholfen` : ''].filter(Boolean).join(' · ')}</p>` : '', sc = L.mode === 'duell' ? liveScore(L.fid) : '';
   return `<h2>${esc(title)}</h2><p class="muted center" style="margin:2px 0 10px">${esc(L.M.n)} · ${esc(R.w.n)}</p>${body}${helped}${sc ? `<p class="center small muted" style="margin:6px 0 0">${sc}</p>` : ''}
-    <ul class="lines">${rw.lines.map(([n, v]) => `<li><span>${esc(n)}</span><b>${v > 0 ? '+' : ''}${fmt(v)}</b></li>`).join('')}<li><span>Gesamt</span><span class="row" style="gap:6px"><span class="ic sm">${ico('coin')}</span>${fmt(rw.total)}</span></li></ul>
+    ${flyLine(rw.fly)}<ul class="lines">${rw.lines.map(([n, v]) => `<li><span>${esc(n)}</span><b>${v > 0 ? '+' : ''}${fmt(v)}</b></li>`).join('')}<li><span>Gesamt</span><span class="row" style="gap:6px"><span class="ic sm">${ico('coin')}</span>${fmt(rw.total)}</span></li></ul>
     ${m.xp && m.xp.add ? `<p class="row center" style="justify-content:center;margin:6px 0 0"><span class="ic sm">${ico('heart', '#ff5fa2')}</span><b>+${m.xp.add} Freundschaftspunkte</b></p>` : ''}
     ${rw.chest ? `<div class="warn ok">Euer erster gemeinsamer Erfolg heute: eine ${esc(CHESTS[rw.chest].n)} liegt in deiner Schatzkammer!</div>` : ''}
     ${here ? '' : `<p class="center small muted" style="margin:10px 0 0">${esc(f)} ist nicht mehr am Treffpunkt.</p>`}

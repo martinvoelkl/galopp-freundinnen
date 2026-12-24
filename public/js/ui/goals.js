@@ -41,7 +41,7 @@ VIEWS.goals = () => {
   }
   if (sub === 'album') {
     const pg = SUB.album;
-    h += `<p class="muted" style="margin:0 2px 8px">${albumCount()} von ${STICKERS.length} Stickern gesammelt. Doppelte kannst du deiner Freundin schenken.</p><div class="chips">${ALBUM.map(p => { const n = STICKERS.filter(s => s.page === p.id), have = n.filter(s => S.album[s.id]).length; return `<button class="chip ${pg === p.id ? 'on' : ''}" data-a="asub" data-v="${p.id}">${esc(p.n)} ${have}/${n.length}</button>`; }).join('')}</div>`;
+    h += `<p class="muted" style="margin:0 2px 8px">${albumCount()} von ${STICKERS.length} Stickern gesammelt. Doppelte kannst du ${frT('deiner Freundin', 'deinen Freunden')} schenken.</p><div class="chips">${ALBUM.map(p => { const n = STICKERS.filter(s => s.page === p.id), have = n.filter(s => S.album[s.id]).length; return `<button class="chip ${pg === p.id ? 'on' : ''}" data-a="asub" data-v="${p.id}">${esc(p.n)} ${have}/${n.length}</button>`; }).join('')}</div>`;
     const page = ALBUM.find(p => p.id === pg);
     h += `<p class="muted small" style="margin:0 2px 8px">Seite komplett: ${page.reward.gems} Edelsteine${page.reward.coins ? ` + ${fmt(page.reward.coins)} Münzen` : ''}${S.albumDone[pg] ? ' – schon geschafft!' : ''}</p>`;
     h += `<div class="album">${STICKERS.filter(s => s.page === pg).map(s => S.album[s.id] ? `<button class="stk" data-a="sview" data-v="${s.id}"><img alt="${esc(s.n)}" src="${stickerImg(s.id)}">${S.album[s.id] > 1 ? `<span class="n">${S.album[s.id]}×</span>` : ''}</button>` : `<div class="stk miss" title="${esc(s.n)}">?</div>`).join('')}</div>`;

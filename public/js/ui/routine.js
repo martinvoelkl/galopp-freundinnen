@@ -29,7 +29,7 @@ function hufCard() {
     <p class="muted small" style="margin:8px 0 0">Hufeisen gibt es fürs tägliche Vorbeischauen, für jede Mission und für die Wochenziele. Ab Montag fängt die Kiste wieder leer an.</p>`;
   if (NET.friends.length) {
     const me = Math.min(n, HUF_DUO), one = NET.friends.length === 1, bar = (nm, v, col) => `<div class="row small" style="margin-top:4px"><span class="grow">${esc(nm)}</span><b>${v}/${HUF_DUO}</b></div><div class="bar"><i style="width:${v / HUF_DUO * 100}%;background:${col}"></i></div>`;
-    h += `<div class="duo2"><b>Doppel-Ziel${one ? ' mit ' + esc(NET.friend.name) : ''}</b><span class="muted small">${one ? `Habt ihr beide ${HUF_DUO} Hufeisen, bekommt jede eine Goldtruhe.` : `Hast du ${HUF_DUO} Hufeisen und eine deiner Freundinnen auch, bekommst du eine Goldtruhe.`}</span>
+    h += `<div class="duo2"><b>Doppel-Ziel${one ? ' mit ' + esc(NET.friend.name) : ''}</b><span class="muted small">${one ? `Habt ihr beide ${HUF_DUO} Hufeisen, bekommt ihr beide eine Goldtruhe.` : `Hast du ${HUF_DUO} Hufeisen und jemand ${frT('von deinen Freundinnen', 'aus deinem Freundeskreis')} auch, bekommst du eine Goldtruhe.`}</span>
       ${bar('Du', me, '#ff5fa2')}${NET.friends.map(x => bar(x.name, Math.min(friendWk(x, 'huf'), HUF_DUO), '#7fdcc4')).join('')}
       ${S.wk.duo ? '<p class="muted small" style="margin:6px 0 0">Geschafft! Nächste Woche geht es wieder los.</p>' : `<button class="btn wide sm" style="margin-top:8px" data-a="duoclaim" ${duoReady() ? '' : 'disabled'}>Goldtruhe abholen</button>`}</div>`;
   }
@@ -101,7 +101,7 @@ function v21Welcome() {
   S.seen.v21 = 1; save();
   modal(`<div class="center"><span class="ic big">${ico('sparkle')}</span><h2>Neu im Spiel!</h2></div>
     <div class="card v21n">
-      <p>${ico('chat')}<span><b>Nachrichten:</b> Schreib ${NET.friend ? esc(NET.friend.name) : 'deiner Freundin'} jetzt in eigenen Worten. Tab „${NET.friend ? esc(NET.friend.name) : 'Freundin'}“ → Nachrichten.</span></p>
+      <p>${ico('chat')}<span><b>Nachrichten:</b> Schreib ${NET.friend ? esc(NET.friend.name) : frT('deiner Freundin', 'deinen Freunden')} jetzt in eigenen Worten. Tab „${NET.friend ? esc(NET.friend.name) : 'Freundin'}“ → Nachrichten.</span></p>
       <p>${ico('horseshoe')}<span><b>Wochenkiste:</b> Sammle Hufeisen mit Missionen und jedem Besuch. Vier Truhen pro Woche, und ein Doppel-Ziel für euch beide.</span></p>
       <p>${ico('sparkle')}<span><b>Blitz-Events:</b> Alle zwei Wochen eine neue Sonderregel für alle Rennen, mit eigener Belohnungsleiste und Pokal.</span></p>
       <p>${ico('trophy')}<span><b>Familienturniere</b> mit Rangliste und Pokalen.</span></p>

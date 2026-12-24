@@ -3,7 +3,7 @@
 const NET = {
   token: lsGet('gf-token', null), id: lsGet('gf-id', null), code: lsGet('gf-code', ''), rev: lsGet('gf-rev', 0),
   online: true, me: null, chatN: 0, tn: null, inbox: [],
-  friends: [], friend: null, sel: lsGet('gf-friend', null), req: { in: [], out: [] }, max: 5, wk: null, raid: null, // friends = alle Freundinnen, friend = die gerade ausgewählte
+  friends: [], friend: null, sel: lsGet('gf-friend', null), req: { in: [], out: [] }, max: 10, wk: null, raid: null, // friends = alle Freundinnen, friend = die gerade ausgewählte
   inboxN: 0, limits: {}, syncT: 0, syncing: false, weekT: 0
 };
 async function api(method, path, body) {
@@ -28,7 +28,7 @@ function setChats(c) { if (c) NET.friends.forEach(f => { f.chatN = c[f.id] || 0;
 function takeFriends(r) {
   if (!r || !Array.isArray(r.friends)) return;
   NET.friends = r.friends.map(f => { f.gh = {}; (f.ghosts || []).forEach(g => { f.gh[g.L] = g.time; }); return f; });
-  NET.wk = r.week || null; NET.req = r.req || { in: [], out: [] }; NET.max = r.max || 5; setChats();
+  NET.wk = r.week || null; NET.req = r.req || { in: [], out: [] }; NET.max = r.max || 10; setChats();
   const old = NET.friend && NET.friend.id; NET.friend = friendBy(old) || friendBy(NET.sel) || NET.friends[0] || null;
   if (NET.friend && (NET.friend.raid || NET.friend.id !== old)) NET.raid = NET.friend.raid;
 }
@@ -61,7 +61,7 @@ async function pollInbox() {
     if (news.length && idle) { SFX.mail(); toast(`Neue Nachricht von ${friendNames(news)}!`); }
     if (NET.inboxN > before && before >= 0 && G.mode === 'hub') SFX.mail();
     const ask = (r.req || []).filter(q => !NET.req.in.some(o => o.id === q.id)); NET.req.in = r.req || [];
-    if (ask.length && G.mode === 'hub') { SFX.mail(); toast(`${ask[0].name} möchte deine Freundin sein!`); }
+    if (ask.length && G.mode === 'hub') { SFX.mail(); toast(`${ask[0].name} möchte mit dir befreundet sein!`); }
     if (Object.keys(fs).sort().join() !== NET.friends.map(f => f.id).sort().join()) refreshFriend().then(quietly); else if (ask.length) quietly();
     updTop();
   } catch (e) { }
@@ -82,3 +82,11 @@ async function sendToFriend(type, payload, fid) {
 async function uploadGhost(L, time, data) { if (!NET.token) return; try { await api('PUT', '/api/ghost', { L, time, data }); } catch (e) { } }
 async function fetchGhost(L, fid) { const f = friendBy(fid); if (!NET.token || !f || f.gh[L] == null) return null; try { const r = await api('GET', `/api/ghost?L=${L}&f=${encodeURIComponent(fid)}`); return r.ghost ? Object.assign(r.ghost, { f: fid }) : null; } catch (e) { return null; } }
 function onLoggedOut() { toast('Dieses Gerät ist nicht mehr angemeldet.'); NET.token = null; lsDel('gf-token'); }
+
+// ---------- Anrede ----------
+// Jede Figur sagt selbst, ob Mädchen, Junge oder „einfach ich“ (avatar.sex). Ohne Angabe bleibt alles wie bisher weiblich.
+const sexOf = f => ((f && f.public && f.public.avatar) || {}).sex || 'w', meSex = () => (S && S.player.avatar && S.player.avatar.sex) || 'w';
+const allGirls = () => meSex() === 'w' && NET.friends.every(f => sexOf(f) === 'w');
+const frT = (a, b) => allGirls() ? a : b; // Text für reine Mädchenrunden, sonst der allgemeine
+const pf = (f, w, m, x) => ({ w, m, x: x == null ? (f ? f.name : w) : x })[sexOf(f)]; // Fürwort passend zu einer bestimmten Person
+const pfE = (f, w, m, x) => esc(pf(f, w, m, x));

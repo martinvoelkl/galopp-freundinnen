@@ -2,8 +2,8 @@
 // ===================== Freundschaft =====================
 // Geschenke an die Freundin (die Freundin bekommt den Inhalt beim Auspacken)
 const GIFTS = [
-  { id: 'basket', n: 'Karotten-Korb', p: 40, ico: 'carrot', d: 'Futter +30 und Liebe +20 für ihr Pferd' },
-  { id: 'treats', n: 'Leckerli-Tüte', p: 80, ico: 'treats', d: 'Liebe +40 und Bindung +10 für ihr Pferd' },
+  { id: 'basket', n: 'Karotten-Korb', p: 40, ico: 'carrot', d: 'Futter +30 und Liebe +20 für das Pferd' },
+  { id: 'treats', n: 'Leckerli-Tüte', p: 80, ico: 'treats', d: 'Liebe +40 und Bindung +10 für das Pferd' },
   { id: 'luck', n: 'Glücksbringer', p: 150, ico: 'clover', d: '+20 % Münzen in ihrem nächsten Rennen' },
   { id: 'power', n: 'Power-Paket', p: 250, ico: 'shield', d: 'Sie startet das nächste Rennen mit Magnet und Schild' },
   { id: 'deko', n: 'Park-Deko', p: 300, ico: 'flowers', d: 'Etwas Hübsches für ihren Pferdepark', choose: 'deko' },
@@ -23,7 +23,7 @@ const LETTER = {
   lines: [
     'Ich hab heute ein Rennen gewonnen!', 'Ich habe deine Bestzeit geknackt – hol sie dir zurück!', 'Danke für das tolle Geschenk!',
     'Ich vermisse dich!', 'Wollen wir morgen zusammen spielen?', 'Schau mal auf meinem Hof vorbei!', 'Mein Fohlen ist sooo süß!',
-    'Ich hab ein neues Outfit – es glitzert!', 'Du bist die beste Freundin der Welt!', 'Mein Pferd hat einen neuen Trick gelernt.',
+    'Ich hab ein neues Outfit – es glitzert!', 'Beste Freundschaft der Welt!', 'Mein Pferd hat einen neuen Trick gelernt.',
     'Hast du einen Sticker doppelt? Mir fehlen noch welche.', 'Ich habe einen Sticker doppelt – willst du ihn?', 'Lass uns das Team-Ziel schaffen!',
     'Ich hab schon wieder ein neues Land freigeschaltet!', 'Das Event diesen Monat ist toll!', 'Ich hab mein Pferd heute ganz lang gestriegelt.',
     'Welches Pferd ist dein Liebling?', 'Ich spare gerade auf etwas Großes.', 'Hast du heute schon deine Missionen geschafft?', 'Viel Glück im nächsten Rennen!',

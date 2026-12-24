@@ -107,6 +107,7 @@ function ico(k, a, b) {
     einhorn: `<path d="M9 41C5 27 15 14 30 7c-6 8-8 16-6 25" fill="#e6d2ff"/><path d="M15 43c-2-12 6-22 18-28-4 7-6 14-4 22" fill="#ffc0e6"/><path d="M22 44c0-10 6-17 16-21-3 6-4 12-2 18" fill="#bfe6ff"/><path d="M38 4l1.4 3.6L43 9l-3.6 1.4L38 14l-1.4-3.6L33 9l3.6-1.4z" fill="#ffd23f"/>`,
     phoenix: `<path d="M9 43C11 24 24 9 41 5c-2 15-12 29-32 38z" fill="#ff6a2a"/><path d="M14 38C17 26 26 15 36 10c-3 11-10 20-22 28z" fill="#ffd23f"/><path d="M9 43L37 10" stroke="#b93a10" stroke-width="2.2" stroke-linecap="round"/><path d="M19 30l-5-2M24 24l-5-3M29 18l-4-3M22 32l1 5M27 26l2 4M32 20l3 3" stroke="#ff9f43" stroke-width="1.6" stroke-linecap="round"/>`,
     talent: `<path d="M24 44V22" stroke="#7a4a2b" stroke-width="4" stroke-linecap="round"/><path d="M24 30l-9-7M24 26l9-7" stroke="#7a4a2b" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="13" r="9" fill="#22a596"/><circle cx="13" cy="21" r="6.5" fill="#e8457a"/><circle cx="35" cy="17" r="6.5" fill="#ffc53d"/><circle cx="21" cy="10" r="3" fill="#fff" opacity=".5"/>`,
+    wurst: `<path d="M10 20C2 14 8 4 20 12M20 16C14 6 22 2 27 12" fill="#fff" stroke="#c8d4e8" stroke-width="1.6"/><path d="M9 25q15 12 30 0" fill="none" stroke="#8a3a1c" stroke-width="13" stroke-linecap="round"/><path d="M9 24.6q15 12 30 0" fill="none" stroke="#d8693c" stroke-width="10" stroke-linecap="round"/><path d="M12 24q12 8 23 .5" fill="none" stroke="#ffc09a" stroke-width="2.4" stroke-linecap="round"/>`,
     train: `<path d="M6 40q10-26 18-14t18-14" stroke="#22a596" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="42" cy="12" r="5" fill="#ffd23f"/>`
   };
   return W(P[k] || P.none);
@@ -119,6 +120,7 @@ function itemIco(it) {
   let a = it.c1, b = it.c2;
   if (it.fx === 'rainbow') { a = '#ff6b9a'; }
   let s = ico(k, a, b);
+  if (it.fx === 'wurst') s = s.replace(/<path d="M24 12v30"[^>]*>/, '').replace('</svg>', `<g font-family="'Baloo 2',sans-serif" font-weight="800" text-anchor="middle"><g font-size="6" fill="#fff6dc">${[[13, 17], [36, 17], [19, 21], [30, 20], [19, 38], [29, 39], [24, 36]].map(([x, y], i) => `<text x="${x}" y="${y}" ${i % 2 ? 'fill="#c8321e"' : ''}>2</text>`).join('')}</g><rect x="14" y="25" width="20" height="7" rx="2" fill="#fff6dc"/><text x="24" y="30.6" font-size="5.6" fill="#c8321e" textLength="18" lengthAdjust="spacingAndGlyphs">Wurstwelt</text></g></svg>`);
   if (['glitter', 'stars', 'fairy', 'galaxy', 'aurora', 'starcrown', 'starmane', 'stardust', 'halo', 'starcape', 'frost', 'frostcrown', 'jewel', 'pearl'].includes(it.fx)) s = s.replace('</svg>', '<g fill="#fff">' + [[10, 10], [38, 12], [40, 36]].map(([x, y]) => `<path d="M${x} ${y - 4}l1.2 2.8 2.8 1.2-2.8 1.2-1.2 2.8-1.2-2.8-2.8-1.2 2.8-1.2z" stroke="#ffd23f" stroke-width=".6"/>`).join('') + '</g></svg>');
   if (it.fx === 'rainbow') s = s.replace('</svg>', '<path d="M6 44q18-14 36 0" fill="none" stroke="#ffd23f" stroke-width="2.5"/><path d="M6 46q18-14 36 0" fill="none" stroke="#6bd3ff" stroke-width="2.5"/></svg>');
   return s;

@@ -41,20 +41,20 @@ const MAP_U = [.13, .305, .5, .695, .87]; // Stellen der fünf Rennen auf dem We
 const mapForm = wi => wi % 3 === 2 ? 1 : 2, mapSg = wi => Math.floor(wi / 3) % 2 ? -1 : 1;
 function mapPt(wi, u, W, H, nb) {
   const A = Math.min(W * .3, 170), E = [], add = (i, y0, h, lk) => { const a = A * (lk ? .62 : 1), sg = mapSg(i); if (mapForm(i) === 1) E.push([y0 + h * .5, sg * a]); else E.push([y0 + h * .25, sg * a], [y0 + h * .75, -sg * a]); }, p = (nb && nb.p) || { H: MAPH }, n = (nb && nb.n) || { H: MAPH };
-  if (wi) add(wi - 1, -p.H, p.H, p.lock); else E.push([-MAPH * .25, -A]); add(wi, 0, H, nb && nb.lock); if (wi < WORLDS.length - 1) add(wi + 1, H, n.H, n.lock); else E.push([H * 1.3, -E[E.length - 1][1]]);
+  const [lo, hi] = trackOf(wi); if (wi > lo) add(wi - 1, -p.H, p.H, p.lock); else E.push([-MAPH * .25, -A]); add(wi, 0, H, nb && nb.lock); if (wi < hi) add(wi + 1, H, n.H, n.lock); else E.push([H * 1.3, -E[E.length - 1][1]]);
   const y = u * H; let k = 0; while (k < E.length - 2 && y > E[k + 1][0]) k++; const [ya, xa] = E[k], [yb, xb] = E[k + 1], q = clamp((y - ya) / (yb - ya), 0, 1);
   return [W * .5 + xa + (xb - xa) * (1 - Math.cos(q * Math.PI)) / 2, y];
 }
-const mapT = w => { const n = { norway: 0, paris: 0, forest: 0, clouds: 0 }[w.id], X = todFor2(w, n == null ? 1 : n); X.T.uid = TUID++; return X; };
+const mapT = w => { const n = { norway: 0, paris: 0, forest: 0, clouds: 0, zauber: 2, wurstfabrik: 0 }[w.id], X = todFor2(w, n == null ? 1 : n); X.T.uid = TUID++; return X; };
 function mapPal(wi) { const w = WORLDS[wi], X = mapT(w), g = Object.assign({}, GR_FARM, X.R2 && X.R2.ground), a = g.soft ? [g.soft[0], g.soft[1]] : [g.meadow[0], mix3(rgb3(g.meadow[1]), rgb3(g.meadow[0]), .45)]; return { T: X.T, g, a: a[0], b: a[1], w }; }
 // Malt ein Land; st: { open, lock ('' | 'zu' | 'fern'), from: letzter erreichter Punkt 0..1 }
 function paintMap(wi, W, H, K, st) {
-  const w = WORLDS[wi], P = mapPal(wi), T = P.T, up = wi ? mapPal(wi - 1) : null, dn = wi < WORLDS.length - 1 ? mapPal(wi + 1) : null, M = MAP2[w.id], sg = mapSg(wi), arc = mapForm(wi) === 1, nb = Object.assign({ lock: st.lock }, st.nb), v = mkCv(W * K, H * K), c = v.getContext('2d'); c.scale(K, K);
+  const w = WORLDS[wi], P = mapPal(wi), T = P.T, [lo, hi] = trackOf(wi), up = wi > lo ? mapPal(wi - 1) : null, dn = wi < hi ? mapPal(wi + 1) : null, M = MAP2[w.id], sg = mapSg(wi), arc = mapForm(wi) === 1, nb = Object.assign({ lock: st.lock }, st.nb), v = mkCv(W * K, H * K), c = v.getContext('2d'); c.scale(K, K);
   const mx = x => (sg > 0 ? x : 1 - x), wt = st.open ? (M.wt || []).map(q => [mx(arc && q[0] > .5 ? .56 : q[0]) * W, q[1] * H, q[2] * W * (arc ? .85 : 1), q[3] * H]) : [], t = q2(T, 0);
   // Wasserstand: > 0 = Wasser
   const wet = (x, y) => { let m = -1; const n = (fbm2(x / 34 + 9, y / 34, 999, 17 + wi, 3) - .47); for (const [a, b, rx, ry] of wt) { const q = 1 - Math.hypot((x - a) / rx, (y - b) / ry) + n * .7; if (q > m) m = q; } if (M.sea && st.open) { const s = M.sea * sg > 0 ? 1 : -1, f = Math.pow(Math.sin(clamp(y / H, 0, 1) * Math.PI), .6), cx = s > 0 ? W * (1.02 - .2 * f) : W * (.2 * f - .02), q = (s > 0 ? x - cx : cx - x) / 40 + n * 1.3; if (q > m) m = q; } return m; };
   // Boden pro Bildpunkt, an den Rändern mit dem Nachbarn verwoben
-  { const q = .5, w0 = Math.round(W * q), h0 = Math.round(H * q), im = mkCv(w0, h0), ic = im.getContext('2d'), I = ic.createImageData(w0, h0), D = I.data, wc = w.obs.gap[0] === 'water' ? w.obs.gap[1] : w.id === 'clouds' ? '#8fc8ff' : '#4f9ac0', sand = P.g.soft ? shade2(P.g.soft[0], .25) : '#e8d4a0', night = T.night;
+  { const q = .5, w0 = Math.round(W * q), h0 = Math.round(H * q), im = mkCv(w0, h0), ic = im.getContext('2d'), I = ic.createImageData(w0, h0), D = I.data, wc = ['water', 'sauce'].includes(w.obs.gap[0]) ? w.obs.gap[1] : w.id === 'clouds' ? '#8fc8ff' : '#4f9ac0', sand = P.g.soft ? shade2(P.g.soft[0], .25) : '#e8d4a0', night = T.night;
     const col = (p, x, y) => { const n = fbm2(x / 46 + 3, y / 34 + wi * 7, 999, 61, 4), m = fbm2((x + 3) / 46 + 3, (y + 5) / 34 + wi * 7, 999, 61, 4); return toneOf(p.T, mix3(p.a, p.b, clamp(n * 1.5 - .35, 0, 1)), clamp(.86 + (n - m) * 1.9, .5, 1.05), 0); };
     for (let j = 0; j < h0; j++) for (let i = 0; i < w0; i++) {
       const x = i / q, y = j / q; let o = col(P, x, y);
@@ -85,8 +85,8 @@ function paintMap(wi, W, H, K, st) {
     const TC = Object.assign({}, TODS.mittag, { uid: 0 }), fern = st.lock === 'fern', puff = (x, y, z, i, al) => { f.save(); f.globalAlpha = al; f.translate(x, y); f.scale(z * 1.5, z); PROP.puff(f, TC, 0, i); f.restore(); };
     for (let i = 0; i < (fern ? 24 : 12); i++) puff(hash(i * 3 + wi) * W, 62 + hash(i * 7 + wi) * (H - 96), 1.1 + hash(i + 4) * 1.2, i, fern ? .82 : .5);
     for (const [b, y0] of [[wi, 0], [wi + 1, H]]) for (let i = 0; i < 7; i++) puff((i + hash(b * 11 + i)) * W / 7, y0 + 16 + (hash(b * 5 + i * 3) - .5) * 34, 1.1 + hash(b + i) * .8, i + b, .6); // Wolken genau auf der Grenze malen beide Länder
-    f.globalCompositeOperation = 'destination-in'; if (wi && !(nb.p || {}).lock) { const g = f.createLinearGradient(0, 0, 0, 62); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.35, 'rgba(0,0,0,.35)'); g.addColorStop(1, '#000'); f.fillStyle = g; f.fillRect(0, 0, W, H); }
-    if (wi < WORLDS.length - 1 && !(nb.n || {}).lock) { const g = f.createLinearGradient(0, H - 62, 0, H); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); f.fillStyle = g; f.fillRect(0, 0, W, H); }
+    f.globalCompositeOperation = 'destination-in'; if (wi > lo && !(nb.p || {}).lock) { const g = f.createLinearGradient(0, 0, 0, 62); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.35, 'rgba(0,0,0,.35)'); g.addColorStop(1, '#000'); f.fillStyle = g; f.fillRect(0, 0, W, H); }
+    if (wi < hi && !(nb.n || {}).lock) { const g = f.createLinearGradient(0, H - 62, 0, H); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); f.fillStyle = g; f.fillRect(0, 0, W, H); }
     c.drawImage(F, 0, 0, W, H); F.width = 1;
   }
   SPC.clear(); return v;

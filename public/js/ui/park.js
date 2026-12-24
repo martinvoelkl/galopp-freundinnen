@@ -23,7 +23,7 @@ VIEWS.park = () => {
   }
   if (sub === 'breed') {
     const fl = S.park.fohlen || 0, growing = foalsGrowing();
-    if (!fl) h += `<div class="card"><b>Du brauchst einen Fohlenstall.</b><p class="muted small" style="margin:4px 0 8px">Baue ihn unter „Gebäude“. Dann kannst du aus zwei deiner Pferde (oder mit einem Zuchtgutschein deiner Freundin) ein Fohlen züchten. Es erbt Fellfarbe, Muster und Talente – manchmal sogar besser als die Eltern!</p><button class="btn sm" data-a="psub" data-v="build">Zu den Gebäuden</button></div>`;
+    if (!fl) h += `<div class="card"><b>Du brauchst einen Fohlenstall.</b><p class="muted small" style="margin:4px 0 8px">Baue ihn unter „Gebäude“. Dann kannst du aus zwei deiner Pferde (oder mit einem Zuchtgutschein ${frT('deiner Freundin', 'von Freunden')}) ein Fohlen züchten. Es erbt Fellfarbe, Muster und Talente – manchmal sogar besser als die Eltern!</p><button class="btn sm" data-a="psub" data-v="build">Zu den Gebäuden</button></div>`;
     else {
       const ad = adultIds();
       SUB.ba = SUB.ba && S.horses[SUB.ba] && !S.horses[SUB.ba].foal ? SUB.ba : ad[0];

@@ -425,3 +425,27 @@ img[src*="#stk-"]{background:linear-gradient(110deg,#fff 30%,#f6dfec 48%,#fff 66
 .trank button{display:flex;align-items:center;gap:10px;padding:5px 10px;border-radius:11px;background:rgba(255,255,255,.72);border:0;width:100%;color:inherit;font:inherit}.trank button.on{background:#ece6ff;box-shadow:inset 0 0 0 2px #7b61ff}
 .trank em{flex:none;width:24px;height:24px;opacity:.22;filter:grayscale(1)}.trank .on em{opacity:1;filter:none}.trank em svg,.tduel p svg{width:24px;height:24px}.tduel p svg{width:18px;height:18px;vertical-align:-4px}
 .mfr.grp canvas:not(:first-child){margin-top:-16px}.mfr.grp i{display:block;width:max-content;margin:2px 0 0;position:relative;left:50%;transform:translateX(-50%)}
+
+/* Städtereise und Wurstwelt */
+.mswitch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 12px;border-radius:18px;background:#5b3470}
+.mswitch button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:0;border-radius:14px;background:none;color:#f0dcf4;font:800 16px/1 "Baloo 2",sans-serif}
+.mswitch button.on{background:#fff;color:#5b3470;box-shadow:0 2px 8px rgba(40,10,60,.3)}.mswitch svg{width:18px;height:18px}.mswitch em{font:800 11px/1 Nunito,sans-serif;background:#ff4f86;color:#fff;border-radius:9px;padding:4px 7px}
+.cteas{text-align:center}.cteas h3{margin:12px 0 4px;font-size:21px}.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cgrid span{position:relative;display:block;border-radius:14px;overflow:hidden;aspect-ratio:15/9;background:#cfe6f4}.cgrid img{width:100%;height:100%;object-fit:cover;display:block}.cgrid b{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 5px;color:#fff;font-size:14px;background:linear-gradient(0deg,rgba(40,14,50,.8),rgba(40,14,50,0))}
+.wbar{display:flex;align-items:center;gap:10px;text-align:left;margin:8px 0}.wbar img{width:58px;height:53px;flex:none;border-radius:15px;background:radial-gradient(circle at 60% 30%,#c4e8fb,#8cc8ee)}.wbar .bar{margin:5px 0 3px}.wbar.full{background:#fff1c8;border-radius:16px;padding:6px 10px}.card.wbar{margin:0 0 12px;padding:8px 12px}
+.pulli canvas{width:min(320px,86%);height:auto;display:block;margin:0 auto}
+.longn{font:800 15px/1.25 "Baloo 2",sans-serif;color:#2f6a42;margin:4px 0 0;hyphens:manual}
+
+/* Figuren-Editor */
+.girl.own{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:6px 14px;text-align:left}.girl.own canvas{width:84px;flex:none}.girl.own b{font-size:22px;line-height:1.1}.girl.own small{color:var(--muted);font-weight:700}
+.avx>b,.avopts>b{display:block;margin:14px 0 6px;font:800 17px/1.2 "Baloo 2",sans-serif}
+.avtop{position:sticky;top:-18px;z-index:3;display:flex;justify-content:center;align-items:center;margin:0 -6px;padding:6px 0;background:linear-gradient(180deg,#fffaf2 82%,rgba(255,250,242,0))}
+.avpv{width:148px;height:148px;border-radius:50%;background:radial-gradient(circle at 60% 30%,#fff 0,#ffe3ee 55%,#f9b9d0 100%);box-shadow:0 0 0 4px #fff,0 4px 12px rgba(90,40,110,.25)}
+.avtop .btn{position:absolute;right:6px;bottom:14px}
+.avtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;margin:8px 0 0;border-radius:16px;background:#5b3470}
+.avtabs button{min-height:42px;padding:0 2px;border:0;border-radius:12px;background:none;color:#f0dcf4;font:800 14.5px/1 "Baloo 2",sans-serif}.avtabs button.on{background:#fff;color:#5b3470}
+.avpics{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
+.avpics button{padding:4px 2px 6px;border:3px solid transparent;border-radius:16px;background:#fff;box-shadow:0 2px 0 #e9d6e2;text-align:center}.avpics button.on{border-color:var(--rose);background:#fff3f8}
+.avpics canvas{width:66px;height:66px;display:block;margin:0 auto;border-radius:12px;background:#f7e9f3;object-fit:cover}.avpics span{display:block;margin-top:3px;font:800 11.5px/1.1 Nunito,sans-serif;color:var(--ink,#3b1f4a);overflow-wrap:anywhere;hyphens:auto}
+.sw-c.none{background:linear-gradient(135deg,#fff 46%,#e2405f 47%,#e2405f 53%,#fff 54%)}
+
+.tmore{margin-top:4px}.tmore summary{cursor:pointer;text-align:center;font:800 14px/1.2 Nunito,sans-serif;color:var(--muted);padding:8px;list-style:none}.tmore summary::-webkit-details-marker{display:none}.tmore summary::after{content:" ▾"}.tmore[open] summary::after{content:" ▴"}

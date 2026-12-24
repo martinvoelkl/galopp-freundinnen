@@ -10,7 +10,7 @@ function newSave(name, girl, avatar, hname) {
     horses: {}, active: 'h1', hseq: 1,
     owned: Object.fromEntries(Object.values(START_EQ).map(id => [id, 1])), eq: Object.assign({}, START_EQ), custom: null,
     park: { stall: 1 }, deko: [], pu: { magnet: 0, double: 0, shield: 0, carrot: 0 },
-    lv: {}, best: {}, maxL: 0, evLv: {},
+    lv: {}, best: {}, maxL: 0, maxC: 0, evLv: {}, // maxL Weltreise, maxC Städtereise
     fr: { claimed: 0, helped: {}, wishes: [] }, buff: null, boost: null, genes: [],
     album: {}, albumDone: {}, badges: {},
     st: { races: 0, wins: 0, earned: 0, jumps: 0, turbo: 0, perfect: 0, brush: 0, feed: 0, care: 0, gifts: 0, letters: 0, ghostWins: 0, team: 0, foals: 0, cups: 0, gems: 0, pet: 0, hoof: 0, coins: 0 },
@@ -33,8 +33,8 @@ function normalizeSave(o) {
 function save() { if (!S) return; S.updated = now(); lsSet('gf-save', S); queueSync(); }
 const horseState = id => S.horses[id || S.active];
 const horseDef = id => S.horses[id || S.active].def;
-function meLook() { return Object.assign({ n: S.player.name }, S.player.avatar, { top: (ITEMS[S.eq.jacke] || ITEMS.j1).c1 }); }
-function lookFromPublic(p) { const a = (p && p.avatar) || GIRLS.lucie; return Object.assign({ n: p ? p.name : 'Freundin' }, a, { top: p && p.eq && ITEMS[p.eq.jacke] ? ITEMS[p.eq.jacke].c1 : a.top || '#22a596' }); }
+function meLook() { const j = ITEMS[S.eq.jacke] || ITEMS.j1; return Object.assign({ n: S.player.name }, S.player.avatar, { top: j.c1, jfx: j.fx }); }
+function lookFromPublic(p) { const a = (p && p.avatar) || GIRLS.lucie; return Object.assign({ n: p ? p.name : 'Freundin' }, a, { top: p && p.eq && ITEMS[p.eq.jacke] ? ITEMS[p.eq.jacke].c1 : a.top || '#22a596', jfx: p && p.eq && ITEMS[p.eq.jacke] ? ITEMS[p.eq.jacke].fx : '' }); }
 function capacity() { return (S.park.stall || 1) + 1; }
 function ownedCount() { return Object.values(S.horses).filter(h => !h.gift).length; }
 function adultIds() { return Object.keys(S.horses).filter(id => !S.horses[id].foal); }
@@ -230,7 +230,7 @@ function grantSticker(id) {
   checkBadges(); return { id, isNew };
 }
 function grantRandomSticker(ctx) {
-  const r = Math.random(), open = WORLDS.map((w, i) => i).filter(i => i * LPW <= S.maxL);
+  const r = Math.random(), open = WORLDS.map((w, i) => i).filter(i => lvOpen(i * LPW));
   let pool;
   if (ctx.ev && r < .7) pool = STICKERS.filter(s => s.ev === ctx.ev);
   else if (ctx.wi != null && ctx.wi >= 0 && r < .35) pool = [STICKER['l_' + WORLDS[ctx.wi].id]];
@@ -306,7 +306,7 @@ function applyInbox(it) {
   const r = { title: '', text: '', ico: 'gift' };
   switch (it.type) {
     case 'linked': Object.assign(r, { title: `${f} ist jetzt mit dir verbunden!`, text: 'Ab jetzt könnt ihr euch Geschenke, Briefe, Sticker und eigene Nachrichten schicken.', ico: 'link' }); chron(null, `Mit ${f} verbunden`, 'link'); break;
-    case 'tourney': Object.assign(r, { title: `Familienturnier: ${p.name || 'Turnier'}`, text: `Es geht los! Drei Rennen, ${p.days || 3} Tage lang. Jede zählt ihr bestes Ergebnis. Du findest es unter Ziele → Turnier.`, ico: 'trophy', go: 'turnier' }); refreshTourney(); break;
+    case 'tourney': Object.assign(r, { title: `Familienturnier: ${p.name || 'Turnier'}`, text: `Es geht los! Drei Rennen, ${p.days || 3} Tage lang. Es zählt immer das beste Ergebnis. Du findest es unter Ziele → Turnier.`, ico: 'trophy', go: 'turnier' }); refreshTourney(); break;
     case 'blitz': Object.assign(r, { title: `Blitz-Event: ${p.n || 'Überraschung'}`, text: `${(BLITZ_BY[p.id] || {}).d || ''} Mehr unter Ziele → Blitz.`, ico: 'sparkle', go: 'blitz' }); break;
     case 'gift': {
       const g = GIFTS.find(x => x.id === p.kind) || {}; r.title = `${f} schenkt dir: ${p.label || g.n || 'ein Geschenk'}`;
@@ -324,9 +324,9 @@ function applyInbox(it) {
     case 'coins': S.coins += Math.max(0, Math.min(5000, p.n | 0)); Object.assign(r, { title: `${f} schenkt dir ${fmt(p.n)} Münzen!`, ico: 'coin' }); break;
     case 'sticker': { const g = grantSticker(p.id); Object.assign(r, { title: `${f} schenkt dir einen Sticker!`, text: g && g.isNew ? 'Er ist neu in deinem Album!' : 'Den hattest du schon – jetzt hast du ihn doppelt zum Tauschen.', sticker: p.id, ico: 'book' }); break; }
     case 'letter': Object.assign(r, { title: `Ein Brief von ${f}`, letter: p, ico: 'letter' }); break;
-    case 'hearts': addCare(h, 'liebe', 5 * (p.n || 1)); Object.assign(r, { title: `${f} war auf deinem Hof!`, text: `Sie hat ${p.n || 1} Herzchen dagelassen. ${h.name} ist ganz gerührt.`, ico: 'visit' }); break;
-    case 'care': { const hh = S.horses[p.hid]; if (hh && ['futter', 'wasser', 'liebe'].includes(p.k)) addCare(hh, p.k, Math.min(30, p.v | 0) * gb); Object.assign(r, { title: `${f} hat sich um ${hh ? hh.name : 'dein Pferd'} gekümmert`, text: { futter: 'Sie hat gefüttert.', wasser: 'Sie hat frisches Wasser gebracht.', liebe: 'Sie hat lange gestreichelt.' }[p.k] || '', ico: 'heart' }); break; }
-    case 'ghostbeat': Object.assign(r, { title: `${f} hat deine Bestzeit geknackt!`, text: `In „${p.name}“ war sie schneller als dein Geist. Holst du sie dir zurück?`, ico: 'ghost', race: p.L }); break;
+    case 'hearts': addCare(h, 'liebe', 5 * (p.n || 1)); Object.assign(r, { title: `${f} war auf deinem Hof!`, text: `Auf dem Hof liegen ${p.n || 1} Herzchen für dich. ${h.name} ist ganz gerührt.`, ico: 'visit' }); break;
+    case 'care': { const hh = S.horses[p.hid]; if (hh && ['futter', 'wasser', 'liebe'].includes(p.k)) addCare(hh, p.k, Math.min(30, p.v | 0) * gb); Object.assign(r, { title: `${f} hat sich um ${hh ? hh.name : 'dein Pferd'} gekümmert`, text: { futter: 'Es gab frisches Futter.', wasser: 'Es gab frisches Wasser.', liebe: 'Es gab lange Streicheleinheiten.' }[p.k] || '', ico: 'heart' }); break; }
+    case 'ghostbeat': Object.assign(r, { title: `${f} hat deine Bestzeit geknackt!`, text: `„${p.name}“ gehört dir gerade nicht mehr. Holst du dir die Bestzeit zurück?`, ico: 'ghost', race: p.L }); break;
     case 'genes': S.genes.push({ def: p.def, name: p.name, from: f, t: now() }); Object.assign(r, { title: `${f} schenkt dir einen Zuchtgutschein`, text: `Du darfst ${p.name} für ein Fohlen nutzen. Du brauchst dafür einen Fohlenstall im Park.`, ico: 'foal' }); break;
     default: Object.assign(r, { title: `Post von ${f}` });
   }
@@ -340,7 +340,7 @@ function publicProfile() {
     name: S.player.name, girl: S.player.girl, avatar: S.player.avatar, eq: S.eq, custom: S.custom,
     active: { id: S.active, name: hs.name, def: hs.def },
     horses: Object.values(S.horses).slice(0, 40).map(h => ({ id: h.id, name: h.name, def: h.def, care: h.care, t: h.t, foal: h.foal ? foalProgress(h) : 0, bond: bondLevel(h), lvl: h.lvl, asc: h.asc })),
-    park: S.park, deko: S.deko.slice(-12), stars: Object.values(S.lv).reduce((a, b) => a + b, 0), maxL: S.maxL, tier: S.league.tier,
+    park: S.park, deko: S.deko.slice(-12), stars: Object.values(S.lv).reduce((a, b) => a + b, 0), maxL: S.maxL, maxC: cityOpen() ? S.maxC : -1, tier: S.league.tier,
     album: Object.keys(S.album), dups: Object.keys(S.album).filter(k => S.album[k] > 1), badges: Object.keys(S.badges).length,
     wishes: S.fr.wishes, league: leagueTotal(), streak: S.streak.n, v: APP_VERSION,
     rar: Object.fromEntries(Object.keys(S.eq).map(k => [k, rarOf(S.eq[k]) || 1])), gs: gearScore(), hero: S.hero.max, tower: S.tower.best,
