@@ -6,6 +6,22 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [2.7.0] – 2026-12-24
+
+Live zusammen reiten: Leni und Lucie können jetzt gleichzeitig gegeneinander oder als Team antreten, jede am eigenen Handy. Alle bisherigen Modi, Spielstände und die Datenbank bleiben unverändert.
+
+### Neu
+- **Zusammen reiten** im Tab „Freundin“: Ein grüner Punkt zeigt, ob die andere gerade da ist. Einladen, beide „Bereit“, gemeinsamer Countdown. Eine Einladung wartet bis zu 15 Minuten, falls die andere das Spiel noch nicht offen hat.
+- **Wettrennen:** gleiche Strecke, gleich schnelle Pferde, Windschatten, Ergebnis auf die Hundertstel, Siegezähler und Revanche.
+- **Bosspferd zu zweit:** ein gemeinsamer Lebensbalken, Schilde zuwerfen und der anderen aufhelfen.
+- **Teamlauf:** ein gemeinsamer Münztopf, nah beieinander zählen Münzen doppelt, drei Sterne für Ziel, Topf und gemeinsames Ankommen.
+- Belohnung: Münzen (die ersten 4 Runden am Tag voll, danach ein Viertel), Freundschaftspunkte und einmal am Tag eine Holztruhe. Sterne, Bestzeiten, Liga und Missionen zählen weiter nur in normalen Rennen.
+- Bei Funkloch oder gesperrtem Handy läuft das Rennen weiter. Bis zu 30 Sekunden kann man zurückkommen.
+
+### Technik
+- Live läuft über eine WebSocket-Verbindung (`/live`) auf demselben Port, ohne Zusatzpakete. Mit Caddy oder direkt im Heimnetz ist nichts zu tun. **Beim Reverse-Proxy der Synology** einmal den benutzerdefinierten Header „WebSocket“ anlegen, siehe README „Live zusammen reiten“.
+- Beide Handys brauchen dieselbe Version.
+
 ## [2.6.0] – 2026-12-24
 
 Echte Stimmen, echte Instrumente: Die 24 Landesmusiken klingen jetzt nach Menschen statt nach Computer. Die Stücke selbst, Spielstände und Datenbank bleiben unverändert.

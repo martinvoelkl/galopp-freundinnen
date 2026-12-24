@@ -46,7 +46,7 @@ Weil das Repository privat ist, ist auch das Image zunächst privat. Zwei Mögli
    - Pfad: `/docker/galopp-freundinnen`
    - Quelle: *docker-compose.yml erstellen* und den Inhalt von [`docker-compose.yml`](docker-compose.yml) einfügen.
 3. **Unbedingt** `GAME_PIN` auf einen eigenen Familien-Code ändern – ohne ihn kann sich niemand neu anmelden.
-4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v2.6.0 läuft auf Port 8080` (mit der Nummer deiner Version).
+4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v2.7.0 läuft auf Port 8080` (mit der Nummer deiner Version).
 
 Im Heimnetz ist das Spiel jetzt unter `http://<NAS-IP>:8095` erreichbar.
 
@@ -180,7 +180,7 @@ Fehlt die Einstellung, steht im Spiel „Live geht gerade nicht“. Alles andere
 
 | Tag | Inhalt |
 |---|---|
-| `2.6.0` | genau diese Version – **für die Synology empfohlen** |
+| `2.7.0` | genau diese Version – **für die Synology empfohlen** |
 | `2.2` / `2` | jeweils neueste Version innerhalb von 2.2.x bzw. 2.x |
 | `1.0.0` | die erste Version ohne Abenteuer-Tab |
 | `latest` | neueste veröffentlichte Version |
