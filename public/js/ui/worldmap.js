@@ -20,7 +20,7 @@ function mapNb(wi) { const f = i => i < 0 || i >= WORLDS.length ? null : { lock:
 function mapState(wi) { const L0 = wi * LPW, rel = worldReleased(wi), open = L0 <= S.maxL && rel; return { L0, open, lock: !rel ? 'fern' : !open ? 'zu' : '', H: open ? MAPH : MAPL, from: S.maxL >= L0 + LPW ? 1 : MAP_U[clamp(S.maxL - L0, 0, 4)] }; }
 function starsRow(n) { return `<span class="ss">${[0, 1, 2].map(j => `<span class="${j < n ? '' : 'off'}">${ico('star', '#ffd23f')}</span>`).join('')}</span>`; }
 function mapHTML() {
-  const W = mapW(), fp = NET.friend ? friendPub() : null, fl = fp && fp.maxL != null ? Math.min(fp.maxL, NLEV - 1) : -1; let h = `<div class="wmap" id="wmap" style="width:${W}px">`;
+  const W = mapW(), fls = {}; NET.friends.forEach((f, i) => { const m = f.public && f.public.maxL; if (m != null) { const l = Math.min(m, NLEV - 1); (fls[l] = fls[l] || []).push(i); } }); let h = `<div class="wmap" id="wmap" style="width:${W}px">`;
   WORLDS.forEach((w, wi) => {
     const st = mapState(wi), sg = mapSg(wi), nb = mapNb(wi), { L0, H } = st, stars = [0, 1, 2, 3, 4].reduce((a, i) => a + (S.lv[L0 + i] || 0), 0), rd = worldReleaseDay(wi), isNew = w.exp && !st.lock && rd && daysBetween(rd, dayKey()) < 7, R2 = L2[w.id], g = Object.assign({}, GR_FARM, R2 && R2.ground);
     h += `<section class="mpw ${st.lock}" data-wi="${wi}" style="height:${H}px;background:${g.soft ? g.soft[0] : g.meadow[0]}" aria-label="${esc(w.n)}"><img alt="" src="${PIX0}">`;
@@ -32,9 +32,10 @@ function mapHTML() {
     h += `<div class="msign ${sg > 0 ? 'l' : 'r'}" style="top:${Math.round(H * .428)}px">${head}<i>${ico('star', '#ffd23f')}${stars}/15</i>${isNew ? '<em>Neu!</em>' : ''}</div>`;
     for (let i = 0; i < LPW; i++) {
       const L = L0 + i, [x, y] = mapPt(wi, MAP_U[i], W, H, nb), n = S.lv[L] || 0, cur = L === S.maxL, off = L > S.maxL;
-      h += `<button class="mlv ${cur ? 'cur' : ''} ${n === 3 ? 'gold' : n ? 'done' : ''}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" data-a="lvl" data-v="${L}" ${off ? 'disabled' : ''} aria-label="Rennen ${i + 1}: ${esc(w.lv[i])}">${NET.ghosts[L] != null ? `<span class="gh">${ico('ghost')}</span>` : ''}<b>${off ? ico('lock') : i + 1}</b>${off ? '' : starsRow(n)}</button>`;
+      h += `<button class="mlv ${cur ? 'cur' : ''} ${n === 3 ? 'gold' : n ? 'done' : ''}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" data-a="lvl" data-v="${L}" ${off ? 'disabled' : ''} aria-label="Rennen ${i + 1}: ${esc(w.lv[i])}">${NET.friends.some(x => x.gh[L] != null) ? `<span class="gh">${ico('ghost')}</span>` : ''}<b>${off ? ico('lock') : i + 1}</b>${off ? '' : starsRow(n)}</button>`;
       if (cur) { const rt = x > W * .62 ? true : x < W * .38 ? false : sg < 0; h += `<canvas class="mme ${rt ? '' : 'flip'}" id="cv-mapme" width="288" height="264" style="left:${(x + (rt ? -76 : 76)).toFixed(1)}px;top:${(y + 9).toFixed(1)}px"></canvas>`; }
-      if (L === fl) h += `<span class="mfr" style="left:${(x + (x > W * .62 ? 38 : x < W * .38 ? -38 : sg * 38)).toFixed(1)}px;top:${(y - 26).toFixed(1)}px" title="${esc(NET.friend.name)}"><canvas id="cv-mapfr" width="96" height="96"></canvas><i>${esc(NET.friend.name)}</i></span>`;
+      // Freundinnen stehen neben ihrer Station, mehrere als kleine Gruppe
+      const g2 = (fls[L] || []).map(i => NET.friends[i]); if (g2.length) h += `<span class="mfr ${g2.length > 1 ? 'grp' : ''}" style="left:${(x + (x > W * .62 ? 38 : x < W * .38 ? -38 : sg * 38)).toFixed(1)}px;top:${(y - 26).toFixed(1)}px" title="${esc(friendNames(g2))}">${fls[L].map(i => `<canvas data-mfr="${i}" width="96" height="96"></canvas>`).join('')}<i>${esc(g2.length > 2 ? g2.length + ' Freundinnen' : friendNames(g2))}</i></span>`;
     }
     h += `</section>`;
   });
@@ -54,7 +55,7 @@ function mapStart() {
   // Nach einem gewonnenen Rennen läuft das Pferd zur nächsten Station
   if (me && mapLast >= 0 && mapLast === S.maxL - 1 && S.maxL % LPW) { const wi = Math.floor(S.maxL / LPW), st = mapState(wi), nb = mapNb(wi), i = S.maxL % LPW, a = mapPt(wi, MAP_U[i - 1], mapW(), st.H, nb), b = mapPt(wi, MAP_U[i], mapW(), st.H, nb), f = me.classList.contains('flip') ? ' scaleX(-1)' : ''; if (me.animate) me.animate([{ transform: `translate(${a[0] - b[0]}px,${a[1] - b[1]}px)${f}` }, { transform: `translate(0,0)${f}` }], { duration: 1500, delay: 350, fill: 'backwards', easing: 'cubic-bezier(.45,0,.4,1)' }); }
   mapLast = S.maxL;
-  const fr = $('cv-mapfr'); if (fr) drawGirl(fr.getContext('2d'), 48, 50, .86, lookFromPublic(friendPub()), { t: 1 });
+  document.querySelectorAll('[data-mfr]').forEach(e => drawGirl(e.getContext('2d'), 48, 50, .86, friendLook(NET.friends[+e.dataset.mfr]), { t: 1 }));
 }
 function mapToMe(smooth) { const e = document.querySelector('.mlv.cur') || document.querySelector('.mpw:last-child'); if (!e) return; const m = $('main'), y = e.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - m.clientHeight * .5; m.scrollTo({ top: Math.max(0, y), behavior: smooth ? 'smooth' : 'auto' }); }
 window.addEventListener('resize', () => { if (S && TAB === 'race' && G.mode === 'hub' && $('wmap') && Math.abs($('wmap').offsetWidth - mapW()) > 2) rerender(); });

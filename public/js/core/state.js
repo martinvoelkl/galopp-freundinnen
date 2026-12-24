@@ -118,7 +118,7 @@ function raceParams(hid, w, X) {
   }
   if (S.eq.pad === 'd6') p.airJ = Math.max(p.airJ, 1);
   activeSets().forEach(x => { if (x.full) p.coin *= 1 + x.s.coin; });
-  const fl = NET.friend ? friendLevel(NET.friendship.xp) : 0;
+  const bf = bestFriend(), fl = bf ? friendLevel(bf.xp) : 0; // die engste Freundschaft zählt
   p.friendCoin = fl * .03 * p.teamMul; p.carrotHelp = fl >= 2; if (fl >= 5) p.startShield = true; if (fl >= 8) p.startMagnet = true;
   if (S.buff) p.coin *= 1 + S.buff.v;
   if (S.boost) { p.startShield = true; p.startMagnet = true; }
@@ -248,7 +248,7 @@ function badgeValue(b) {
     case 'world': return worldDone(b.v) ? 1 : 0;
     case 'horses': return Object.keys(S.horses).length;
     case 'stickers': return albumCount();
-    case 'flevel': return NET.friend ? friendLevel(NET.friendship.xp) : 0;
+    case 'flevel': { const f = bestFriend(); return f ? friendLevel(f.xp) : 0; }
     case 'items': return Object.keys(S.owned).length;
     case 'built': return Object.values(S.park).filter(l => l > 0).length;
     case 'maxed': return BUILD.filter(b2 => (S.park[b2.id] || 0) >= b2.max).length;
@@ -272,22 +272,29 @@ function checkBadges() {
 }
 
 // ---------- Freundschafts-Meilensteine ----------
+// Die großen Geschenke gibt es einmal, für die Stufe der engsten Freundschaft. Jede weitere Freundschaft feiert ihre Stufen mit einem kleinen.
 function checkFriendMilestones() {
-  if (!S || !NET.friend) return;
-  const l = friendLevel(NET.friendship.xp), f = lookFromPublic(NET.friend.public || { name: NET.friend.name });
-  while (S.fr.claimed < l) {
-    S.fr.claimed++; const g = FGIFT[S.fr.claimed];
-    if (g.t === 'coins') S.coins += g.v; if (g.t === 'gems') S.gems += g.v;
-    if (g.t === 'item') { ownItem(g.v); if (g.gems) S.gems += g.gems; }
-    if (g.t === 'horse' && !Object.values(S.horses).some(h => h.def.market === g.v)) { const id = 'h' + (++S.hseq); S.horses[id] = newHorseState(id, defFromMarket(HORSE[g.v])); S.horses[id].gift = 1; }
-    const lvl = S.fr.claimed;
-    modal(`<div class="center"><div class="duo"><canvas class="g1" width="180" height="180"></canvas><canvas class="g2" width="180" height="180"></canvas></div>
-      <h2>Freundschaft Stufe ${lvl}!</h2><p class="muted">Du und ${esc(f.n)} seid ein super Team. Ihr beide bekommt:</p>
-      <div class="card row" style="justify-content:center"><span class="ic">${g.t === 'coins' ? ico('coin') : g.t === 'gems' ? ico('gem') : g.t === 'item' ? itemIco(ITEMS[g.v]) : ico('heart', '#ff5fa2')}</span><b class="f" style="font-size:19px">${esc(g.d)}</b></div>
-      <div class="acts"><button class="btn" data-m="ok">Danke!</button></div></div>`,
-      { open: m => { drawGirl(m.querySelector('.g1').getContext('2d'), 90, 86, .85, meLook(), { t: 1 }); drawGirl(m.querySelector('.g2').getContext('2d'), 90, 86, .85, f, { t: 1 }); } });
-    SFX.win();
-  }
+  if (!S || !NET.friends.length) return;
+  if (!S.fr.lv) { const f = NET.friends[0]; S.fr.lv = { [f.id]: Math.min(S.fr.claimed, friendLevel(f.xp)) }; } // Stand aus der Zeit mit nur einer Freundin
+  let any = false;
+  NET.friends.forEach(fr => {
+    const l = friendLevel(fr.xp), f = lookFromPublic(fr.public || { name: fr.name });
+    while ((S.fr.lv[fr.id] || 0) < l) {
+      const lvl = S.fr.lv[fr.id] = (S.fr.lv[fr.id] || 0) + 1; let g; any = true;
+      if (lvl > S.fr.claimed) {
+        S.fr.claimed = lvl; g = FGIFT[lvl];
+        if (g.t === 'coins') S.coins += g.v; if (g.t === 'gems') S.gems += g.v;
+        if (g.t === 'item') { ownItem(g.v); if (g.gems) S.gems += g.gems; }
+        if (g.t === 'horse' && !Object.values(S.horses).some(h => h.def.market === g.v)) { const id = 'h' + (++S.hseq); S.horses[id] = newHorseState(id, defFromMarket(HORSE[g.v])); S.horses[id].gift = 1; }
+      } else { g = { t: 'coins', v: 100 * lvl, d: `${fmt(100 * lvl)} Münzen` }; S.coins += g.v; }
+      modal(`<div class="center"><div class="duo"><canvas class="g1" width="180" height="180"></canvas><canvas class="g2" width="180" height="180"></canvas></div>
+        <h2>Freundschaft Stufe ${lvl}!</h2><p class="muted">Du und ${esc(fr.name)} seid ein super Team. Du bekommst:</p>
+        <div class="card row" style="justify-content:center"><span class="ic">${g.t === 'coins' ? ico('coin') : g.t === 'gems' ? ico('gem') : g.t === 'item' ? itemIco(ITEMS[g.v]) : ico('heart', '#ff5fa2')}</span><b class="f" style="font-size:19px">${esc(g.d)}</b></div>
+        <div class="acts"><button class="btn" data-m="ok">Danke!</button></div></div>`,
+        { open: m => { drawGirl(m.querySelector('.g1').getContext('2d'), 90, 86, .85, meLook(), { t: 1 }); drawGirl(m.querySelector('.g2').getContext('2d'), 90, 86, .85, f, { t: 1 }); } });
+    }
+  });
+  if (any) SFX.win();
   checkBadges(); save();
 }
 

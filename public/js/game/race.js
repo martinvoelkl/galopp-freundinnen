@@ -57,14 +57,31 @@ function genLevel(L, gemC, I, X) {
 }
 const sec1 = s => s.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s';
 const raceT = t => t < 60 ? sec1(t) : `${Math.floor(t / 60)}:${(t % 60).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1, minimumIntegerDigits: 2 })} min`;
-// Bestzeiten-Duell: meine Zeit neben der Bestzeit der Freundin
-function timeDuel(L, mine, prev) {
-  const fr = NET.friend && NET.ghosts[L], row = (n, t, win) => `<div class="tdu ${win ? 'win' : ''}"><span>${esc(n)}</span><b>${t ? raceT(t) : '–'}</b></div>`; if (!mine && fr == null) return '';
-  const d = fr != null && mine ? Math.abs(mine - fr) : 0, now2 = prev !== undefined, name = NET.friend ? NET.friend.name : '';
+// Bestzeiten: bei einer Freundin das Duell, bei mehreren die Rangliste der Strecke
+function timeDuel(L, mine, prev, gid) {
+  const all = friendTimes(L); if (all.length > 1) return timeRank(L, mine, prev, gid);
+  const fr = all.length ? all[0].t : null, row = (n, t, win) => `<div class="tdu ${win ? 'win' : ''}"><span>${esc(n)}</span><b>${t ? raceT(t) : '–'}</b></div>`; if (!mine && fr == null) return '';
+  const d = fr != null && mine ? Math.abs(mine - fr) : 0, now2 = prev !== undefined, name = all.length ? all[0].f.name : '';
   const txt = fr != null ? (!mine ? `Schaffst du es schneller als ${esc(name)}?` : d < .05 ? 'Genau gleich schnell!' : mine < fr ? `Du ${now2 ? 'warst' : 'bist'} ${sec1(d)} schneller als ${esc(name)}!` : `${esc(name)} ${now2 ? 'war' : 'ist'} ${sec1(d)} schneller. ${now2 ? 'Gleich nochmal?' : 'Holst du sie ein?'}`) : '';
-  const best = now2 ? (!prev ? 'Deine erste Zeit auf dieser Strecke' : mine < prev - .049 ? `Neue Bestzeit! ${sec1(prev - mine)} schneller als bisher` : `Deine Bestzeit: ${raceT(prev)}`) : '';
-  return `<div class="tduel"><div class="tdus">${row(now2 ? 'Deine Zeit' : 'Deine Bestzeit', mine, fr != null && mine && mine < fr - .049)}${fr != null ? row(`Bestzeit von ${name}`, fr, !mine || fr < mine - .049) : ''}</div>${txt ? `<p>${txt}</p>` : ''}${best ? `<p class="muted small">${best}</p>` : ''}</div>`;
+  return `<div class="tduel"><div class="tdus">${row(now2 ? 'Deine Zeit' : 'Deine Bestzeit', mine, fr != null && mine && mine < fr - .049)}${fr != null ? row(`Bestzeit von ${name}`, fr, !mine || fr < mine - .049) : ''}</div>${txt ? `<p>${txt}</p>` : ''}${bestTxt(mine, prev)}</div>`;
 }
+function bestTxt(mine, prev) { const t = prev === undefined ? '' : !prev ? 'Deine erste Zeit auf dieser Strecke' : mine < prev - .049 ? `Neue Bestzeit! ${sec1(prev - mine)} schneller als bisher` : `Deine Bestzeit: ${raceT(prev)}`; return t ? `<p class="muted small">${t}</p>` : ''; }
+// Alle Bestzeiten einer Strecke, die schnellste zuerst. Gleiche Zeiten (auf die Zehntelsekunde) teilen sich den Platz.
+function timeRows(L, best) {
+  const l = friendTimes(L).map(x => ({ n: x.f.name, t: x.t, f: x.f })); if (best) l.push({ n: 'Du', t: best, me: 1 });
+  l.sort((a, b) => a.t - b.t || (a.me ? -1 : 1)); l.forEach((x, i) => { x.p = i && Math.round(x.t * 10) === Math.round(l[i - 1].t * 10) ? l[i - 1].p : i + 1; }); return l;
+}
+// Mit gid (vor dem Rennen) kann man antippen, wer als Geist mitreitet
+const timeList = (rows, gid) => `<div class="trank">${rows.map(x => { const t = gid && x.f ? 'button' : 'div'; return `<${t} class="${x.me ? 'me' : ''}${t === 'button' && x.f.id === gid ? 'on' : ''}" ${t === 'button' ? `data-m="ghost" data-v="${x.f.id}"` : ''}><i class="p${x.p}">${x.p}</i><span>${esc(x.n)}</span>${t === 'button' ? `<em>${ico('ghost')}</em>` : ''}<b>${raceT(x.t)}</b></${t}>`; }).join('')}</div>`;
+function timeRank(L, mine, prev, gid) {
+  const now2 = prev !== undefined, best = now2 ? (prev ? Math.min(prev, mine) : mine) : mine, rows = timeRows(L, best), i = rows.findIndex(x => x.me), up = i > 0 ? rows.slice(0, i).reverse().find(x => x.p < rows[i].p) : null; let t;
+  if (!best) t = `Du hast hier noch keine Zeit. Wen holst du dir zuerst?`;
+  else if (now2 && prev && mine < prev && rows[i].p < timeRows(L, prev).find(x => x.me).p) t = `Von Platz ${timeRows(L, prev).find(x => x.me).p} auf Platz ${rows[i].p}!`;
+  else t = up ? `${esc(up.n)} ist ${sec1(best - up.t)} schneller. ${now2 ? 'Gleich nochmal?' : 'Holst du sie ein?'}` : rows.length > 1 && rows[1].p > 1 ? `Du bist die Schnellste, ${sec1(rows[1].t - best)} vor ${esc(rows[1].n)}!` : 'Ihr teilt euch den ersten Platz!';
+  return `<div class="tduel">${now2 ? `<div class="tdus"><div class="tdu ${!prev || mine < prev - .049 ? 'win' : ''}"><span>Deine Zeit</span><b>${raceT(mine)}</b></div></div>` : ''}${timeList(rows, gid)}<p>${t}</p>${gid ? `<p class="muted small">Tippe an, wer als Geist mitreitet ${ico('ghost')}</p>` : bestTxt(mine, prev)}</div>`;
+}
+// Wer reitet als Geist mit? Die Nächstschnellere. Bist du vorne, die engste Verfolgerin.
+function ghostPick(L, mine) { const l = friendTimes(L); if (!l.length) return null; if (!mine) return l[l.length - 1].f.id; const up = l.filter(x => x.t < mine); return (up.length ? up[up.length - 1] : l[0]).f.id; }
 function rivalLook(seed) {
   const hairs = [['#2a1a10', '#1a100a'], ['#c0392b', '#8e2a20'], ['#f2d27a', '#d9b04a'], ['#7a4a2b', '#5a3018'], ['#111111', '#000000']];
   const tops = ['#3d8bd9', '#ff9f43', '#7b61ff', '#3cc46b', '#e63946', '#2bb3a3'];
@@ -154,11 +171,12 @@ async function startRace(L, ghostRaw, X) {
     { name: I.ev ? 'Emma' : I.w.rivals[1], x: -120, v: I.r2, look: r2, lane: -38, ph: 3, col: '#7b61ff' }
   ];
   let ghost = null;
-  if (ghostRaw && NET.friend) {
-    const g = decodeGhost(ghostRaw.data), pub = NET.friend.public || {};
+  const gf = ghostRaw && friendBy(ghostRaw.f);
+  if (gf) {
+    const g = decodeGhost(ghostRaw.data), pub = gf.public || {};
     if (g && g.px.length > 3) {
       const fh = pub.active && pub.active.def ? pub.active.def : HORSE.hafi;
-      ghost = { name: NET.friend.name, ghost: g, time: ghostRaw.time, x: 0, look: { h: fh, girl: lookFromPublic(pub), eq: clothFrom(pub.eq || START_EQ, pub.rar), gear: gearFrom(pub.eq || START_EQ, pub.custom, pub.rar) }, lane: -14, ph: 1, col: '#ff5fa2', friend: true };
+      ghost = { name: gf.name, fid: gf.id, ghost: g, time: ghostRaw.time, x: 0, look: { h: fh, girl: lookFromPublic(pub), eq: clothFrom(pub.eq || START_EQ, pub.rar), gear: gearFrom(pub.eq || START_EQ, pub.custom, pub.rar) }, lane: -14, ph: 1, col: '#ff5fa2', friend: true };
       rivals.unshift(ghost);
     }
   }
@@ -342,7 +360,7 @@ function updRace(dt) {
     if (it.got || Math.abs(it.x - cxp) > 30 || it.y < R.y - 10 || it.y > R.y + 105) continue;
     it.got = true; const lv = S.pu;
     if (it.t === 'gem') { R.gems++; SFX.gem(); float('Edelstein!', '#8af0e4', 30, 1); }
-    if (it.t === 'carrot') { R.st = Math.min(P.stMax, R.st + P.stMax * (.35 + lv.carrot * .12)); R.exh = false; SFX.power(); float(it.gift ? `Danke, ${NET.friend ? NET.friend.name : 'Freundin'}!` : 'Karotte: Ausdauer!', '#ffb36b', 30, 1); }
+    if (it.t === 'carrot') { R.st = Math.min(P.stMax, R.st + P.stMax * (.35 + lv.carrot * .12)); R.exh = false; SFX.power(); float(it.gift ? `Danke, ${(bestFriend() || { name: 'Freundin' }).name}!` : 'Karotte: Ausdauer!', '#ffb36b', 30, 1); }
     const pm = P.pumul || 1, pp = P.pud || 0;
     if (it.t === 'magnet') { R.mag = (6 + lv.magnet * 2 + pp) * pm; R.pups++; SFX.power(); float('Magnet!', '#ff8fbf', 30, 1); }
     if (it.t === 'double') { R.dbl = (7 + lv.double * 2 + pp) * pm; R.pups++; SFX.power(); float('Doppelte Münzen!', '#ffd23f', 30, 1); }
@@ -353,7 +371,7 @@ function updRace(dt) {
   }
   updShots(dt); emitTrail(dt);
   if (R.fogT > 0) R.fogT -= dt;
-  if (P.carrotHelp && !R.help && R.px > R.len * .45) { R.help = true; R.items.push({ x: R.px + 320, y: 50, t: 'carrot', gift: 1 }); float(`${NET.friend ? NET.friend.name : 'Deine Freundin'} wirft dir eine Karotte zu!`, '#ffd1e3', 40, 1); }
+  if (P.carrotHelp && !R.help && R.px > R.len * .45) { R.help = true; R.items.push({ x: R.px + 320, y: 50, t: 'carrot', gift: 1 }); float(`${(bestFriend() || { name: 'Deine Freundin' }).name} wirft dir eine Karotte zu!`, '#ffd1e3', 40, 1); }
   R.rivals.forEach((r, i) => {
     if (r.special) { updSpecial(r, dt); return; }
     if (r.net) { updNet(r, dt); return; }
@@ -565,7 +583,7 @@ function hudRace(c) {
 // ---------- Ergebnis ----------
 function finishRace() {
   if (R.X) return finishSpecial();
-  const I = R.I, ok = !R.over, hs = horseState(), fname = NET.friend ? NET.friend.name : null;
+  const I = R.I, ok = !R.over, hs = horseState();
   const lines = []; let total = 0;
   const add = (n, v) => { v = Math.round(v); if (!v) return; lines.push([n, v]); total += v; };
   add(`Münzen gesammelt (${R.coinN}/${R.nCoins})`, R.coinV);
@@ -590,7 +608,10 @@ function finishRace() {
     track('stars', stars);
     // Bestzeit & Geist
     R.prevB = S.best[R.L] || 0; if (!S.best[R.L] || R.finT < S.best[R.L]) { S.best[R.L] = Math.round(R.finT * 100) / 100; uploadGhost(R.L, R.finT, encodeGhost(R.gx, R.gy)); }
-    if (R.ghost && R.finT < R.ghost.time) { ghostWin = true; track('ghostWins'); sendToFriend('ghostbeat', { L: R.L, name: I.name }).catch(() => { }); }
+    // Post für alle, die ich gerade überholt habe
+    const beat = new Set(friendTimes(R.L).filter(x => R.finT < x.t && (!R.prevB || R.prevB >= x.t)).map(x => x.f.id));
+    if (R.ghost && R.finT < R.ghost.time) { ghostWin = true; track('ghostWins'); beat.add(R.ghost.fid); }
+    beat.forEach(id => sendToFriend('ghostbeat', { L: R.L, name: I.name }, id).catch(() => { }));
     // Liga
     const lr = leagueRaces(), li = lr.indexOf(R.L);
     if (li >= 0) { const pts = leaguePoints(R.coinV, R.place, stars); if (pts > S.league.best[li]) S.league.best[li] = pts; if (!S.league.won && leagueTotal() >= LEAGUE[S.league.tier].need) { S.league.won = true; cup = LEAGUE[S.league.tier]; const c2 = 500 * (S.league.tier + 1); S.coins += c2; S.gems += S.league.tier + 1; S.league.tier = Math.min(LEAGUE.length - 1, S.league.tier + 1); track('cups'); addTrophy('liga', `Wochenpokal Liga ${cup.n}`); cup = { n: cup.n, coins: c2, gems: S.league.tier }; } }

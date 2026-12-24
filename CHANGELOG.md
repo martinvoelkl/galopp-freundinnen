@@ -6,6 +6,30 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [2.8.0] – 2026-12-24
+
+Mehrere Freundschaften: Bisher war jede mit genau einer Freundin verbunden, jetzt sind bis zu fünf möglich. Wer schon verbunden ist, bleibt es und behält alles.
+
+### Neu
+- **Bis zu fünf Freundinnen:** Im Tab „Freundin“ stehen oben alle nebeneinander, mit grünem Punkt, wenn sie gerade da sind, und Zahl für neue Nachrichten. „Neue“ öffnet das Fenster für den Code.
+- **Anfrage und Zusage:** Der Code allein genügt nicht mehr, die andere muss zustimmen. Eine Absage erfährt man nicht. Nur die allererste Freundschaft klappt wie bisher sofort, wenn beide noch keine haben.
+- **Alles für jede einzeln:** Chat, Post, Tausch, gemeinsames Abenteuer, Team-Ziel, Freundschaftsstücke und Freundschaftsstufe gehören immer nur den beiden.
+- **Bestzeiten-Rangliste:** Vor und nach jedem Rennen steht, wer auf der Strecke die Schnellste ist. Vor dem Start tippt man an, wer als Geist mitreitet. Alle Strecken zeigt Abenteuer → Rangliste → Bestzeiten.
+- **Live zusammen reiten** geht mit jeder Freundin, immer zu zweit. Die Einladung sagt, von wem sie kommt.
+- Weltkarte, Liga und Doppel-Ziel zeigen alle Freundinnen.
+- `MAX_FRIENDS` legt die Höchstzahl fest (Standard 5, `1` = wie früher).
+
+### Damit es fair bleibt
+- Die großen Geschenke der Freundschaftsstufen gibt es weiter nur einmal. Jede weitere Freundschaft bringt pro Stufe Münzen. Der Bonus im Rennen richtet sich nach der engsten Freundschaft.
+- Abenteuer: drei Versuche am Tag für alle zusammen. Die Abenteuertruhe gibt es einmal pro Woche, für jedes weitere geschaffte Abenteuer eine Goldtruhe. Beim Team-Ziel gibt es die große Belohnung einmal, danach eine kleine.
+- Geschenke: drei am Tag pro Freundin, höchstens sechs zusammen. Einen Traumsplitter am Tag kann man verschenken und höchstens zwei bekommen.
+
+### Behoben
+- Löst jemand eine Verbindung, kommen Sachen aus offenen Tauschangeboten per Post zurück.
+- Abenteuer-Punkte, die ohne Verbindung liegen geblieben sind, zählen später beim richtigen Abenteuer.
+
+Die Datenbank bekommt beim ersten Start zwei neue Tabellen, vorhandene Daten bleiben unverändert. Ein Zurück auf 2.7.2 ist möglich, dann zählt wieder nur die erste Freundschaft. Mit nur einer Freundin laufen alle Rennen genau wie in 2.7.2.
+
 ## [2.7.2] – 2026-12-24
 
 Die Gegnerinnen waren in 2.7.1 immer noch zu schwach, sobald man viel Turbo ritt. Jetzt richten sie sich nach der echten Leistung.

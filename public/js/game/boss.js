@@ -183,7 +183,7 @@ function finishSpecial() {
     if (!win) body += `<p class="muted center small">Du kannst es so oft versuchen, wie du willst. Talente und bessere Ausrüstung machen den Turm leichter.</p>`;
   }
   if (X.kind === 'raid') {
-    const dmg = Math.round(R.dmg + (ok ? 250 : 0) + R.coinN * 2 + (ok && !R.crashes ? 150 : 0)) + (S.raidPend || 0);
+    const dmg = Math.round(R.dmg + (ok ? 250 : 0) + R.coinN * 2 + (ok && !R.crashes ? 150 : 0)) + raidPend(X.rs.f);
     track('raidhit'); title = `${fmt(dmg)} Abenteuer-Punkte!`;
     body += `<div class="card" id="raidres"><p class="center muted" style="margin:0">Wird an das Abenteuer geschickt …</p></div>`;
     raidSend(dmg);
@@ -206,16 +206,19 @@ function finishSpecial() {
       }
     });
 }
+// Punkte, die ohne Verbindung liegen geblieben sind – für jedes Abenteuer einzeln
+const raidPend = f => ((S.raidP || {})[f || '-'] || 0) + (S.raidPend || 0);
 async function raidSend(dmg) {
+  const f = R.X.rs.f || null, fr1 = friendBy(f), pend = v => { S.raidPend = 0; S.raidP = Object.assign({}, S.raidP, { [f || '-']: v }); save(); };
   const el = () => document.getElementById('raidres');
   try {
-    const r = await api('POST', '/api/raid/hit', { dmg, week: R.X.rs.week });
-    S.raidPend = 0; NET.raid = r.raid; save();
+    const r = await api('POST', '/api/raid/hit', { dmg, week: R.X.rs.week, f });
+    pend(0); if (fr1) fr1.raid = r.raid; if (!NET.friend || NET.friend.id === f) NET.raid = r.raid; NET.raidLeft = r.left;
     const rs = r.raid, me = rs.dmg.me || 0, fr = rs.dmg.friend || 0;
     if (el()) el().innerHTML = `<b>${esc(RAID[rs.boss].n)}</b><div class="bar raidbar"><i style="width:${(1 - rs.hp / rs.max) * 100}%"></i></div>
-      <p class="small" style="margin:6px 0 0">${rs.hp > 0 ? `Noch ${fmt(rs.hp)} von ${fmt(rs.max)} Punkten.` : '<b>Geschafft!</b> Holt euch die Abenteuertruhe im Tab „Abenteuer“.'}<br>Du: ${fmt(me)}${NET.friend ? ` · ${esc(NET.friend.name)}: ${fmt(fr)}` : ''} · heute noch ${r.left} Versuch${r.left === 1 ? '' : 'e'}</p>`;
+      <p class="small" style="margin:6px 0 0">${rs.hp > 0 ? `Noch ${fmt(rs.hp)} von ${fmt(rs.max)} Punkten.` : '<b>Geschafft!</b> Holt euch die Abenteuertruhe im Tab „Abenteuer“.'}<br>Du: ${fmt(me)}${fr1 ? ` · ${esc(fr1.name)}: ${fmt(fr)}` : ''} · heute noch ${r.left} Versuch${r.left === 1 ? '' : 'e'}</p>`;
   } catch (e) {
-    if (!e.status || e.status >= 500) { S.raidPend = dmg; save(); }
+    if (!e.status || e.status >= 500) pend(dmg);
     if (el()) el().innerHTML = `<p class="center small" style="margin:0">${e.offline ? 'Gerade keine Verbindung – deine Punkte werden beim nächsten Abenteuer mitgeschickt.' : esc(e.message)}</p>`;
   }
 }

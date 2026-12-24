@@ -62,21 +62,28 @@ function viewTower() {
 }
 // ---------- Gemeinsames Abenteuer ----------
 let raidT = 0;
-async function refreshRaid() { if (!NET.token) return null; try { const r = await api('GET', '/api/raid'); NET.raid = r.raid; NET.raidLeft = r.left; return r; } catch (e) { return null; } }
-function raidKey(rs) { return rs.week + ':' + rs.boss + ':' + rs.tier; }
+async function refreshRaid() {
+  if (!NET.token) return null; const f = NET.friend;
+  try { const r = await api('GET', '/api/raid' + forFriend(f)), x = friendBy(r.raid.f); if (x) x.raid = r.raid; NET.raidLeft = r.left; if ((NET.friend ? NET.friend.id : null) === r.raid.f) NET.raid = r.raid; return r; } catch (e) { return null; }
+}
+// Mit jeder Freundin gibt es ein eigenes Abenteuer. Schlüssel ohne Namen stammen aus der Zeit mit nur einer Freundin.
+function raidKey(rs) { return rs.week + ':' + rs.boss + ':' + rs.tier + (rs.f ? ':' + rs.f : ''); }
+const raidGot = rs => !!(S.raidC[raidKey(rs)] || (rs.f && NET.friends[0] && NET.friends[0].id === rs.f && S.raidC[raidKey(Object.assign({}, rs, { f: null }))]));
+const raidOpen = rs => !!(rs && rs.hp <= 0 && rs.dmg.me > 0 && !raidGot(rs));
+const raidFirst = rs => !Object.keys(S.raidC).some(k => k.startsWith(rs.week + ':'));
 function viewRaid() {
   if (!NET.token) return `<div class="card"><p>Gemeinsame Abenteuer laufen über den Spiel-Server. Sobald das Handy wieder online ist, geht es weiter.</p></div>`;
   if (S.maxL < 5) return `<div class="card center"><b>Bald geht es los</b><p class="muted small">Schaffe zuerst alle fünf Rennen auf dem Bauernhof. Dann könnt ihr jede Woche gemeinsam ein riesiges Zauberpferd aufhalten.</p></div>`;
-  const rs = NET.raid; if (!rs) return `<div class="card center"><p class="muted">Abenteuer wird geladen …</p></div>`;
-  const rd = RAID[rs.boss], me = rs.dmg.me || 0, fr = rs.dmg.friend || 0, done = rs.hp <= 0, claimed = S.raidC[raidKey(rs)], f = NET.friend;
-  let o = `<div class="raidc" style="--rc:${rd.col}"><canvas id="cv-raid"></canvas><div class="rlbl"><span class="small">Abenteuer dieser Woche · Stufe ${rs.tier + 1}</span><b class="f">${esc(rd.n)}</b></div></div>
+  const top = friendPicker(x => raidOpen(x.raid)), rs = NET.raid; if (!rs) return `${top}<div class="card center"><p class="muted">Abenteuer wird geladen …</p></div>`;
+  const rd = RAID[rs.boss], me = rs.dmg.me || 0, fr = rs.dmg.friend || 0, done = rs.hp <= 0, claimed = raidGot(rs), f = NET.friend;
+  let o = `${top}<div class="raidc" style="--rc:${rd.col}"><canvas id="cv-raid"></canvas><div class="rlbl"><span class="small">Abenteuer dieser Woche · Stufe ${rs.tier + 1}</span><b class="f">${esc(rd.n)}</b></div></div>
     <div class="card" style="margin-top:10px"><p style="margin:0 0 8px">${esc(rd.d)}</p>
     <div class="bar raidbar" style="height:16px"><i class="me" style="width:${Math.min(100, me / rs.max * 100)}%"></i><i class="fr" style="width:${Math.min(100, fr / rs.max * 100)}%"></i></div>
     <div class="row small" style="margin-top:6px"><span><i class="dotc me"></i>Du: <b>${fmt(me)}</b></span>${f ? `<span><i class="dotc fr"></i>${esc(f.name)}: <b>${fmt(fr)}</b></span>` : ''}<span class="grow"></span><span>${done ? '<b>Geschafft!</b>' : `noch ${fmt(rs.hp)} / ${fmt(rs.max)}`}</span></div>
-    ${done ? (claimed ? `<p class="muted small" style="margin:10px 0 0">Eure Truhe ist abgeholt. Nächste Woche wartet ein neues Abenteuer – noch ein bisschen stärker.</p>` : me > 0 ? `<button class="btn sun wide" style="margin-top:10px" data-a="raidclaim">${ico('chest')} Abenteuertruhe abholen</button>` : `<p class="muted small" style="margin:10px 0 0">${f ? esc(f.name) + ' hat' : 'Ihr habt'} es geschafft! Reite nächste Woche mit, dann gibt es auch für dich eine Truhe.</p>`)
+    ${done ? (claimed ? `<p class="muted small" style="margin:10px 0 0">Eure Truhe ist abgeholt. Nächste Woche wartet ein neues Abenteuer – noch ein bisschen stärker.</p>` : me > 0 ? `<button class="btn sun wide" style="margin-top:10px" data-a="raidclaim">${ico('chest')} ${raidFirst(rs) ? 'Abenteuertruhe' : 'Goldtruhe'} abholen</button>` : `<p class="muted small" style="margin:10px 0 0">${f ? esc(f.name) + ' hat' : 'Ihr habt'} es geschafft! Reite nächste Woche mit, dann gibt es auch für dich eine Truhe.</p>`)
       : `<button class="btn wide" style="margin-top:10px" data-a="raidgo" ${NET.raidLeft > 0 ? '' : 'disabled'}>Losreiten! (heute noch ${NET.raidLeft || 0} Versuch${NET.raidLeft === 1 ? '' : 'e'})</button>`}
     </div>
-    <p class="muted small" style="margin:10px 2px">${f ? `Ihr teilt euch das Abenteuer: Jede Punktzahl von dir und ${esc(f.name)} zählt zusammen. Wer mitgeritten ist, bekommt eine Abenteuertruhe mit Einhornhaar und der Chance auf Teile vom ${esc(rd.set[0])}.` : 'Verbinde dich mit deiner Freundin – dann teilt ihr euch das Abenteuer und schafft es doppelt so schnell!'}</p>
+    <p class="muted small" style="margin:10px 2px">${f ? `Ihr teilt euch das Abenteuer: Jede Punktzahl von dir und ${esc(f.name)} zählt zusammen. Wer mitgeritten ist, bekommt eine Abenteuertruhe mit Einhornhaar und der Chance auf Teile vom ${esc(rd.set[0])}.${NET.friends.length > 1 ? ' Mit jeder Freundin gibt es ein eigenes Abenteuer. Deine drei Versuche am Tag verteilst du, wie du magst. Die Abenteuertruhe gibt es einmal pro Woche, für jedes weitere geschaffte Abenteuer eine Goldtruhe.' : ''}` : 'Verbinde dich mit deiner Freundin – dann teilt ihr euch das Abenteuer und schafft es doppelt so schnell!'}</p>
     <h3 class="sub">${esc(rd.set[0])}</h3><div class="items">${rd.items.map(id => { const it = ITEMS[id], r = rarOf(id); return `<button class="item ${r ? 'r' + r : ''}" data-a="itemview" data-v="${id}"><span class="ii">${itemIco(it)}</span><b>${esc(it.n)}</b>${r ? rarTag(r) : '<span class="muted small">Abenteuer-Beute</span>'}</button>`; }).join('')}</div>
     <p class="foot">Mit 3 Teilen: +3 auf alle Werte · Komplett: +6 auf alle Werte, +12 % Münzen und +10 % Beute-Glück</p>`;
   return o;
@@ -215,14 +222,16 @@ function npcBoard() {
   WORLDS.slice(0, 10).forEach((w, i) => { const hsh = hash(i * 31 + d.getMonth() * 7); out.push({ name: w.rivals[0], npc: w.land, season: Math.round(day * (160 + hsh * 260)), tower: Math.round(4 + hsh * 38 + day * .6), gs: Math.round(120 + hsh * 520 + day * 4), bosses: Math.round(hsh * 14) }); });
   return out;
 }
+const boardChips = () => [['season', 'Saison'], ['zeit', 'Bestzeiten'], ['tower', 'Sternenturm'], ['gs', 'Ausrüstung'], ['bosses', 'Bosspferde']].map(([k, n]) => `<button class="chip ${SUB.board === k ? 'on' : ''}" data-a="boardsub" data-v="${k}">${n}</button>`).join('');
 function viewBoard() {
+  if (SUB.board === 'zeit') return `<div class="chips">${boardChips()}</div>${bestAllHtml()}`;
   const sub = SUB.board, key = { season: 'season', tower: 'tower', gs: 'gs', bosses: 'bosses' }[sub];
   const meRow = { name: S.player.name, me: 1, season: S.season.xp, tower: S.tower.best, gs: gearScore(), bosses: rpgBadgeValue('bossKinds'), avatar: S.player.avatar };
-  const players = ((boardData && boardData.players) || []).filter(p => p.id !== NET.id).map(p => ({ name: p.name, season: p.season, tower: p.tower, gs: p.gs, bosses: p.bosses, avatar: p.avatar, friend: NET.friend && p.id === NET.friend.id }));
+  const players = ((boardData && boardData.players) || []).filter(p => p.id !== NET.id).map(p => ({ name: p.name, season: p.season, tower: p.tower, gs: p.gs, bosses: p.bosses, avatar: p.avatar, friend: !!friendBy(p.id) }));
   const rows = [meRow, ...players, ...npcBoard()].sort((a, b) => (b[key] || 0) - (a[key] || 0));
   const unit = { season: 'Punkte', tower: 'Etage', gs: 'Wert', bosses: 'Bosse' }[sub];
-  let o = `<div class="chips">${[['season', 'Saison'], ['tower', 'Sternenturm'], ['gs', 'Ausrüstung'], ['bosses', 'Bosspferde']].map(([k, n]) => `<button class="chip ${sub === k ? 'on' : ''}" data-a="boardsub" data-v="${k}">${n}</button>`).join('')}</div>`;
-  o += `<div class="board">${rows.slice(0, 14).map((r, i) => `<div class="brow ${r.me ? 'me' : r.friend ? 'fr' : ''}"><span class="rk ${i < 3 ? 'top' + i : ''}">${i + 1}</span><span class="grow"><b>${esc(r.name)}</b>${r.npc ? `<span class="muted small"> · ${esc(r.npc)} (Computer)</span>` : r.me ? '<span class="muted small"> · du</span>' : r.friend ? '<span class="muted small"> · deine Freundin</span>' : ''}</span><b class="f">${fmt(r[key] || 0)}</b><span class="muted small">${unit}</span></div>`).join('')}</div>`;
+  let o = `<div class="chips">${boardChips()}</div>`;
+  o += `<div class="board">${rows.slice(0, 14).map((r, i) => `<div class="brow ${r.me ? 'me' : r.friend ? 'fr' : ''}"><span class="rk ${i < 3 ? 'top' + i : ''}">${i + 1}</span><span class="grow"><b>${esc(r.name)}</b>${r.npc ? `<span class="muted small"> · ${esc(r.npc)} (Computer)</span>` : r.me ? '<span class="muted small"> · du</span>' : r.friend ? `<span class="muted small"> · ${NET.friends.length > 1 ? 'Freundin' : 'deine Freundin'}</span>` : ''}</span><b class="f">${fmt(r[key] || 0)}</b><span class="muted small">${unit}</span></div>`).join('')}</div>`;
   o += `<p class="foot">Hier stehen alle Spielerinnen von eurem Server und ein paar Reiterinnen aus aller Welt (Computer). Die Saison-Wertung beginnt jeden Monat neu.</p>`;
   return o;
 }
@@ -285,9 +294,10 @@ Object.assign(ACT_EXTRA, {
   towergo: v => preSpecial(towerSpec(+v)),
   raidgo: () => { if (NET.raid) preSpecial(raidSpec(NET.raid)); },
   raidclaim: () => {
-    const rs = NET.raid; if (!rs || rs.hp > 0 || S.raidC[raidKey(rs)] || !(rs.dmg.me > 0)) return;
+    const rs = NET.raid; if (!raidOpen(rs)) return; const first = raidFirst(rs);
     S.raidC[raidKey(rs)] = 1; S.st.raidKills = (S.st.raidKills || 0) + 1;
     grantSticker('x_' + rs.boss);
+    if (!first) { const r2 = openChest('gold', { luck: .2 }); checkBadges(); save(); rerender(); return chestModal(r2); }
     const res = openChest('raid', { uniq: RAID[rs.boss].items, uniqP: Math.min(.3, .15 + rs.tier * .02), myth: rs.tier >= 2, luck: Math.min(.6, .2 + rs.tier * .05) });
     addShard(DREAM_SRC.raid);
     if (rs.tier >= 2 && Math.random() < .3) res.mats.phoenix = (res.mats.phoenix || 0) + addMat('phoenix', 1);

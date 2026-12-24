@@ -191,6 +191,7 @@ function createLive(api, opts) {
 
   // Freundschaft geschlossen oder gelöst, während beide im Spiel sind
   function linked(a, b) { to(a, Object.assign({ t: 'pres', f: b }, state(b))); to(b, Object.assign({ t: 'pres', f: a }, state(a))); }
+  const nudge = id => to(id, { t: 'post' }); // im Postfach nachsehen
   function unlinked(a, b) { const r = rooms.get(pairOf(a, b)); if (r) close(r, 'weg'); [[a, b], [b, a]].forEach(([x, y]) => to(x, { t: 'pres', f: y, on: false, busy: false })); }
 
   // ---------- Aufräumen ----------
@@ -223,7 +224,7 @@ function createLive(api, opts) {
     conns.add(c); c.helloT = setTimeout(() => { if (!c.id) c.ws.end(4001); }, D.hello);
     if (head && head.length) socket.unshift(head);
   }
-  return { upgrade, linked, unlinked, stop: () => { clearInterval(timer); for (const c of conns) c.ws.end(1001); }, stats: () => ({ online: online.size, rooms: rooms.size }) };
+  return { upgrade, linked, unlinked, nudge, stop: () => { clearInterval(timer); for (const c of conns) c.ws.end(1001); }, stats: () => ({ online: online.size, rooms: rooms.size }) };
 }
 
 module.exports = { createLive };

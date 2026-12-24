@@ -1,23 +1,23 @@
 'use strict';
 // ===================== Live zusammen reiten: Treffpunkt, Einladung, Ergebnis =====================
-LIVE.m = null; LIVE.v = ''; LIVE.sel = { mode: 'duell', wi: -1 }; LIVE.edit = false; LIVE.greet = 0;
+LIVE.m = null; LIVE.v = ''; LIVE.sel = { mode: 'duell', wi: -1 }; LIVE.edit = false; LIVE.greet = {};
 const LIVE_WHY = { nein: n => `${n} kann gerade nicht. Vielleicht später!`, weg: n => `${n} ist gegangen.`, zeit: () => 'Die Einladung ist abgelaufen.', keiner: () => 'Der Treffpunkt ist nicht mehr da.' };
 // ---------- Knopf im Tab „Freundin“ ----------
 function liveBtn() {
-  const f = NET.friend, on = LIVE.on && LIVE.fr.on, r = LIVE.room, wait = r && r.st === 'lobby';
-  const t = wait ? (r.me.joined ? 'Dein Treffpunkt ist offen – tippe zum Zurückkehren' : `${esc(f.name)} wartet am Treffpunkt auf dich!`) : LIVE.blocked ? 'Live geht gerade nicht – tippe für mehr' : on ? (LIVE.fr.busy ? `${esc(f.name)} reitet gerade ein Rennen` : `${esc(f.name)} ist gerade da – reitet live los!`) : 'Live gegeneinander oder als Team, jede am eigenen Handy';
+  const f = NET.friend, p = presOf(f.id), on = LIVE.on && p.on, r = LIVE.room, wait = r && r.st === 'lobby', o = wait && (friendBy(r.f) || f);
+  const t = wait ? (r.me.joined ? `Dein Treffpunkt${o !== f ? ` mit ${esc(o.name)}` : ''} ist offen – tippe zum Zurückkehren` : `${esc(o.name)} wartet am Treffpunkt auf dich!`) : LIVE.blocked ? 'Live geht gerade nicht – tippe für mehr' : on ? (p.busy ? `${esc(f.name)} reitet gerade ein Rennen` : `${esc(f.name)} ist gerade da – reitet live los!`) : 'Live gegeneinander oder als Team, jede am eigenen Handy';
   return `<button class="chatbtn livebtn ${on || wait ? 'hot' : ''}" data-a="flive">${ico('trophy')}<span class="grow"><b>Zusammen reiten</b><span>${t}</span></span><i class="ldot ${on ? 'on' : ''}" aria-hidden="true"></i></button>`;
 }
 function liveUi() { // Anzeige auffrischen, ohne jemanden zu stören
   if (G.mode === 'hub' && TAB === 'friend' && !ST.mode && !document.querySelector('.modal')) rerender();
   if (LIVE.m && LIVE.m.isConnected && (LIVE.v === 'lobby' || LIVE.v === 'pick')) liveShow(LIVE.v);
 }
-function liveHello() { // die Freundin ist gerade gekommen
-  if (G.mode !== 'hub' || LIVE.room || now() - LIVE.greet < 600000) return; LIVE.greet = now(); SFX.mail(); toast(`${NET.friend.name} ist jetzt auch da!`);
+function liveHello(id) { // eine Freundin ist gerade gekommen
+  const f = friendBy(id); if (!f || G.mode !== 'hub' || LIVE.room || now() - (LIVE.greet[id] || 0) < 600000) return; LIVE.greet[id] = now(); SFX.mail(); toast(`${f.name} ist jetzt auch da!`);
 }
 // ---------- Raum ----------
 function liveRoom(m) {
-  const old = LIVE.room, r = LIVE.room = m.room, L = LIVE.run, name = NET.friend ? NET.friend.name : 'Deine Freundin', open = LIVE.m && LIVE.m.isConnected;
+  const old = LIVE.room, r = LIVE.room = m.room, L = LIVE.run, name = (friendBy((m.room || old || {}).f) || NET.friend || { name: 'Deine Freundin' }).name, open = LIVE.m && LIVE.m.isConnected;
   if (!r) {
     if (LIVE.invM && LIVE.invM.isConnected) { LIVE.invM.close(); if (!m.me) toast('Die Einladung wurde zurückgezogen.'); }
     if (L && !L.res) { if (L.gone || m.why === 'keiner') liveAbort('Das Live-Rennen ist vorbei.'); return; }
@@ -36,11 +36,11 @@ function liveRoom(m) {
 }
 // Einladung zeigen, sobald es niemanden stört (nicht mitten im Rennen oder beim Striegeln)
 function liveInvite() {
-  const r = LIVE.room; if (!r || r.st !== 'lobby' || r.me.joined || r.host || LIVE.invSeen === r.id || G.mode !== 'hub' || ST.mode || CFG.sleeping || !NET.friend || document.querySelector('.modal')) return;
+  const r = LIVE.room; if (!r || r.st !== 'lobby' || r.me.joined || r.host || LIVE.invSeen === r.id || G.mode !== 'hub' || ST.mode || CFG.sleeping || !friendBy(r.f) || document.querySelector('.modal')) return;
   LIVE.invSeen = r.id; const M = LIVE_MODE[r.mode], w = WORLDS[clamp(r.wi, 0, WORLDS.length - 1)]; SFX.mail(); vib(60);
-  LIVE.invM = modal(`<div class="center"><span class="ic big">${ico(M.ico)}</span><h2>${esc(NET.friend.name)} lädt dich ein!</h2><p style="margin:4px 0"><b>${esc(M.n)}</b> · ${esc(w.n)}</p><p class="muted small">${esc(M.d)}</p></div>
+  LIVE.invM = modal(`<div class="center"><span class="ic big">${ico(M.ico)}</span><h2>${esc(liveF().name)} lädt dich ein!</h2><p style="margin:4px 0"><b>${esc(M.n)}</b> · ${esc(w.n)}</p><p class="muted small">${esc(M.d)}</p></div>
     <div class="acts"><button class="btn mint" data-m="yes">Mitreiten!</button><button class="btn ghost" data-m="no">Gerade nicht</button></div>`,
-    { dismiss: false, on: k => { if (k === 'yes') { if (!liveHorseOk()) return; refreshFriend(); liveSend({ t: 'accept' }); } else liveSend({ t: 'decline' }); } });
+    { dismiss: false, on: k => { if (k === 'yes') { if (!liveHorseOk()) return; selectFriend(r.f); refreshFriend(); liveSend({ t: 'accept' }); } else liveSend({ t: 'decline' }); } });
   LIVE.invM.live = r.id + r.mode + r.wi;
 }
 function liveHorseOk() { if (!horseState().foal) return true; const a = adultIds()[0]; if (!a) { toast('Dein Fohlen ist noch zu klein zum Reiten.'); return false; } S.active = a; save(); toast(`${S.horses[a].name} reitet mit – dein Fohlen ist noch zu klein.`); return true; }
@@ -63,18 +63,18 @@ function liveOpen() {
   liveShow('pick');
 }
 function livePickHtml() {
-  const s = LIVE.sel, f = NET.friend.name, on = LIVE.on && LIVE.fr.on, edit = LIVE.edit && LIVE.room;
+  const s = LIVE.sel, f = liveF().name, on = LIVE.on && LIVE.fr.on, edit = LIVE.edit && LIVE.room;
   const st = LIVE.blocked ? `<div class="warn"><b>Live geht gerade nicht.</b> Der Server ist da, aber die Live-Verbindung kommt nicht durch. Frag deine Eltern: In der Anleitung steht das unter „Live zusammen reiten“.</div>` : !LIVE.on ? '<p class="muted small center">Verbindung wird aufgebaut …</p>' : on ? `<div class="warn ok">${esc(f)} ist gerade da!</div>` : `<div class="warn sunny">${esc(f)} ist gerade nicht im Spiel. Du kannst sie trotzdem einladen: Sobald sie das Spiel öffnet, sieht sie es.</div>`;
   return `<h2>Zusammen reiten</h2>${edit ? '' : st}
     <div class="lmodes">${Object.keys(LIVE_MODE).map(k => { const M = LIVE_MODE[k]; return `<button class="lmode ${s.mode === k ? 'on' : ''}" data-m="mode" data-v="${k}">${ico(M.ico)}<span class="grow"><b>${esc(M.n)}</b><span>${esc(M.d)}</span></span></button>`; }).join('')}</div>
     <b class="f" style="font-size:18px">Wo reitet ihr?</b><div class="chips lworlds"><button class="chip ${s.wi < 0 ? 'on' : ''}" data-m="world" data-v="-1">Überraschung</button>${liveWorlds().map(i => `<button class="chip ${s.wi === i ? 'on' : ''}" data-m="world" data-v="${i}">${esc(WORLDS[i].n)}</button>`).join('')}</div>
     <div class="acts two lstick"><button class="btn ghost" data-m="${edit ? 'back' : 'x'}">Zurück</button><button class="btn" data-m="${edit ? 'set' : 'invite'}" ${LIVE.on ? '' : 'disabled'}>${edit ? 'Übernehmen' : `${esc(f)} einladen`}</button></div>`;
 }
-function liveScore() { const v = S.live; return v && (v.me || v.fr || v.tie) ? `Siege bisher: du ${v.me} · ${esc(NET.friend.name)} ${v.fr}${v.tie ? ` · gleichauf ${v.tie}` : ''}` : ''; }
+function liveScore(id) { const f = friendBy(id), v = f && liveVs(id); return v && (v.me || v.fr || v.tie) ? `Siege bisher: du ${v.me} · ${esc(f.name)} ${v.fr}${v.tie ? ` · gleichauf ${v.tie}` : ''}` : ''; }
 function liveLobbyHtml() {
   const r = LIVE.room; if (!r) return '<p class="center">Der Treffpunkt ist zu.</p><div class="acts"><button class="btn ghost" data-m="x">Schließen</button></div>';
-  const M = LIVE_MODE[r.mode], w = WORLDS[clamp(r.wi, 0, WORLDS.length - 1)], f = NET.friend, tag = (n, p, me) => `<span class="ltag ${p.ready ? 'ok' : ''}">${esc(n)}<i>${!p.joined ? 'eingeladen' : !p.on && !me ? 'kurz weg' : p.ready ? 'bereit' : 'noch nicht bereit'}</i></span>`;
-  const hs = r.mode === 'duell' ? liveScore() : '';
+  const M = LIVE_MODE[r.mode], w = WORLDS[clamp(r.wi, 0, WORLDS.length - 1)], f = liveF(), tag = (n, p, me) => `<span class="ltag ${p.ready ? 'ok' : ''}">${esc(n)}<i>${!p.joined ? 'eingeladen' : !p.on && !me ? 'kurz weg' : p.ready ? 'bereit' : 'noch nicht bereit'}</i></span>`;
+  const hs = r.mode === 'duell' ? liveScore(r.f) : '';
   return `<h2>${esc(M.n)}</h2><p class="muted center" style="margin:2px 0 8px">${esc(w.n)} (${esc(w.land)})</p>
     <div class="livepic">${stillImg(w, 2, 'lvbg')}<canvas class="lvc"></canvas></div>
     <div class="ltags">${tag('Du', r.me, 1)}${tag(f.name, r.fr)}</div>
@@ -110,7 +110,7 @@ function liveResultHtml() {
     const st = rw.st; title = st.every(Boolean) ? 'Traumteam!' : 'Im Ziel!';
     body = `<div class="stars">${st.map(x => `<span class="${x ? '' : 'off'}">${ico('star', '#ffd23f')}</span>`).join('')}</div>${['Ziel erreicht', `Team-Topf: ${fmt(m.me.c + m.fr.c)} von ${fmt(L.goal)}`, 'Gemeinsam ins Ziel (höchstens 3 Sekunden Abstand)'].map((t, i) => `<div class="lres ${st[i] ? 'on' : ''}"><span class="grow">${esc(t)}</span><span class="ic sm">${ico(st[i] ? 'star' : 'lock', '#ffd23f')}</span></div>`).join('')}`;
   }
-  const helped = L.help || L.helped ? `<p class="center small" style="margin:8px 0 0">${[L.help ? `Du hast ${esc(f)} ${L.help}-mal aufgeholfen` : '', L.helped ? `${esc(f)} hat dir ${L.helped}-mal aufgeholfen` : ''].filter(Boolean).join(' · ')}</p>` : '', sc = L.mode === 'duell' ? liveScore() : '';
+  const helped = L.help || L.helped ? `<p class="center small" style="margin:8px 0 0">${[L.help ? `Du hast ${esc(f)} ${L.help}-mal aufgeholfen` : '', L.helped ? `${esc(f)} hat dir ${L.helped}-mal aufgeholfen` : ''].filter(Boolean).join(' · ')}</p>` : '', sc = L.mode === 'duell' ? liveScore(L.fid) : '';
   return `<h2>${esc(title)}</h2><p class="muted center" style="margin:2px 0 10px">${esc(L.M.n)} · ${esc(R.w.n)}</p>${body}${helped}${sc ? `<p class="center small muted" style="margin:6px 0 0">${sc}</p>` : ''}
     <ul class="lines">${rw.lines.map(([n, v]) => `<li><span>${esc(n)}</span><b>${v > 0 ? '+' : ''}${fmt(v)}</b></li>`).join('')}<li><span>Gesamt</span><span class="row" style="gap:6px"><span class="ic sm">${ico('coin')}</span>${fmt(rw.total)}</span></li></ul>
     ${m.xp && m.xp.add ? `<p class="row center" style="justify-content:center;margin:6px 0 0"><span class="ic sm">${ico('heart', '#ff5fa2')}</span><b>+${m.xp.add} Freundschaftspunkte</b></p>` : ''}
@@ -125,13 +125,13 @@ function liveOn(k, b) {
     case 'world': s.wi = +b.dataset.v; SFX.pop(); liveShow('pick'); return false;
     case 'invite': case 'set': {
       const ws = liveWorlds(), wi = s.wi < 0 || !ws.includes(s.wi) ? pick(ws.length ? ws : [0]) : s.wi; LIVE.edit = false; b.disabled = true;
-      liveSend({ t: k, mode: s.mode, wi }); return false;
+      liveSend({ t: k, f: liveF().id, mode: s.mode, wi }); return false;
     }
     case 'back': LIVE.edit = false; liveShow('lobby'); return false;
     case 'edit': LIVE.edit = true; s.mode = LIVE.room.mode; s.wi = LIVE.room.wi; liveShow('pick'); return false;
     case 'ready': liveSend({ t: 'ready', on: 1 }); SFX.pop(); return false;
     case 'unready': liveSend({ t: 'ready', on: 0 }); return false;
-    case 'chat': openChat(); return false;
+    case 'chat': openChat(liveF().id); return false;
     case 'cheer': liveSend({ t: 'ev', k: 'herz' }); SFX.pop(); toast('Angefeuert!'); return false;
     case 'again': liveOver(); liveShow('lobby'); liveSend({ t: 'ready', on: 1 }); return false;
     case 'leave': liveSend({ t: 'leave' }); liveOver(); LIVE.room = null; LIVE.m = null; LIVE.v = ''; if (G.mode === 'race') { R.done = true; setTimeout(() => goHub('friend'), 0); } else setTimeout(liveUi, 0); return;

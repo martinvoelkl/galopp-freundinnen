@@ -1,6 +1,6 @@
 # Galopp-Freundinnen 🐴
 
-Ein Pferderennspiel fürs Handy für zwei Freundinnen: reiten, springen, Münzen sammeln, Pferde pflegen und züchten, den eigenen Pferdepark ausbauen – und sich gegenseitig Geschenke, Briefe und Sticker schicken. Leni und Lucie spielen jede auf ihrem eigenen Handy; alles Gemeinsame läuft über einen kleinen eigenen Server, der als Docker-Container auf der Synology läuft.
+Ein Pferderennspiel fürs Handy für beste Freundinnen: reiten, springen, Münzen sammeln, Pferde pflegen und züchten, den eigenen Pferdepark ausbauen – und sich gegenseitig Geschenke, Briefe und Sticker schicken. Leni und Lucie spielen jede auf ihrem eigenen Handy; alles Gemeinsame läuft über einen kleinen eigenen Server, der als Docker-Container auf der Synology läuft.
 
 **Aktuelle Version:** siehe [`VERSION`](VERSION) · Änderungen: [`CHANGELOG.md`](CHANGELOG.md)
 
@@ -46,7 +46,7 @@ Weil das Repository privat ist, ist auch das Image zunächst privat. Zwei Mögli
    - Pfad: `/docker/galopp-freundinnen`
    - Quelle: *docker-compose.yml erstellen* und den Inhalt von [`docker-compose.yml`](docker-compose.yml) einfügen.
 3. **Unbedingt** `GAME_PIN` auf einen eigenen Familien-Code ändern – ohne ihn kann sich niemand neu anmelden.
-4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v2.7.2 läuft auf Port 8080` (mit der Nummer deiner Version).
+4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v2.8.0 läuft auf Port 8080` (mit der Nummer deiner Version).
 
 Im Heimnetz ist das Spiel jetzt unter `http://<NAS-IP>:8095` erreichbar.
 
@@ -90,6 +90,7 @@ galopp.deine-domain.de {
 2. *Teilen → Zum Home-Bildschirm* (iPhone) bzw. *⋮ → App installieren* (Android).
 3. Spiel öffnen, Leni oder Lucie wählen, Aussehen und Pferdenamen aussuchen, Familien-Code eingeben.
 4. Eine der beiden öffnet den Tab **Freundin** und tippt den Code der anderen ein (steht im Begrüßungsfenster und unter *Einstellungen*). Fertig – ab jetzt kann geschenkt, geschrieben und um die Wette geritten werden.
+5. Weitere Freundinnen kommen im selben Tab über **Neue** dazu (bis zu fünf). Ab der zweiten Freundschaft muss die andere zustimmen. Jede braucht dafür einen eigenen Platz auf dem Server (`MAX_PLAYERS`) und den Familien-Code.
 
 ## Einstellungen
 
@@ -99,6 +100,7 @@ Alle Einstellungen sind Umgebungsvariablen im `docker-compose.yml`:
 |---|---|---|
 | `GAME_PIN` | *(leer)* | Familien-Code für neue Anmeldungen. **Bitte immer setzen**, wenn der Server aus dem Internet erreichbar ist. |
 | `MAX_PLAYERS` | `6` | Höchstzahl an Spielerinnen auf diesem Server |
+| `MAX_FRIENDS` | `5` | So viele Freundinnen darf jede haben (`1` = nur eine beste Freundin) |
 | `TZ` | `Europe/Berlin` | Zeitzone (Tageswechsel, Missionen, Ruhezeit) |
 | `SLEEP_HOURS` | *(aus)* | Ruhezeit, z. B. `21-7` – dann schlafen die Pferde und es kann nicht gespielt werden |
 | `PLAY_REMINDER_MINUTES` | `45` | Sanfte Pausen-Erinnerung nach so vielen Minuten (`0` = aus) |
@@ -117,7 +119,7 @@ Befehle laufen im Container (Container Manager → Container → *galopp-freundi
 ```sh
 sudo docker exec -it galopp-freundinnen npm run admin -- players        # alle Spielerinnen mit ID
 sudo docker exec -it galopp-freundinnen npm run admin -- restore <id>   # neuer Wiederherstellungs-Code (z. B. neues Handy)
-sudo docker exec -it galopp-freundinnen npm run admin -- unlink <id>    # Freundschaftsverbindung lösen
+sudo docker exec -it galopp-freundinnen npm run admin -- unlink <id>    # alle Freundschaften lösen, mit einer zweiten ID nur diese eine
 sudo docker exec -it galopp-freundinnen npm run admin -- delete <id>    # Spielerin samt Daten löschen
 sudo docker exec -it galopp-freundinnen npm run admin -- backup         # Sicherung sofort anlegen
 sudo docker exec -it galopp-freundinnen npm run admin -- version        # installierte Version
@@ -142,7 +144,7 @@ for id in $(sudo docker exec galopp-freundinnen npm run -s admin -- players | aw
 
 Beim Start eines Turniers bekommen alle Spielerinnen Post von der „Spielleitung“. Pokale gibt es nach dem Ende unter *Ziele → Turnier*.
 
-**Nachrichten:** Die beiden verbundenen Freundinnen können sich eigene Nachrichten schreiben. Nur die zwei sehen den Verlauf; gespeichert wird er in der Datenbank auf eurem Server (die letzten 3.000 Nachrichten). Eine Mitlese-Funktion gibt es bewusst nicht. Zur Ruhezeit (`SLEEP_HOURS`) kann nicht geschrieben werden, mit `CHAT=0` ist der Chat ganz aus.
+**Nachrichten:** Verbundene Freundinnen können sich eigene Nachrichten schreiben. Jede Freundschaft hat ihren eigenen Chat, den nur die beiden sehen; gespeichert wird er in der Datenbank auf eurem Server (die letzten 3.000 Nachrichten). Eine Mitlese-Funktion gibt es bewusst nicht. Zur Ruhezeit (`SLEEP_HOURS`) kann nicht geschrieben werden, mit `CHAT=0` ist der Chat ganz aus.
 
 **Handy-Wechsel:** In den Spiel-Einstellungen gibt es unter *Gerät wechseln* einen Wiederherstellungs-Code. Auf dem neuen Handy beim Start *Ich habe schon einen Spielstand* wählen und den Code eingeben.
 
@@ -152,7 +154,7 @@ Beim Start eines Turniers bekommen alle Spielerinnen Post von der „Spielleitun
 
 ## Live zusammen reiten
 
-Im Tab *Freundin* → **Zusammen reiten** treffen sich die beiden und reiten gleichzeitig: Wettrennen, Bosspferd zu zweit oder Teamlauf. Sind beide im Spiel, zeigt der Knopf einen grünen Punkt. Einladen geht auch vorher, die andere sieht die Einladung beim Öffnen (15 Minuten gültig). Alle bisherigen Rennen laufen unverändert weiter.
+Im Tab *Freundin* → **Zusammen reiten** treffen sich zwei Freundinnen und reiten gleichzeitig: Wettrennen, Bosspferd zu zweit oder Teamlauf. Sind beide im Spiel, zeigt der Knopf einen grünen Punkt. Einladen geht auch vorher, die andere sieht die Einladung beim Öffnen (15 Minuten gültig). Alle bisherigen Rennen laufen unverändert weiter.
 
 - **Fair:** Beide bekommen dieselbe Strecke und gleich starke Pferde. Ausrüstung und Training sieht man, sie bringen live keinen Vorteil.
 - **Belohnung:** Münzen (die ersten 4 Runden am Tag voll, danach ein Viertel), Freundschaftspunkte für die ersten 4 Runden und einmal am Tag eine Holztruhe für einen gemeinsamen Erfolg. Sterne, Bestzeiten, Liga und Missionen bleiben den normalen Rennen vorbehalten.
@@ -180,7 +182,7 @@ Fehlt die Einstellung, steht im Spiel „Live geht gerade nicht“. Alles andere
 
 | Tag | Inhalt |
 |---|---|
-| `2.7.2` | genau diese Version – **für die Synology empfohlen** |
+| `2.8.0` | genau diese Version – **für die Synology empfohlen** |
 | `2.2` / `2` | jeweils neueste Version innerhalb von 2.2.x bzw. 2.x |
 | `1.0.0` | die erste Version ohne Abenteuer-Tab |
 | `latest` | neueste veröffentlichte Version |

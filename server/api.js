@@ -254,7 +254,7 @@ function createApi(db, cfg) {
       if ((!mine.length && !hers.length) || (back && back.status === 'open')) { connect(p, f, true); return done({}); }
       const old = st.reqGet.get(p.id, f.id), t = Date.now();
       if (old && old.status === 'no' && t - old.created < REQ_WAIT) throw new HttpError(409, `Das hat gerade nicht geklappt. Frag ${f.name} am besten selbst.`);
-      if (!old || old.status !== 'open') { if (st.reqOut.all(p.id).length >= REQ_OPEN) throw new HttpError(429, 'Du hast schon viele offene Anfragen. Warte erst einmal auf eine Antwort.'); st.reqPut.run(p.id, f.id, t); }
+      if (!old || old.status !== 'open') { if (st.reqOut.all(p.id).length >= REQ_OPEN) throw new HttpError(429, 'Du hast schon viele offene Anfragen. Warte erst einmal auf eine Antwort.'); st.reqPut.run(p.id, f.id, t); if (hooks.asked) hooks.asked(f.id); }
       return Object.assign({ pending: true, to: { id: f.id, name: f.name } }, friendsOut(p));
     },
 

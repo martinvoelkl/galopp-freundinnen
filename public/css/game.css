@@ -409,3 +409,19 @@ img[src*="#stk-"]{background:linear-gradient(110deg,#fff 30%,#f6dfec 48%,#fff 66
 /* ---------- Bestzeiten-Duell ---------- */
 .tduel{background:#fff;border-radius:18px;padding:10px 12px;margin:10px 0;text-align:center}.tdus{display:flex;gap:8px}.tdu{flex:1;min-width:0;border-radius:12px;padding:6px 8px;background:#f7edf4}.tdu span{display:block;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}.tdu b{font:800 21px/1.15 "Baloo 2",sans-serif;font-variant-numeric:tabular-nums}
 .tdu.win{background:#fff1cc;box-shadow:inset 0 0 0 2px var(--sun)}.tduel p{margin:7px 0 0;font-weight:800}.tduel p.small{font-weight:600;margin-top:3px}
+/* ---------- 2.8: mehrere Freundinnen ---------- */
+.frow{display:flex;gap:6px;overflow-x:auto;margin:0 -4px 10px;padding:6px 4px 4px;scrollbar-width:none}.frow::-webkit-scrollbar{display:none}
+.fchip{flex:none;width:72px;border:0;background:none;padding:0;color:var(--plum);display:flex;flex-direction:column;align-items:center;gap:4px}
+.fchip .fav{position:relative;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:linear-gradient(#ffe3ee,#fff);box-shadow:0 0 0 3px #ecd6e3}
+.fchip canvas{width:56px;height:56px;border-radius:50%;display:block}
+.fchip.on .fav{box-shadow:0 0 0 4px var(--pink,#e8457a)}.fchip .fnm{font:800 13px/1.2 Nunito,sans-serif;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}.fchip.on .fnm{color:var(--plum)}
+.fchip.add .fav{background:#fff;font:700 32px/1 "Baloo 2",sans-serif;color:#e8457a;box-shadow:inset 0 0 0 3px #f3b6cf}
+.fon{position:absolute;right:0;bottom:1px;width:16px;height:16px;border-radius:50%;background:#22a596;border:3px solid #fff}
+.freq{margin-bottom:12px}.freq .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.cdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--sun);margin-left:6px;vertical-align:1px}
+.trank{display:flex;flex-direction:column;gap:3px;margin-top:8px}.trank div{display:flex;align-items:center;gap:10px;padding:5px 10px;border-radius:11px;background:rgba(255,255,255,.72)}
+.btcard .trank div{background:#fbf3f8}.trank .me{outline:2px solid #ff8fbf;outline-offset:-2px}.trank span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}.trank b{font:800 17px/1.2 "Baloo 2",sans-serif;font-variant-numeric:tabular-nums}
+.trank i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 13px/1 Nunito,sans-serif;background:#e9dbe5;color:var(--plum)}.trank .p1{background:#ffd23f}.trank .p2{background:#d3dae4}.trank .p3{background:#e8b98a}
+.btcard{margin-bottom:10px}.bsum{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.bsum span{display:flex;align-items:center;gap:5px;background:#fff;border-radius:99px;padding:4px 12px 4px 8px;box-shadow:0 2px 0 #ecd6e3;font-size:14px}.bsum svg{width:22px;height:22px}.bsum b{font:800 18px/1 "Baloo 2",sans-serif}.bsum .me{outline:2px solid #ff8fbf;outline-offset:-2px}
+.trank button{display:flex;align-items:center;gap:10px;padding:5px 10px;border-radius:11px;background:rgba(255,255,255,.72);border:0;width:100%;color:inherit;font:inherit}.trank button.on{background:#ece6ff;box-shadow:inset 0 0 0 2px #7b61ff}
+.trank em{flex:none;width:24px;height:24px;opacity:.22;filter:grayscale(1)}.trank .on em{opacity:1;filter:none}.trank em svg,.tduel p svg{width:24px;height:24px}.tduel p svg{width:18px;height:18px;vertical-align:-4px}
+.mfr.grp canvas:not(:first-child){margin-top:-16px}.mfr.grp i{display:block;width:max-content;margin:2px 0 0;position:relative;left:50%;transform:translateX(-50%)}

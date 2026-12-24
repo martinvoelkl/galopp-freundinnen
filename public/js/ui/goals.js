@@ -30,12 +30,12 @@ VIEWS.goals = () => {
     }
   }
   if (sub === 'liga') {
-    const lr = leagueRaces(), tier = LEAGUE[S.league.tier], tot = leagueTotal(), fr = NET.fdata && NET.fdata.friend && NET.fdata.friend.public ? NET.fdata.friend.public : null;
+    const lr = leagueRaces(), tier = LEAGUE[S.league.tier], tot = leagueTotal();
     h += `<div class="card"><div class="row"><span class="ic big" style="width:56px;height:56px">${ico('trophy')}</span><div class="grow"><b class="f" style="font-size:22px">Liga ${esc(tier.n)}</b><br><span class="muted small">Wochenpokal: ${fmt(tot)} von ${fmt(tier.need)} Punkten</span></div></div>
       <div class="tier">${LEAGUE.map((l, i) => `<span style="background:${i <= S.league.tier ? l.col : '#eee'}"></span>`).join('')}</div>
       <div class="bar" style="height:14px"><i style="width:${Math.min(100, tot / tier.need * 100)}%;background:${tier.col}"></i></div>
       ${S.league.won ? '<p class="warn ok">Pokal gewonnen! Du bist aufgestiegen. Nächste Woche geht es weiter.</p>' : `<p class="muted small" style="margin:8px 0 0">Reite die drei Pokal-Rennen. Für jedes zählt dein bestes Ergebnis: Münzen + Platz + Sterne. Absteigen kann man nicht.</p>`}
-      ${fr && fr.league != null ? `<p class="muted small" style="margin:6px 0 0">${esc(NET.friend.name)}: Liga ${esc((LEAGUE[fr.tier || 0] || LEAGUE[0]).n)}, ${fmt(fr.league)} Punkte diese Woche</p>` : ''}</div>`;
+      ${NET.friends.filter(x => x.public && x.public.league != null).map(x => `<p class="muted small" style="margin:6px 0 0">${esc(x.name)}: Liga ${esc((LEAGUE[x.public.tier || 0] || LEAGUE[0]).n)}, ${fmt(x.public.league)} Punkte diese Woche</p>`).join('')}</div>`;
     if (S.maxL < 3) h += `<div class="card" style="margin-top:12px"><b>Die Liga startet bald!</b><p class="muted small" style="margin:4px 0 0">Schaffe zuerst die ersten drei Rennen auf dem Bauernhof. Danach kannst du jede Woche um den Pokal reiten.</p></div>`;
     else h += `<h3 class="sub">Pokal-Rennen dieser Woche</h3>` + lr.map((L, i) => { const I = levelInfo(L); return `<div class="mis"><span class="ic">${ico('flag')}</span><div class="grow"><b>${esc(I.name)}</b><br><span class="muted small">${esc(I.w.n)} · bestes Ergebnis: ${fmt(S.league.best[i])} Punkte</span></div><button class="btn sm" data-a="lvl" data-v="${L}">Reiten</button></div>`; }).join('');
   }

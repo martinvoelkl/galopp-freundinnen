@@ -27,11 +27,10 @@ function hufCard() {
       return `<button class="hufs ${got ? 'got' : can ? 'can' : ''}" data-a="hufclaim" data-v="${i}" ${can ? '' : 'disabled'}><span class="ic">${ico('chest', C.col)}</span><b>${s.n}</b><span class="lab">${got ? 'geöffnet' : esc(C.n.replace('truhe', ''))}${s.gems && !got ? ` + ${s.gems} ${ico('gem')}` : ''}</span></button>`;
     }).join('')}</div>
     <p class="muted small" style="margin:8px 0 0">Hufeisen gibt es fürs tägliche Vorbeischauen, für jede Mission und für die Wochenziele. Ab Montag fängt die Kiste wieder leer an.</p>`;
-  if (NET.friend) {
-    const fh = friendHuf(), me = Math.min(n, HUF_DUO), fr = Math.min(fh, HUF_DUO);
-    h += `<div class="duo2"><b>Doppel-Ziel mit ${esc(NET.friend.name)}</b><span class="muted small">Habt ihr beide ${HUF_DUO} Hufeisen, bekommt jede eine Goldtruhe.</span>
-      <div class="row small" style="margin-top:6px"><span class="grow">Du</span><b>${me}/${HUF_DUO}</b></div><div class="bar"><i style="width:${me / HUF_DUO * 100}%;background:#ff5fa2"></i></div>
-      <div class="row small" style="margin-top:4px"><span class="grow">${esc(NET.friend.name)}</span><b>${fr}/${HUF_DUO}</b></div><div class="bar"><i style="width:${fr / HUF_DUO * 100}%;background:#7fdcc4"></i></div>
+  if (NET.friends.length) {
+    const me = Math.min(n, HUF_DUO), one = NET.friends.length === 1, bar = (nm, v, col) => `<div class="row small" style="margin-top:4px"><span class="grow">${esc(nm)}</span><b>${v}/${HUF_DUO}</b></div><div class="bar"><i style="width:${v / HUF_DUO * 100}%;background:${col}"></i></div>`;
+    h += `<div class="duo2"><b>Doppel-Ziel${one ? ' mit ' + esc(NET.friend.name) : ''}</b><span class="muted small">${one ? `Habt ihr beide ${HUF_DUO} Hufeisen, bekommt jede eine Goldtruhe.` : `Hast du ${HUF_DUO} Hufeisen und eine deiner Freundinnen auch, bekommst du eine Goldtruhe.`}</span>
+      ${bar('Du', me, '#ff5fa2')}${NET.friends.map(x => bar(x.name, Math.min(friendWk(x, 'huf'), HUF_DUO), '#7fdcc4')).join('')}
       ${S.wk.duo ? '<p class="muted small" style="margin:6px 0 0">Geschafft! Nächste Woche geht es wieder los.</p>' : `<button class="btn wide sm" style="margin-top:8px" data-a="duoclaim" ${duoReady() ? '' : 'disabled'}>Goldtruhe abholen</button>`}</div>`;
   }
   return h + '</div>';

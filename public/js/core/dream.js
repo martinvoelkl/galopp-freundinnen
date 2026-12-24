@@ -5,6 +5,7 @@ function dreamNormalize(o) {
   if (o.dream.id && (!ITEMS[o.dream.id] || ((o.owned || {})[o.dream.id] || 0) >= 4)) o.dream.id = null;
   o.seen = o.seen || { stories: {}, events: {} };
   if (o.player && !o.seen.v23) o.seen.v23 = 'pending';
+  if (o.player && !o.seen.v28) o.seen.v28 = 'pending';
   return o;
 }
 function dreamNeed(id) { const it = ITEMS[id]; return !it ? DREAM_NEED.einzel : it.uniq ? DREAM_NEED.einzel : it.price >= TOP_PRICE ? DREAM_NEED.einzel : it.price >= 5000 ? DREAM_NEED.gross : DREAM_NEED.klein; }

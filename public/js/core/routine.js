@@ -28,12 +28,13 @@ function claimHuf(i) {
   if (i === HUF_STAGES.length - 1) chron('huf' + S.wk.week, 'Die große Wochenkiste ganz geöffnet', 'horseshoe');
   checkBadges(); save(); return { s, res, gems: s.gems || 0, sid };
 }
-function friendHuf() { const w = NET.fdata && NET.fdata.week; return w && w.key === S.wk.week ? ((w.friend && w.friend.huf) || 0) : 0; }
-function duoReady() { return !!NET.friend && !S.wk.duo && hufN() >= HUF_DUO && friendHuf() >= HUF_DUO; }
+// Doppel-Ziel: es genügt, wenn eine der Freundinnen auch genug Hufeisen hat
+function duoFriend() { return NET.friends.reduce((a, f) => !a || friendWk(f, 'huf') > friendWk(a, 'huf') ? f : a, null); }
+function duoReady() { const f = duoFriend(); return !!f && !S.wk.duo && hufN() >= HUF_DUO && friendWk(f, 'huf') >= HUF_DUO; }
 function claimDuo() {
   if (!duoReady()) return null;
-  S.wk.duo = true; addShard(DREAM_SRC.duo); const res = openChest('gold', { luck: .4 }); res.shard = DREAM_SRC.duo;
-  chron(null, `Doppel-Ziel mit ${NET.friend.name} geschafft`, 'heart'); checkBadges(); save(); return res;
+  const df = duoFriend(); S.wk.duo = true; addShard(DREAM_SRC.duo); const res = openChest('gold', { luck: .4 }); res.shard = DREAM_SRC.duo;
+  chron(null, `Doppel-Ziel mit ${df.name} geschafft`, 'heart'); checkBadges(); save(); return res;
 }
 
 // ---------- Blitz-Events ----------

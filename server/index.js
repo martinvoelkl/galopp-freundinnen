@@ -33,7 +33,7 @@ const cfg = {
 const db = openDb(cfg.dataDir);
 const { routes, config, live: liveApi, hooks } = createApi(db, cfg);
 const live = createLive(liveApi);
-hooks.linked = live.linked; hooks.unlinked = live.unlinked;
+hooks.linked = live.linked; hooks.unlinked = live.unlinked; hooks.asked = live.nudge;
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.mp3': 'audio/mpeg' };
 const SEC = {

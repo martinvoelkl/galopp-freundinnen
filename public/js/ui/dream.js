@@ -46,7 +46,7 @@ function viewDream() {
   h += `<div class="chips" style="margin-top:12px">${DREAM_KATS.map(([k, n]) => `<button class="chip ${kat === k ? 'on' : ''}" data-a="dreamkat" data-v="${k}">${n}</button>`).join('')}</div>`;
   h += list.length ? `<div class="items">${list.map(it => `<button class="item r4 ${it.id === id ? 'sel' : ''}" data-a="dreamsel" data-v="${it.id}">${D.id === it.id ? `<span class="wishm">${ico('dream')}</span>` : ''}<span class="ii">${itemIco(it)}</span><b>${esc(it.n)}</b><span class="small muted">${SLOTS[it.slot].n}</span><span class="pr">${dreamNeed(it.id)} Splitter</span></button>`).join('')}</div>`
     : `<p class="muted center">${kat === 'boss' ? 'Schaffe zuerst ein ganzes Land. Dann wartet dort ein Bosspferd mit eigenen Schätzen.' : 'Hier hast du schon alles!'}</p>`;
-  const d = dayKey(), done = [S.mis.bonus, D.boss === d, D.mail === d, S.wk.hc.includes(2), S.wk.duo, NET.raid && S.raidC[raidKey(NET.raid)]];
+  const d = dayKey(), done = [S.mis.bonus, D.boss === d, D.mail === d, S.wk.hc.includes(2), S.wk.duo, Object.keys(S.raidC).some(k => k.startsWith(S.wk.week + ':'))];
   h += `<h3 class="sub">So bekommst du Traumsplitter</h3><div class="card">${DREAM_HOW.map(([i, n, w], k) => `<div class="perk"><span class="ic">${ico(i, '#ff5fa2')}</span><span class="grow">${esc(n)}</span>${done[k] ? `<b class="okm">geschafft</b>` : `<b>${esc(w)}</b>`}</div>`).join('')}</div>
     <p class="muted small" style="margin:8px 2px">${D.got ? `Schon ${D.got} Traumstück${D.got === 1 ? '' : 'e'} erfüllt. ` : ''}Splitter verfallen nie. Hast du mehr als nötig, zählen sie für das nächste Traumstück.</p>`;
   return h;
@@ -89,11 +89,13 @@ function friendDreamHtml(f, p) {
     <div class="bondrow"><span class="ii r3">${itemIco(a)}</span><span class="ii r4">${itemIco(b)}</span><div class="grow"><b>Freundschaftsstücke im ${monthName(new Date().getMonth())}</b><br><span class="muted small">Kann man nicht für sich selbst kaufen, nur verschenken.</span></div></div>
     <button class="btn wide sm mint" style="margin-top:8px" data-a="fbond">Ansehen und verschenken</button></div>`;
 }
+// Freundschaftsstücke gibt es für jede Freundin einmal. Einträge ohne Namen stammen aus der Zeit mit nur einer Freundin.
+const bondSent = id => S.dream.out[id + '@' + NET.friend.id] || (NET.friend === NET.friends[0] && S.dream.out[id]);
 function bondDialog() {
-  const f = NET.friend.name, p = friendPub(), ids = bondNow(), left = NET.limits && NET.limits.gift === 0;
+  const f = NET.friend.name, fid = NET.friend.id, p = friendPub(), ids = bondNow(), left = NET.limits && NET.limits.gift === 0;
   modal(`<h2>Freundschaftsstücke</h2><p class="muted center small">Nur im ${monthName(new Date().getMonth())}. Nächsten Monat gibt es zwei andere, nächstes Jahr kommen diese wieder.</p>
     <canvas class="bondcv" style="width:100%;height:210px;display:block;border-radius:18px;background:linear-gradient(#ffe3ee,#fff6ef)"></canvas><p class="muted center small" style="margin:4px 0 8px">So würde ${esc(f)} damit aussehen.</p>
-    ${ids.map(id => { const it = ITEMS[id], r = baseR(it), lg = r >= 4 ? legOf(id, r) : null, has = friendHas(id), sent = S.dream.out[id]; return `<div class="inbox-it" style="align-items:flex-start"><span class="ii r${r} bico">${itemIco(it)}</span><div class="grow"><b>${esc(it.n)}</b> ${rarTag(r)}<br><span class="stc" style="justify-content:flex-start;margin:4px 0">${chips(itemStats(id, r))}</span>${lg ? `<span class="small muted">${esc(lg.n)}: ${esc(lg.d)}</span>` : ''}
+    ${ids.map(id => { const it = ITEMS[id], r = baseR(it), lg = r >= 4 ? legOf(id, r) : null, has = friendHas(id), sent = bondSent(id); return `<div class="inbox-it" style="align-items:flex-start"><span class="ii r${r} bico">${itemIco(it)}</span><div class="grow"><b>${esc(it.n)}</b> ${rarTag(r)}<br><span class="stc" style="justify-content:flex-start;margin:4px 0">${chips(itemStats(id, r))}</span>${lg ? `<span class="small muted">${esc(lg.n)}: ${esc(lg.d)}</span>` : ''}
       <button class="btn sm wide" style="margin-top:6px" data-m="${id}" ${has || sent || left || !canPay(it.bp) ? 'disabled' : ''}>${has ? 'Hat sie schon' : sent ? 'Schon verschenkt' : left ? 'Heute hast du schon 3 Geschenke gemacht' : `Schenken ${coinTxt(it.bp)}`}</button></div></div>`; }).join('')}
     <p class="muted small center">Aus sechs Freundschaftsstücken wird ein Set: Winter, Frühling, Sommer und Herbst.</p>
     <div class="acts"><button class="btn ghost" data-m="x">Schließen</button></div>`, {
@@ -102,7 +104,7 @@ function bondDialog() {
       const H = (p.active && p.active.def) || HORSE.hafi;
       const loop = () => { if (!m.isConnected) return; const { c, w, h } = fitCanvas(cv); c.clearRect(0, 0, w, h); const s = Math.min(w * .8 / 125, h * .86 / 135); drawHorse(c, { x: w / 2 - 6 * s, y: h * .95, s, mode: 'stand', h: H, eq: gearFrom(eq, p.custom, rar), saddled: true, rider: { girl: lookFromPublic(p.name ? p : { name: f, avatar: GIRLS[NET.friend.girl] }), eq: clothFrom(eq, rar) }, t: G.t, aura: 4 }); requestAnimationFrame(loop); }; loop();
     },
-    on: id => { const it = ITEMS[id]; if (!it || it.src !== 'bond') return; doSend('gift', { kind: 'bond', id, label: it.n }, it.bp, `${it.n} ist unterwegs – ${f} wird Augen machen!`).then(ok => { if (ok) { S.dream.out[id] = dayKey(); save(); refreshLimits(); } }); }
+    on: id => { const it = ITEMS[id]; if (!it || it.src !== 'bond') return; doSend('gift', { kind: 'bond', id, label: it.n }, it.bp, `${it.n} ist unterwegs – ${f} wird Augen machen!`).then(ok => { if (ok) { S.dream.out[id + '@' + fid] = dayKey(); save(); refreshLimits(); } }); }
   });
 }
 function giveShard() {

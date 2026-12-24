@@ -86,7 +86,7 @@ function restoreDialog() {
       if (i < 1) { toast('Der Code sieht nicht richtig aus.'); return false; }
       const id = v.slice(0, i), token = v.slice(i + 1), old = NET.token; NET.token = token;
       api('GET', '/api/me').then(r => {
-        setLogin(id, token, r.me.code); NET.friend = r.friend; NET.friendship = r.friendship; NET.inboxN = r.inbox; NET.rev = r.rev; lsSet('gf-rev', r.rev);
+        setLogin(id, token, r.me.code); takeFriends(r); NET.inboxN = r.inbox; NET.rev = r.rev; lsSet('gf-rev', r.rev);
         if (r.save) { S = normalizeSave(r.save); lsSet('gf-save', S); toast(`Willkommen zurück, ${S.player.name}!`); enterGame(); }
         else { toast('Angemeldet – jetzt fehlt nur noch dein Spielstand.'); onboard(); }
       }).catch(err => { NET.token = old; toast(err.status === 401 ? 'Dieser Code ist nicht (mehr) gültig.' : err.message); });
@@ -115,12 +115,12 @@ function enterGame(first) {
   decayAll(); ensureDaily();
   goHub(first ? 'race' : TAB);
   if (first) {
-    S.seen.v21 = 1; S.seen.v22 = 1; S.seen.v23 = 1; dailyLogin();
+    S.seen.v21 = 1; S.seen.v22 = 1; S.seen.v23 = 1; S.seen.v28 = 1; dailyLogin();
     modal(`<div class="center"><canvas class="hc" width="300" height="200" style="width:240px;height:160px"></canvas><h2>Hallo ${esc(S.player.name)}!</h2>
       <p>Das ist <b>${esc(horseState().name)}</b>, dein erstes Pferd. Pflege es im Stall, reite um die Welt und sammle Münzen für tolle Sachen.</p>
       <div class="card" style="text-align:left"><b>Deine Freundin</b><p class="small" style="margin:4px 0 0">Ihr spielt jede auf eurem eigenen Handy. Damit ihr euch Geschenke und Briefe schicken könnt, gibt eine von euch im Tab „Freundin“ den Code der anderen ein. Dein Code:</p><div class="code">${esc(NET.code)}</div></div></div>
       <div class="acts"><button class="btn" data-m="ok">Los geht's!</button></div>`, { open: m => drawHorse(m.querySelector('.hc').getContext('2d'), { x: 150, y: 190, s: 1.4, mode: 'stand', h: horseDef(), t: 1 }) });
-  } else { welcomeBack(); if (S.seen.v2 === 'pending') v2Welcome(); if (S.seen.v21 === 'pending') v21Welcome(); if (S.seen.v22 === 'pending') v22Welcome(); if (S.seen.v23 === 'pending') v23Welcome(); }
+  } else { welcomeBack(); if (S.seen.v2 === 'pending') v2Welcome(); if (S.seen.v21 === 'pending') v21Welcome(); if (S.seen.v22 === 'pending') v22Welcome(); if (S.seen.v23 === 'pending') v23Welcome(); if (S.seen.v28 === 'pending') v28Welcome(); }
   if (CFG.sleeping) sleepScreen();
   checkBadges(); save();
   if (NET.token) { pollInbox(); refreshFriend().then(() => { if (G.mode === 'hub' && !ST.mode) rerender(); }); refreshLimits(); refreshRaid().then(() => updTop()); if (CFG.tourney) refreshTourney().then(() => updTop()); }
@@ -161,7 +161,7 @@ const ACT = {
     const w = S.fr.wishes, i = w.indexOf(v);
     if (i >= 0) { w.splice(i, 1); toast('Vom Wunschzettel genommen.'); }
     else if (w.length >= 3) { toast('Auf deinem Wunschzettel ist Platz für 3 Sachen.'); return; }
-    else { w.push(v); toast(NET.friend ? `${NET.friend.name} kann deinen Wunsch jetzt sehen!` : 'Steht jetzt auf deinem Wunschzettel.'); }
+    else { w.push(v); toast(NET.friend ? `${NET.friends.length > 1 ? 'Deine Freundinnen können' : NET.friend.name + ' kann'} deinen Wunsch jetzt sehen!` : 'Steht jetzt auf deinem Wunschzettel.'); }
     SFX.pop(); save(); queueSync(300); rerender();
   },
   dset: (v, b) => { const g = $('dglit'); if (g) SUB.draft.glitter = g.checked ? 1 : 0; SUB.draft[b.dataset.k] = v; SFX.pop(); rerender(); },
@@ -205,8 +205,8 @@ const ACT = {
   },
   // Freundin
   flink: () => friendLink(),
-  funlink: () => modal(`<h2>Verbindung lösen?</h2><p class="center">Ihr könnt euch danach keine Post mehr schicken. Eure Freundschaftspunkte bleiben gespeichert, falls ihr euch wieder verbindet.</p><div class="acts two"><button class="btn ghost" data-m="x">Nein</button><button class="btn" data-m="ok">Ja, lösen</button></div>`,
-    { on: k => { if (k === 'ok') api('POST', '/api/unlink').then(() => { NET.friend = null; NET.fdata = null; NET.ghosts = {}; rerender(); }).catch(e => toast(e.message)); } }),
+  funlink: () => { const f = NET.friend; if (!f) return; modal(`<h2>Verbindung mit ${esc(f.name)} lösen?</h2><p class="center">Ihr könnt euch danach keine Post mehr schicken. Eure Freundschaftspunkte bleiben gespeichert, falls ihr euch wieder verbindet.</p><div class="acts two"><button class="btn ghost" data-m="x">Nein</button><button class="btn" data-m="ok">Ja, lösen</button></div>`,
+    { on: k => { if (k === 'ok') api('POST', '/api/unlink', { f: f.id }).then(r => { takeFriends(r); refreshRaid(); pollInbox(); rerender(); }).catch(e => toast(e.message)); } }); },
   fgift: () => refreshLimits().then(giftDialog), fletter: () => letterDialog(), fsticker: () => stickerDialog(),
   fwish: () => refreshFriend().then(wishDialog), fvisit: () => refreshFriend().then(visitDialog), fcare: () => refreshFriend().then(careHelpDialog),
   fteam: () => claimTeam(),
@@ -220,8 +220,8 @@ const ACT = {
   advent: v => openAdvent(+v),
   sview: v => {
     const s = STICKER[v]; if (!s) return; const n = S.album[v] || 0, canGive = n > 1 && NET.friend;
-    modal(`<div class="center"><img alt="" src="${stickerImg(v)}" style="width:180px;border-radius:16px"><h2>${esc(s.n)}</h2><p class="muted">${n > 1 ? `Du hast ihn ${n}-mal.` : 'Einmal in deinem Album.'}</p></div><div class="acts">${canGive ? `<button class="btn" data-m="give">${esc(NET.friend.name)} schenken</button>` : ''}<button class="btn ghost" data-m="ok">Schließen</button></div>`,
-      { on: k => { if (k === 'give') doSend('sticker', { id: v }, 0, `Sticker „${s.n}“ verschenkt!`).then(ok => { if (ok) { S.album[v]--; save(); rerender(); } }); } });
+    modal(`<div class="center"><img alt="" src="${stickerImg(v)}" style="width:180px;border-radius:16px"><h2>${esc(s.n)}</h2><p class="muted">${n > 1 ? `Du hast ihn ${n}-mal.` : 'Einmal in deinem Album.'}</p></div><div class="acts">${canGive ? `<button class="btn" data-m="give">${NET.friends.length > 1 ? 'Verschenken' : esc(NET.friend.name) + ' schenken'}</button>` : ''}<button class="btn ghost" data-m="ok">Schließen</button></div>`,
+      { on: k => { if (k === 'give') chooseFriend(`Wem schenkst du „${s.n}“?`, f => doSend('sticker', { id: v }, 0, `Sticker „${s.n}“ für ${f.name} ist unterwegs!`, f.id).then(ok => { if (ok) { S.album[v]--; save(); rerender(); } })); } });
   }
 };
 Object.assign(ACT, ACT_EXTRA);
@@ -258,7 +258,7 @@ setInterval(() => {
   if (dayKey() !== lastDay) { lastDay = dayKey(); ensureDaily(); if (G.mode === 'hub') { welcomeBack(); if (!ST.mode) rerender(); } }
   checkReminder();
 }, 60000);
-setInterval(() => { if (S && NET.token && G.mode !== 'title') { refreshConfig(); if (NET.friend) refreshFriend(); } }, 5 * 60000);
+setInterval(() => { if (S && NET.token && G.mode !== 'title') { refreshConfig(); if (NET.friends.length) refreshFriend(); } }, 5 * 60000);
 
 // ---------- Start ----------
 async function boot() {
@@ -272,7 +272,7 @@ async function boot() {
   if (NET.token) {
     try {
       const r = await api('GET', '/api/me');
-      NET.code = r.me.code; lsSet('gf-code', r.me.code); NET.friend = r.friend; NET.friendship = r.friendship; NET.inboxN = r.inbox; NET.chatN = r.chatN || 0; Object.assign(CFG, r.config);
+      NET.code = r.me.code; lsSet('gf-code', r.me.code); takeFriends(r); NET.inboxN = r.inbox; Object.assign(CFG, r.config);
       if (r.save && (!S || (r.save.updated || 0) > (S.updated || 0))) { S = normalizeSave(r.save); lsSet('gf-save', S); }
       NET.rev = r.rev; lsSet('gf-rev', r.rev);
       if (S && (!r.save || (S.updated || 0) > (r.save.updated || 0))) queueSync(800);

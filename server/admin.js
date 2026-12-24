@@ -130,6 +130,6 @@ switch (cmd) {
   }
   case 'version': console.log(require('node:fs').readFileSync(path.join(__dirname, '..', 'VERSION'), 'utf8').trim()); break;
   default:
-    console.log('Befehle:\n  players            Spielerinnen anzeigen\n  restore <id>       neuen Wiederherstellungs-Code ausstellen\n  unlink <id>        Freundschaftsverbindung lösen\n  delete <id>        Spielerin samt Daten löschen\n  backup             Sicherung nach /data/backups schreiben\n  turnier [tage] [name]  Familienturnier starten (Standard: 3 Tage)\n  turnier-stand      Zwischenstand anzeigen\n  turnier-ende       Turnier sofort beenden\n  blitz [id [tage]]  Blitz-Events anzeigen oder eins von Hand starten (blitz aus = normaler Wechsel)\n  version            installierte Version anzeigen');
+    console.log('Befehle:\n  players            Spielerinnen anzeigen\n  restore <id>       neuen Wiederherstellungs-Code ausstellen\n  unlink <id> [<id>] alle Freundschaften lösen oder nur die eine\n  delete <id>        Spielerin samt Daten löschen\n  backup             Sicherung nach /data/backups schreiben\n  turnier [tage] [name]  Familienturnier starten (Standard: 3 Tage)\n  turnier-stand      Zwischenstand anzeigen\n  turnier-ende       Turnier sofort beenden\n  blitz [id [tage]]  Blitz-Events anzeigen oder eins von Hand starten (blitz aus = normaler Wechsel)\n  version            installierte Version anzeigen');
 }
 db.close();

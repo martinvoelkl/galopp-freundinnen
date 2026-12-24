@@ -26,8 +26,8 @@ function livePar(mode, D, P0) {
   };
 }
 function liveFriend() {
-  const pub = friendPub(), h = pub.active && pub.active.def ? pub.active.def : HORSE.hafi, eq = pub.eq || START_EQ;
-  return { name: NET.friend.name, net: 1, friend: true, x: 0, y: 0, vy: 0, v: 0, sp: 0, fin: null, look: { h, girl: lookFromPublic(pub.name ? pub : { name: NET.friend.name, avatar: GIRLS[NET.friend.girl] }), eq: clothFrom(eq, pub.rar), gear: gearFrom(eq, pub.custom, pub.rar) }, lane: -40, ph: 1, col: '#ff5fa2' };
+  const F = liveF(), pub = F.public || {}, h = pub.active && pub.active.def ? pub.active.def : HORSE.hafi, eq = pub.eq || START_EQ;
+  return { name: F.name, net: 1, friend: true, x: 0, y: 0, vy: 0, v: 0, sp: 0, fin: null, look: { h, girl: friendLook(F), eq: clothFrom(eq, pub.rar), gear: gearFrom(eq, pub.custom, pub.rar) }, lane: -40, ph: 1, col: '#ff5fa2' };
 }
 // ---------- Start ----------
 function liveStart(o) {
@@ -35,7 +35,7 @@ function liveStart(o) {
   const sp = liveSpec(o), boss = o.mode === 'boss', X = { kind: boss ? 'raid' : 'live', I: sp.I, seed: o.seed, mods: [], name: sp.b.n, h: sp.b.h, ab: sp.b.ab, hpMax: boss ? sp.hp : 0, rs: { hp: sp.hp, max: sp.hp } };
   const bo = S.boost; S.boost = null; startRace(-1, null, X).catch(e => console.error(e)); S.boost = bo; // das Power-Paket bleibt für normale Rennen
   const L = LIVE.run = {
-    id: o.id, round: o.round, mode: o.mode, M: sp.M, at: 0, lt: performance.now(), cd: 9, on: false, snap: null, fc: 0, fd: 0, hp: sp.hp, sentT: 0, jumps: 0, fin: null, finT: 0, ffin: null, res: null, showT: 0,
+    id: o.id, fid: o.f, round: o.round, mode: o.mode, M: sp.M, at: 0, lt: performance.now(), cd: 9, on: false, snap: null, fc: 0, fd: 0, hp: sp.hp, sentT: 0, jumps: 0, fin: null, finT: 0, ffin: null, res: null, showT: 0,
     down: false, downT: 0, ch: 1, cn: 0, gone: false, near: false, nearT: 0, help: 0, helped: 0, btnT: 0, lead: 0, goal: 0, fr: liveFriend()
   };
   R.P = livePar(o.mode, sp.I.D, R.P); L.spd = R.P.spd;
@@ -149,19 +149,21 @@ function liveMenu() { // Pause-Taste: das Rennen läuft weiter, denn die Freundi
 function liveQuit() { liveSend({ t: 'leave' }); liveOver(); LIVE.room = null; R.done = true; closeModals(); LIVE.m = null; goHub('friend'); }
 // ---------- Belohnung: freundliche Münzen, aber keine Abkürzung am Stall vorbei ----------
 function liveDay() { const d = dayKey(); if (!S.live) S.live = { rounds: 0, me: 0, fr: 0, tie: 0, boss: 0, team: 0 }; if (S.live.d !== d) Object.assign(S.live, { d, n: 0, chest: 0 }); return S.live; }
+// Siege gegen jede Freundin einzeln. Der Stand aus der Zeit mit nur einer Freundin gehört zur ersten.
+function liveVs(id) { const v = liveDay(); if (!v.vs) v.vs = NET.friends[0] && (v.me || v.fr || v.tie) ? { [NET.friends[0].id]: { me: v.me, fr: v.fr, tie: v.tie } } : {}; return v.vs[id] || (v.vs[id] = { me: 0, fr: 0, tie: 0 }); }
 function liveStars(L, m) { const pot = m.me.c + m.fr.c, both = m.me.fin != null && m.fr.fin != null; return [m.me.fin != null, pot >= L.goal, both && Math.abs(m.me.fin - m.fr.fin) <= 3000]; }
 function liveReward(L, m) {
   const v = liveDay(), I = R.I, out = { lines: [], total: 0, chest: null, n: ++v.n }; v.rounds++; const add = (n, x) => { x = Math.round(x); if (x) { out.lines.push([n, x]); out.total += x; } };
   const alone = m.fr.gone;
   if (L.mode === 'duell') {
-    const a = m.me.fin, b = m.fr.fin; out.r = a == null ? -1 : b == null ? 1 : Math.abs(a - b) < 30 ? 0 : a < b ? 1 : -1; if (!alone) v[out.r > 0 ? 'me' : out.r < 0 ? 'fr' : 'tie']++;
+    const a = m.me.fin, b = m.fr.fin; out.r = a == null ? -1 : b == null ? 1 : Math.abs(a - b) < 30 ? 0 : a < b ? 1 : -1; if (!alone) { const k = out.r > 0 ? 'me' : out.r < 0 ? 'fr' : 'tie'; liveVs(L.fid)[k]++; v[k]++; }
     add('Münzen gesammelt', R.coinV); { const w = out.r >= 0 && !alone; add(w ? 'Sieg-Bonus' : 'Mitreit-Bonus', I.finish * (w ? 1 : .8)); }
   } else if (L.mode === 'boss') { if (m.win) v.boss++; add('Münzen gesammelt', R.coinV); add(m.win ? 'Bosspferd beruhigt' : 'Mitreit-Bonus', I.finish * (m.win ? 1.5 : .4)); }
   else { out.st = liveStars(L, m); v.team++; add('Dein Anteil am Topf', (m.me.c + m.fr.c) / 3); add('Sterne-Bonus', out.st.filter(Boolean).length * I.finish * .5); }
   if (v.n > LIVE_FULL && out.total > 3) { const cut = Math.round(out.total * .75); out.lines.push([`Mehr als ${LIVE_FULL} Live-Runden heute`, -cut]); out.total -= cut; }
   if (!v.chest && !alone && ((L.mode === 'boss' && m.win) || (L.mode === 'team' && out.st.every(Boolean)))) { v.chest = 1; storeChest('holz', {}); out.chest = 'holz'; }
   S.coins += out.total; S.st.earned = (S.st.earned || 0) + out.total; if (!alone) chron('live1', `Zum ersten Mal live mit ${L.fr.name} geritten`, 'flag');
-  if (m.xp) NET.friendship = Object.assign({}, NET.friendship, { xp: m.xp.xp }); checkBadges(); save(); return out;
+  if (m.xp) setXp(L.fid, m.xp); checkBadges(); save(); return out;
 }
 // ---------- Tasten im Rennen ----------
 function liveOver() { LIVE.run = null; const b = document.querySelector('.livebar'); if (b) b.remove(); } // danach ist alles wieder wie vor dem Live-Rennen

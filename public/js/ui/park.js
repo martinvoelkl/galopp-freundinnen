@@ -57,5 +57,5 @@ AFTER.park = () => {
 DRAW.park = (dt) => {
   const cvs = $('cv-park'); if (!cvs) return;
   const { c, w, h } = fitCanvas(cvs);
-  drawPark(c, w, h, G.t, S.park, Object.values(S.horses).map(x => ({ def: x.def, foal: x.foal })), S.deko, NET.friend ? lookFromPublic(NET.friend.public || { name: NET.friend.name }) : null, meLook());
+  drawPark(c, w, h, G.t, S.park, Object.values(S.horses).map(x => ({ def: x.def, foal: x.foal })), S.deko, NET.friends.length ? friendLook(NET.friends[Math.floor(now() / 864e5) % NET.friends.length]) : null, meLook());
 };
