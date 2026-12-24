@@ -18,6 +18,8 @@ fs.writeFileSync(pkgPath, pkg.replace(/"version":\s*"[^"]+"/, `"version": "${nex
 const clPath = path.join(ROOT, 'CHANGELOG.md'), cl = fs.readFileSync(clPath, 'utf8');
 const day = new Date().toISOString().slice(0, 10);
 fs.writeFileSync(clPath, cl.replace(/^## \[/m, `## [${next}] – ${day}\n\n- …\n\n## [`));
+const bPath = path.join(ROOT, 'public/js/content/base.js');
+fs.writeFileSync(bPath, fs.readFileSync(bPath, 'utf8').replace(/(const APP_VERSION = ')[^']+'/, `$1${next}'`));
 const dcPath = path.join(ROOT, 'docker-compose.yml'), dc = fs.readFileSync(dcPath, 'utf8');
 fs.writeFileSync(dcPath, dc.replace(/(galopp-freundinnen:)\d+\.\d+\.\d+/, `$1${next}`));
 console.log(`Version ${cur} → ${next}. Jetzt CHANGELOG ausfüllen, committen und taggen:\n  git commit -am "Version ${next}" && git push`);

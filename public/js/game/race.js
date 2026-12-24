@@ -56,6 +56,15 @@ function genLevel(L, gemC, I, X) {
   return { obs, coins: ok, items };
 }
 const sec1 = s => s.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s';
+const raceT = t => t < 60 ? sec1(t) : `${Math.floor(t / 60)}:${(t % 60).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1, minimumIntegerDigits: 2 })} min`;
+// Bestzeiten-Duell: meine Zeit neben der Bestzeit der Freundin
+function timeDuel(L, mine, prev) {
+  const fr = NET.friend && NET.ghosts[L], row = (n, t, win) => `<div class="tdu ${win ? 'win' : ''}"><span>${esc(n)}</span><b>${t ? raceT(t) : '–'}</b></div>`; if (!mine && fr == null) return '';
+  const d = fr != null && mine ? Math.abs(mine - fr) : 0, now2 = prev !== undefined, name = NET.friend ? NET.friend.name : '';
+  const txt = fr != null ? (!mine ? `Schaffst du es schneller als ${esc(name)}?` : d < .05 ? 'Genau gleich schnell!' : mine < fr ? `Du ${now2 ? 'warst' : 'bist'} ${sec1(d)} schneller als ${esc(name)}!` : `${esc(name)} ${now2 ? 'war' : 'ist'} ${sec1(d)} schneller. ${now2 ? 'Gleich nochmal?' : 'Holst du sie ein?'}`) : '';
+  const best = now2 ? (!prev ? 'Deine erste Zeit auf dieser Strecke' : mine < prev - .049 ? `Neue Bestzeit! ${sec1(prev - mine)} schneller als bisher` : `Deine Bestzeit: ${raceT(prev)}`) : '';
+  return `<div class="tduel"><div class="tdus">${row(now2 ? 'Deine Zeit' : 'Deine Bestzeit', mine, fr != null && mine && mine < fr - .049)}${fr != null ? row(`Bestzeit von ${name}`, fr, !mine || fr < mine - .049) : ''}</div>${txt ? `<p>${txt}</p>` : ''}${best ? `<p class="muted small">${best}</p>` : ''}</div>`;
+}
 function rivalLook(seed) {
   const hairs = [['#2a1a10', '#1a100a'], ['#c0392b', '#8e2a20'], ['#f2d27a', '#d9b04a'], ['#7a4a2b', '#5a3018'], ['#111111', '#000000']];
   const tops = ['#3d8bd9', '#ff9f43', '#7b61ff', '#3cc46b', '#e63946', '#2bb3a3'];
@@ -78,33 +87,40 @@ const GHOST_DT = .2;
 // Ein bis zwei starke Gegnerinnen pro Rennen, jede mit zufälliger Tagesform. Ihr Tempo richtet sich danach, was das eigene
 // Pferd auf dieser Strecke schaffen kann. Training und Ausrüstung helfen trotzdem: Wer besser ausgestattet ist, als es das
 // Level erwartet, bekommt etwas Vorsprung – und kann frühere Strecken später leichter gewinnen.
-const HIGH_COIN = 1.5, RIVAL_EASY = [1.08, 1.02, 1.01]; // die ersten drei Rennen: leichtere Gegnerinnen zum Reinkommen
+const HIGH_COIN = 1.5, RIVAL_EASY = [1.04, 1.015]; // die ersten beiden Rennen etwas leichter, zum Reinkommen
 const FORM_N = ['gut in Form', 'stark in Form', 'in Topform'];
 // Durchschnittstempo, das mit Ausdauer und Karotten über die ganze Strecke zu halten ist
 function paceOf(P, len, carrots) {
   const Q = [[-6 * P.regen, 158], [2.2, 212], [7.5, 268], [14, 334]]; let v = 230 * P.spd;
-  for (let k = 0; k < 8; k++) { const b = P.stMax * (1 + .22 * carrots) / (len / v * P.drain); let i = 0; while (i < 2 && b > Q[i + 1][0]) i++; v = lerp(Q[i][1], Q[i + 1][1], clamp((b - Q[i][0]) / (Q[i + 1][0] - Q[i][0]), 0, 1)) * P.spd; }
+  for (let k = 0; k < 8; k++) { const b = P.stMax * (1 + CARROT_PACE * carrots) / (len / v * P.drain); let i = 0; while (i < 2 && b > Q[i + 1][0]) i++; v = lerp(Q[i][1], Q[i + 1][1], clamp((b - Q[i][0]) / (Q[i + 1][0] - Q[i][0]), 0, 1)) * P.spd; }
   return v;
 }
 const paceExpected = L => ({ spd: 1 + softcap(5 + L * .42, 60, 45) * .0085, stMax: 100 + (5 + L * .42) * 2.5, drain: Math.max(.36, 1 - (5 + L * .42) * .008), regen: 1 });
+// S.pace ist gelernt: Wie schnell ist diese Reiterin im Vergleich zur Rechnung oben? Wer viel Turbo reitet und kaum stürzt, hat
+// etwa .95, wer noch übt, etwa 1.1. So sind die Gegnerinnen für jede fordernd, egal wie sie reitet (siehe learnPace).
+const CARROT_PACE = .4, PACK = [1.035, 1.1]; // PACK: Zielzeit der übrigen Gegnerinnen
 function setRivals(rivals, P, I, lv) {
   const car = lv.items.filter(i => i.t === 'carrot').length, mine = paceOf(P, I.len, car), exp = paceOf(paceExpected(I.ev ? Math.max(3, S.maxL) : I.L), I.len, car);
-  const par = I.len / (mine * clamp(Math.pow(exp / mine, .35), .7, 1.03)) * (1 - .012 * (I.hero || 0)) + .4, easy = I.ev ? 1 : RIVAL_EASY[I.L] || 1;
+  R.par = I.len / mine + .4; // Zeit eines guten Ritts mit genau diesem Pferd
+  const par = R.par * (S.pace || 1) * clamp(Math.pow(mine / exp, .3), .97, 1.35) * (1 - .012 * (I.hero || 0)), easy = I.ev ? 1 : RIVAL_EASY[I.L] || 1;
   // Nach mehreren Rennen ohne Sieg treten schwächere an, nach einer Siegesserie etwas stärkere
-  const row = S.row || 0, mercy = row < 0 ? Math.min(.1, (-row - 1) * .02) : -Math.min(.05, Math.max(0, row - 1) * .015);
-  const npc = rivals.filter(r => !r.ghost).sort(() => Math.random() - .5), n = easy > 1 || row < -2 || Math.random() < .5 ? 1 : 2;
+  const row = S.row || 0, mercy = row < 0 ? Math.min(.08, (-row - 1) * .015) : -Math.min(.05, Math.max(0, row - 1) * .015);
+  const npc = rivals.filter(r => !r.ghost).sort(() => Math.random() - .5), n = row < -2 || Math.random() < .5 ? 1 : 2;
   npc.forEach((r, i) => {
     r.strong = i < n; const f = Math.random(); r.form = r.strong ? (f > .75 ? 2 : f > .35 ? 1 : 0) : -1;
-    r.T = par * easy * (r.strong ? RIVAL_FORM[0] - (RIVAL_FORM[0] - RIVAL_FORM[1]) * f + mercy : 1.13 + Math.random() * .1);
+    r.T0 = r.T = par * easy * (r.strong ? RIVAL_FORM[0] - (RIVAL_FORM[0] - RIVAL_FORM[1]) * f + mercy : PACK[0] + Math.random() * (PACK[1] - PACK[0]) + Math.max(0, mercy)); r.pull = 0;
     r.v = I.len / r.T; r.kick = (Math.random() - .5) * .22; r.wob = Math.random() * 6; if (r.strong) r.col = '#d62f4b'; // kick: die eine startet schnell, die andere dreht am Ende auf
   });
 }
+function learnPace() { if (R.X || R.live || !R.par) return; const q = clamp(R.t / R.par, .8, 1.2); S.pace = S.pace ? lerp(S.pace, q, .35) : lerp(1, q, .6); }
+// Dranbleiben: Reitet man weit voraus, legt sie zu, liegt man weit zurück, lässt sie etwas nach (höchstens 4 % der Zeit)
+function rivalPull(r, dt) { const d = R.px - r.x, w = clamp((Math.abs(d) - 160) / 700, 0, 1) * Math.sign(d); r.pull += (w - r.pull) * Math.min(1, dt * .6); r.T = r.T0 * (1 - .04 * r.pull); r.v = R.len / r.T; }
 function strongTxt() { const s = R.rivals.filter(r => r.strong); return s.length === 1 ? `\n${s[0].name} ist heute ${FORM_N[s[0].form]}!` : s.length ? `\nHeute stark: ${s.map(r => r.name).join(' und ')}!` : ''; }
 // Überholen kurz ansagen und den Endspurt ankündigen
 function rivalNews() {
   if (R.tut || R.X || R.live || R.fin || R.over || R.px < 700) return;
   const s = R.rivals.filter(r => r.strong); if (!s.length) return; const b = s.reduce((a, r) => r.x > a.x ? r : a), d = R.px - b.x, now2 = d > 34 ? 1 : d < -34 ? -1 : R.lead;
-  if (now2 !== R.lead) { if (R.lead && !R.banner) { setBanner(now2 > 0 ? 'Du führst!' : `${b.name} zieht vorbei!`, 1.1); if (now2 > 0) SFX.up(); } R.lead = now2; }
+  if (now2 !== R.lead) { if (R.lead && !R.banner && R.t - (R.newsT || 0) > 4.5) { R.newsT = R.t; setBanner(now2 > 0 ? 'Du führst!' : `${b.name} zieht vorbei!`, 1.1); if (now2 > 0) SFX.up(); } R.lead = now2; }
   if (!R.sprint && R.px > R.len - 1700) { R.sprint = true; if (Math.abs(d) < 420) { setBanner(d > 0 ? `Endspurt!\n${b.name} ist dir auf den Fersen!` : `Endspurt!\nHol dir ${b.name}!`, 1.6); SFX.power(); } }
 }
 // Starke Gegnerin außerhalb des Bildes: kleiner Pfeil mit Abstand am Rand
@@ -116,11 +132,15 @@ function rivalHud(c) {
     c.fillStyle = right ? 'rgba(214,47,75,.92)' : 'rgba(59,31,74,.72)'; rrect(c, x, y - 11, w, 20, 10); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(txt, x + w / 2, y + 3.5);
   });
 }
-function rivalV(r, t) { // läuft genau in der Zeit r.T ins Ziel, aber nicht gleichmäßig
-  const u = clamp(t / r.T, 0, 1), left = R.len - r.x, plan = r.x0 + (R.len - r.x0) * (u + r.kick * u * (1 - u) + .006 * Math.sin(u * 19 + r.wob) * Math.sin(Math.PI * u)), v = r.v * (1 + r.kick * (1 - 2 * u));
-  return u >= 1 ? Math.max(r.v, left * 4) : clamp(v + (plan - r.x) * 1.2, r.v * .4, r.v * 1.7);
+// Bis etwa zur Mitte bleiben die Gegnerinnen in Sichtweite, die Tagesform zeigt sich nur in wenigen Metern. Danach reitet jede
+// ihr eigenes Rennen und kommt genau nach ihrer Zeit r.T ins Ziel – der Endspurt entscheidet also ehrlich.
+function rivalV(r, t) {
+  const u = clamp(t / r.T, 0, 1), plan = r.x0 + (R.len - r.x0) * (u + r.kick * u * (1 - u)), q = clamp((u - .58) / .34, 0, 1), k = q * q * (3 - 2 * q), d = plan - R.px;
+  const near = R.px + (r.strong ? 200 * Math.tanh(d / 420) + 75 * Math.sin(t * .42 + r.wob) : 260 * Math.tanh(d / 600) - 150 + 40 * Math.sin(t * .3 + r.wob)), on = Math.min(1, t / 3);
+  const to = lerp(plan, near, on * (1 - k)), pv = r.v * (1 + r.kick * (1 - 2 * u)), v = lerp(pv, R.spd, on * (1 - k));
+  return u >= 1 ? Math.max(r.v, (R.len - r.x) * 4) : clamp(v + (to - r.x) * 1.2, r.v * .35, Math.max(r.v * 1.7, R.spd * 1.12));
 }
-const RIVAL_FORM = [1.03, .915]; // Zielzeit im Vergleich zu einem guten Ritt: von … bis
+const RIVAL_FORM = [1.02, .925]; // Zielzeit im Vergleich zu einem guten Ritt: von … bis
 // ---------- Start ----------
 async function startRace(L, ghostRaw, X) {
   decayAll();
@@ -152,7 +172,7 @@ async function startRace(L, ghostRaw, X) {
     coinV: 0, coinN: 0, gems: 0, crashes: 0, jumps: 0, pups: 0, turboT: 0, t: 0, ph: 0, fin: false, over: false, endT: 0, stumble: 0, exh: false, jbuf: 0,
     fx: [], fl: [], amb: [], help: false, paused: false, banner: null, shake: 0, place: 0, fplace: 0, done: false,
     gx: [], gy: [], gT: 0, X: X || null, boss: X && (X.hpMax || X.kind === 'raid') ? rivals[0] : null, mods, coinCnt: 0, phoenix: P.phoenix || 0, mpick: {}, dmg: 0, shots: [], fogT: 0, cleared: 0, hopV: 0, trailT: 0, bonusV: 0,
-    tut: L === 0 && !S.tut.race ? { step: 0, t: 0 } : null, live: null, sprint: false
+    tut: L === 0 && !S.tut.race ? { step: 0, t: 0 } : null, live: null, sprint: false, newsT: 0
   });
   if (S.boost) { S.boost = null; save(); }
   const AMBN = { butterfly: 10, gull: 8, firefly: 26, snow: 60, petal: 36, rain: 50, wind: 14, sand: 30, dust: 12, drops: 30, leaves: 26, hearts: 16, shooting: 3, sparkle: 26, none: 0 };
@@ -342,7 +362,7 @@ function updRace(dt) {
       const x0 = r.x; if (i0 >= n - 1) { r.x = g.px[n - 1] + Math.max(0, R.t - r.time) * 120; r.y = 0; } else { r.x = lerp(g.px[i0], g.px[i0 + 1], u); r.y = lerp(g.py[i0], g.py[i0 + 1], u); }
       const sp = r.sp = lerp(r.sp || 200, clamp((r.x - x0) / Math.max(dt, .004), 0, 460), Math.min(1, dt * 5)); r.ph += stepPh(sp * dt, gaitStep(r, raceGait(sp), dt)); if (r.fin == null && R.t >= r.time) r.fin = r.time; return;
     }
-    const sp = r.fin == null ? rivalV(r, R.t) : r.v * .5; r.x += sp * dt; r.ph += stepPh(sp * dt, gaitStep(r, raceGait(sp), dt));
+    if (r.fin == null && !R.fin) rivalPull(r, dt); const sp = r.fin == null ? rivalV(r, R.t) : r.v * .5; r.x += sp * dt; r.ph += stepPh(sp * dt, gaitStep(r, raceGait(sp), dt));
     if (r.y === 0 && r.fin == null) { for (const o of R.obs) { if (o.x > r.x + 50) break; const dd = o.x - r.x; if (dd > 6 && dd < 40) { r.vy = 440; r.y = .1; break; } } }
     if (r.y > 0) { r.vy -= GRAV * dt; r.y += r.vy * dt; if (r.y <= 0) { r.y = 0; r.vy = 0; r.ph = LAND_PH; } }
     if (r.fin == null && r.x >= R.len) r.fin = R.t;
@@ -564,12 +584,12 @@ function finishRace() {
       if (prev === 0 && R.L % LPW === LPW - 1) { gems += 3; story = I.w.story[1]; worldFinal = true; }
       S.lv[R.L] = Math.max(prev, stars); S.maxL = Math.max(S.maxL, Math.min(NLEV - 1, R.L + 1));
     }
-    if (R.place === 1) track('wins'); S.row = R.place === 1 ? Math.max(1, (S.row || 0) + 1) : Math.min(-1, (S.row || 0) - 1);
+    learnPace(); if (R.place === 1) track('wins'); S.row = R.place === 1 ? Math.max(1, (S.row || 0) + 1) : Math.min(-1, (S.row || 0) - 1);
     if (!R.crashes) track('perfect');
     if (stars === 3) track('stars3');
     track('stars', stars);
     // Bestzeit & Geist
-    if (!S.best[R.L] || R.finT < S.best[R.L]) { S.best[R.L] = Math.round(R.finT * 100) / 100; uploadGhost(R.L, R.finT, encodeGhost(R.gx, R.gy)); }
+    R.prevB = S.best[R.L] || 0; if (!S.best[R.L] || R.finT < S.best[R.L]) { S.best[R.L] = Math.round(R.finT * 100) / 100; uploadGhost(R.L, R.finT, encodeGhost(R.gx, R.gy)); }
     if (R.ghost && R.finT < R.ghost.time) { ghostWin = true; track('ghostWins'); sendToFriend('ghostbeat', { L: R.L, name: I.name }).catch(() => { }); }
     // Liga
     const lr = leagueRaces(), li = lr.indexOf(R.L);
@@ -607,7 +627,8 @@ function finishRace() {
   if (stars === 3) setTimeout(() => SFX.win(), 250);
   modal(`<h2>${title}</h2><div class="stars ${stars === 3 ? 'three' : ''}">${stH}${stars === 3 ? `<span class="sburst" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--a:${i * 20}deg;--d:${(i % 3) * .12}s;--c:${['#ffd23f', '#ff5fa2', '#7fdcc4'][i % 3]}"></i>`).join('')}</span>` : ''}</div>
     ${stars === 3 ? `<p class="center" style="margin:0 0 6px"><b>Perfekter Ritt! ${first3 ? 'Dein erster auf dieser Strecke: +2 Edelsteine und eine Truhe.' : 'Das schaffst du nicht jeden Tag.'}</b></p>` : ok ? `<p class="center small" style="margin:0 0 6px">Für alle drei Sterne fehlt noch: <b>${miss}</b></p>` : ''}${close2}
-    <p class="muted center">${esc(I.w.n)} · ${esc(I.name)}${R.ghost ? ` · ${ghostWin ? `Schneller als ${esc(R.ghost.name)}s Geist!` : `${esc(R.ghost.name)}s Geist war schneller`}` : ''}</p>
+    <p class="muted center">${esc(I.w.n)} · ${esc(I.name)}</p>
+    ${ok ? timeDuel(R.L, R.finT, R.prevB) : ''}
     <ul class="lines">${lines.map(([n, v]) => `<li><span>${esc(n)}</span><b>${v > 0 ? '+' : ''}${fmt(v)}</b></li>`).join('')}<li><span>Gesamt</span><span class="row" style="gap:6px"><span class="ic sm">${ico('coin')}</span>${fmt(total)}</span></li></ul>
     ${gems ? `<p class="row center" style="margin:6px 0 0"><span class="ic sm">${ico('gem')}</span><b>+${gems} Edelstein${gems > 1 ? 'e' : ''}</b></p>` : ''}
     ${sticker ? `<div class="rsticker"><img alt="" src="${stickerImg(sticker)}"><div><b>Neuer Sticker!</b><br><span class="muted">${esc(STICKER[sticker].n)}${S.album[sticker] > 1 ? ' (doppelt – zum Tauschen)' : ''}</span></div></div>` : ''}

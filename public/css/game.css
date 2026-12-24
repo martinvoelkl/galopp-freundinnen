@@ -406,3 +406,6 @@ img[src*="#stk-"]{background:linear-gradient(110deg,#fff 30%,#f6dfec 48%,#fff 66
 .sburst{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}.sburst i{position:absolute;width:9px;height:9px;margin:-4px;border-radius:3px;background:var(--c);opacity:0;animation:sbu 1.1s ease-out calc(.6s + var(--d)) both}
 @keyframes sbu{0%{opacity:1;transform:rotate(var(--a)) translateX(20px)}100%{opacity:0;transform:rotate(var(--a)) translateX(150px) rotate(200deg)}}
 @media (prefers-reduced-motion:reduce){.stars.three>span,.sburst i{animation:none!important}}
+/* ---------- Bestzeiten-Duell ---------- */
+.tduel{background:#fff;border-radius:18px;padding:10px 12px;margin:10px 0;text-align:center}.tdus{display:flex;gap:8px}.tdu{flex:1;min-width:0;border-radius:12px;padding:6px 8px;background:#f7edf4}.tdu span{display:block;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}.tdu b{font:800 21px/1.15 "Baloo 2",sans-serif;font-variant-numeric:tabular-nums}
+.tdu.win{background:#fff1cc;box-shadow:inset 0 0 0 2px var(--sun)}.tduel p{margin:7px 0 0;font-weight:800}.tduel p.small{font-weight:600;margin-top:3px}

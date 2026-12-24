@@ -1,7 +1,8 @@
 'use strict';
 // ===================== Grundwerte =====================
 const CFG = Object.assign({ version: '0.0.0', needPin: false, seasonStart: '', dropDays: 14, foalHours: 168, reminderMin: 45, sleeping: false }, window.APP_CONFIG || {});
-const APP_VERSION = CFG.version;
+const APP_VERSION = '2.7.2'; // Version der Spieldateien, die wirklich laufen (setzt scripts/bump.js). CFG.version ist die des Servers.
+const updWaiting = () => CFG.version && CFG.version !== '0.0.0' && CFG.version !== APP_VERSION;
 const STATS = ['tempo', 'ausdauer', 'sprung', 'glueck', 'schutz'];
 const STAT_N = { tempo: 'Tempo', ausdauer: 'Ausdauer', sprung: 'Sprungkraft', glueck: 'Glück', schutz: 'Schutz' };
 const STAT_C = { tempo: '#e8457a', ausdauer: '#22a596', sprung: '#7b61ff', glueck: '#e59a00', schutz: '#3d8bd9' };

@@ -15,6 +15,7 @@ const version = read('VERSION').trim();
 if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version)) fail.push(`VERSION "${version}" ist keine gültige SemVer-Nummer`);
 const pkg = JSON.parse(read('package.json'));
 if (pkg.version !== version) fail.push(`package.json hat ${pkg.version}, VERSION hat ${version}`);
+if (!read('public/js/content/base.js').includes(`const APP_VERSION = '${version}'`)) fail.push(`APP_VERSION in public/js/content/base.js passt nicht zu VERSION ${version}`);
 if (!new RegExp(`^## \\[${version.replace(/\./g, '\\.')}\\]`, 'm').test(read('CHANGELOG.md'))) fail.push(`CHANGELOG.md hat keinen Abschnitt „## [${version}]“`);
 const tag = process.env.TAG || '';
 if (tag && tag.replace(/^refs\/tags\//, '') !== 'v' + version) fail.push(`Git-Tag ${tag} passt nicht zu VERSION ${version} (erwartet v${version})`);

@@ -6,6 +6,21 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [2.7.2] – 2026-12-24
+
+Die Gegnerinnen waren in 2.7.1 immer noch zu schwach, sobald man viel Turbo ritt. Jetzt richten sie sich nach der echten Leistung.
+
+### Geändert
+- **Gegnerinnen lernen mit:** Nach jedem Rennen merkt sich das Spiel, wie schnell man im Vergleich zum eigenen Pferd wirklich reitet, mit Turbo, Karotten und Stürzen. Danach richtet sich ihr Tempo. So wird es für jede spannend, egal ob sie noch übt oder Vollgas gibt.
+- **Sie bleiben dran:** Bis etwa zur Mitte des Rennens sind die Gegnerinnen in Sichtweite. Danach reitet jede ihr eigenes Rennen, der Endspurt entscheidet.
+- Auch die übrigen Gegnerinnen reiten näher am Feld.
+- **Bestzeiten-Duell:** Vor und nach jedem Rennen stehen deine Zeit und die Bestzeit deiner Freundin nebeneinander, mit dem Abstand in Sekunden.
+
+### Behoben
+- Die Versionsnummer in den Einstellungen gehört jetzt zu den Spieldateien, die wirklich laufen. Wartet eine neuere Version, steht dort ein Hinweis.
+
+Bosspferde, Sternenturm, gemeinsame Abenteuer, Live-Rennen und Spielstände sind unverändert.
+
 ## [2.7.1] – 2026-12-24
 
 Spannendere Rennen: Bisher war der Sieg fast immer sicher, und drei Sterne gab es am Anfang beinahe automatisch. Jetzt sind ein bis zwei Sterne normal, der dritte ist etwas Besonderes.
