@@ -56,14 +56,15 @@ function genLevel(L, gemC, I, X) {
   return { obs, coins: ok, items };
 }
 const sec1 = s => s.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s';
+const secD = (a, b) => sec1(Math.abs(Math.round(a * 10) - Math.round(b * 10)) / 10); // Abstand so, wie die beiden Zeiten angezeigt werden
 const raceT = t => (t = Math.round(t * 10) / 10) < 60 ? sec1(t) : `${Math.floor(t / 60)}:${(t % 60).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1, minimumIntegerDigits: 2 })} min`;
 // Bestzeiten: bei einer Freundin das Duell, bei mehreren die Rangliste der Strecke
 function timeDuel(L, mine, prev, gid) {
   const all = friendTimes(L); if (all.length > 1) return timeRank(L, mine, prev, gid);
   const fr = all.length ? all[0].t : null, row = (n, t, win) => `<div class="tdu ${win ? 'win' : ''}"><span>${esc(n)}</span><b>${t ? raceT(t) : '–'}</b></div>`; if (!mine && fr == null) return '';
-  const d = fr != null && mine ? Math.abs(mine - fr) : 0, now2 = prev !== undefined, name = all.length ? all[0].f.name : '';
+  const d = fr != null && mine ? Math.abs(Math.round(mine * 10) - Math.round(fr * 10)) / 10 : 0, now2 = prev !== undefined, name = all.length ? all[0].f.name : '';
   const txt = fr != null ? (!mine ? `Schaffst du es schneller als ${esc(name)}?` : d < .05 ? 'Genau gleich schnell!' : mine < fr ? `Du ${now2 ? 'warst' : 'bist'} ${sec1(d)} schneller als ${esc(name)}!` : `${esc(name)} ${now2 ? 'war' : 'ist'} ${sec1(d)} schneller. ${now2 ? 'Gleich nochmal?' : 'Holst du ' + pf(all[0].f, 'sie', 'ihn') + ' ein?'}`) : '';
-  return `<div class="tduel"><div class="tdus">${row(now2 ? 'Deine Zeit' : 'Deine Bestzeit', mine, fr != null && mine && mine < fr - .049)}${fr != null ? row(`Bestzeit von ${name}`, fr, !mine || fr < mine - .049) : ''}</div>${txt ? `<p>${txt}</p>` : ''}${bestTxt(mine, prev)}</div>`;
+  return `<div class="tduel"><div class="tdus">${row(now2 ? 'Deine Zeit' : 'Deine Bestzeit', mine, fr != null && mine && d > 0 && mine < fr)}${fr != null ? row(`Bestzeit von ${name}`, fr, !mine || (d > 0 && fr < mine)) : ''}</div>${txt ? `<p>${txt}</p>` : ''}${bestTxt(mine, prev)}</div>`;
 }
 function bestTxt(mine, prev) { const t = prev === undefined ? '' : !prev ? 'Deine erste Zeit auf dieser Strecke' : mine < prev - .049 ? `Neue Bestzeit! ${sec1(prev - mine)} schneller als bisher` : `Deine Bestzeit: ${raceT(prev)}`; return t ? `<p class="muted small">${t}</p>` : ''; }
 // Alle Bestzeiten einer Strecke, die schnellste zuerst. Gleiche Zeiten (auf die Zehntelsekunde) teilen sich den Platz.
@@ -82,7 +83,7 @@ function timeRank(L, mine, prev, gid) {
   const now2 = prev !== undefined, best = now2 ? (prev ? Math.min(prev, mine) : mine) : mine, rows = timeRows(L, best), i = rows.findIndex(x => x.me), up = i > 0 ? rows.slice(0, i).reverse().find(x => x.p < rows[i].p) : null; let t;
   if (!best) t = `Du hast hier noch keine Zeit. Wen holst du dir zuerst?`;
   else if (now2 && prev && mine < prev && rows[i].p < timeRows(L, prev).find(x => x.me).p) t = `Von Platz ${timeRows(L, prev).find(x => x.me).p} auf Platz ${rows[i].p}!`;
-  else t = up ? `${esc(up.n)} ist ${sec1(best - up.t)} schneller. ${now2 ? 'Gleich nochmal?' : `Holst du ${pfE(up.f, 'sie', 'ihn')} ein?`}` : rows.length > 1 && rows[1].p > 1 ? `Du bist ${meSex() === 'm' ? 'der' : 'die'} Schnellste, ${sec1(rows[1].t - best)} vor ${esc(rows[1].n)}!` : 'Ihr teilt euch den ersten Platz!';
+  else t = up ? `${esc(up.n)} ist ${secD(best, up.t)} schneller. ${now2 ? 'Gleich nochmal?' : `Holst du ${pfE(up.f, 'sie', 'ihn')} ein?`}` : rows.length > 1 && rows[1].p > 1 ? `Du bist ${meSex() === 'm' ? 'der' : 'die'} Schnellste, ${secD(rows[1].t, best)} vor ${esc(rows[1].n)}!` : 'Ihr teilt euch den ersten Platz!';
   return `<div class="tduel">${now2 ? `<div class="tdus"><div class="tdu ${!prev || mine < prev - .049 ? 'win' : ''}"><span>Deine Zeit</span><b>${raceT(mine)}</b></div></div>` : ''}${timeList(rows, gid)}<p>${t}</p>${gid ? `<p class="muted small">Tippe an, wer als Geist mitreitet ${ico('ghost')}</p>` : bestTxt(mine, prev)}</div>`;
 }
 // Wer reitet als Geist mit? Die Nächstschnellere. Bist du vorne, die engste Verfolgerin.
