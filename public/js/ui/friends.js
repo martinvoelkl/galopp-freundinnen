@@ -70,13 +70,13 @@ function bestShort(f) { // Abschnitt im Tab „Freundin“
 // ---------- Neu in 2.8 ----------
 function v28Welcome() {
   S.seen.v28 = 1; save(); const P = (i, a, t) => `<p>${ico(i, a)}<span>${t}</span></p>`;
-  modal(`<div class="center"><span class="ic big">${ico('pin', '#e8457a')}</span><h2>Riesiges Update!</h2></div>
+  modal(`<div class="center"><span class="ic big">${ico('sparkle', '#ffc53d')}</span><h2>Neu im Stall!</h2></div>
     <div class="card v21n">
-      ${P('pin', '', `<b>Städtereise:</b> 18 neue Orte mit 90 Rennen, von München über New York und Tokio bis zu einem geheimen Zauberschloss. ${cityOpen() ? 'Oben auf der Karte umschalten!' : 'Sie öffnet, sobald du Paris bei Nacht geschafft hast.'}`)}
-      ${P('wurst', '', '<b>Wurstwelt:</b> Dort haben die Würstchen Flügel. Fang 222 davon, dann wartet eine Überraschung zum Anziehen.')}
       ${P('sparkle', '#ffc53d', '<b>Deine Figur:</b> 23 Frisuren, Strähnen, Sommersprossen, Brillen, Ohrringe und vieles mehr. Tippe oben links auf dein Bild.')}
       ${P('heart', '#ff5fa2', `<b>Bis zu ${NET.max} ${frT('Freundinnen', 'Freunde')}:</b> Tippe im Tab „${NET.friend ? esc(NET.friend.name) : frT('Freundin', 'Freunde')}“ auf „Neu“ und gib einen Code ein. Nachrichten und Geschenke gehören immer nur euch beiden.`)}
       ${P('crown', '#ffc53d', '<b>Bestzeiten-Rangliste:</b> Wer ist auf welcher Strecke vorne? Vor jedem Rennen suchst du aus, wer als Geist mitreitet.')}
+      ${P('horseshoe', '', '<b>Mehr Zeit zum Sammeln:</b> Zauber, Truhen und Pferdestufen brauchen jetzt mehr Geduld. Alles, was du schon hast, bleibt dir.')}
+      ${P('pin', '', '<b>Bald: die Städtereise!</b> Einen ersten Blick gibt es schon oben auf der Karte.')}
     </div><p class="muted small center" style="margin:10px 0 0">${NET.friend ? `Du und ${esc(NET.friend.name)} bleibt verbunden, mit allem, was ihr schon habt.` : ''}</p>
     <div class="acts two"><button class="btn ghost" data-m="fig">Figur gestalten</button><button class="btn" data-m="ok">Los geht's!</button></div>`, { on: k => { if (k === 'fig') setTimeout(profile, 0); } });
 }

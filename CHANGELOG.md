@@ -6,15 +6,9 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
-## [2.8.0] – 2026-12-24
+## [2.8.0] – 2026-12-25
 
-Das große Städte-Update: 18 neue Orte mit 90 Rennen für das Endgame, ein Figuren-Editor mit viel mehr Auswahl und bis zu zehn Freunde statt nur einer Freundin. Wer schon verbunden ist, bleibt es und behält alles.
-
-### Neu: Städtereise
-- **18 Orte, 90 Rennen:** München, Augsburg, Wurstwelt, Berlin, Wien, Paris, London, Rom, Venedig, New York, San Francisco, Rio, Dubai, Tokio, Sydney, der Hügel mit dem längsten Ortsnamen der Welt in Neuseeland, die Wurstfabrik und zum Schluss die Zauberschule Schloss Funkelstein.
-- Die Städtereise hat eine eigene Karte mit eigenem Fortschritt. Sie öffnet sich nach dem letzten Rennen von „Paris bei Nacht“ und wird nach hinten so schwer wie die letzten Länder der Weltreise. Umschalten oben auf der Karte.
-- Jeder Ort hat eigene Wahrzeichen, Hindernisse, Tiere, Gegner, Geschichten, einen Sticker und **eigene Musik**, von der Wiesn-Polka über Big-Band-Swing bis Neon-Pop.
-- **Fliegende Würstchen** in Wurstwelt und Wurstfabrik: im Sprung fangen, ganze Schwärme bringen extra. Wer 222 gefangen hat, bekommt den **Wurstwelt-Pulli** mit 14 Zweien. Den gibt es nirgends zu kaufen.
+Bis zu zehn Freunde statt nur einer Freundin, ein Figuren-Editor mit viel mehr Auswahl und eine Bremse für die Ausrüstung: Nach wenigen Stunden war Tempo 80 schon erreicht, das ging zu schnell. Weggenommen wird nichts, wer schon verbunden ist, bleibt es.
 
 ### Neu: Figuren-Editor
 - Mädchen, Junge oder weder noch, dazu 23 Frisuren, 16 Haarfarben, Strähnen und Pony, 10 Augenfarben, 10 Hauttöne, Gesichts- und Augenform, Brauen, Nase, Mund (auch mit Zahnspange oder Zahnlücke), Sommersprossen, Brille, Ohrringe und Haarschmuck. Der Würfel macht Vorschläge.
@@ -30,6 +24,15 @@ Das große Städte-Update: 18 neue Orte mit 90 Rennen für das Endgame, ein Figu
 - Weltkarte, Liga und Doppel-Ziel zeigen alle Freundinnen.
 - `MAX_FRIENDS` legt die Höchstzahl fest (Standard 10, `1` = wie früher). `MAX_PLAYERS` steht jetzt auf 12. **Wer den Wert in der eigenen Compose-Datei selbst gesetzt hat, muss ihn dort anheben**, sonst ist beim siebten Kind kein Platz mehr.
 
+### Langsamer: Zauber, Beute und Pferdestufen
+Ein Testreiter, der nur auf Tempo spielt, gewann nach 50 Rennen bis Rennen 100 bisher rund 30 Tempo dazu. Jetzt sind es noch rund 8.
+- **Zauber:** Der erste jeder Art kostet dreimal so viele Glitzerperlen, jeder weitere gleiche Zauber noch einmal mehr. Bisher ließ sich +3 Tempo fast umsonst auf alle zwölf Teile legen. Schon gewirkte Zauber bleiben.
+- **Truhen:** Nicht mehr in jeder Truhe steckt ein Teil. Gold- und Abenteuertruhen enthalten weiter sicher eins. Münzen und Material gibt es wie bisher.
+- **Pferdestufen:** Der Weg zur nächsten Stufe ist viel länger: bei 15 Rennen am Tag Stufe 10 nach etwa einer Woche und Stufe 20 nach etwa einem Monat. Erreichte Stufen und Talente bleiben.
+
+### Vorschau: Städtereise
+- 18 neue Orte mit 90 Rennen, von München über New York und Tokio bis Schloss Funkelstein, dazu die Wurstwelt. Alles ist schon eingebaut, **bleibt aber noch verschlossen**. Auf der Karte steht ein erster Blick mit „Bald“. Sie öffnet mit 3.0, zusammen mit dem neuen Ausrüstungs-System.
+
 ### Damit es fair bleibt
 - Die großen Geschenke der Freundschaftsstufen gibt es weiter nur einmal. Jede weitere Freundschaft bringt pro Stufe Münzen. Der Bonus im Rennen richtet sich nach der engsten Freundschaft.
 - Abenteuer: drei Versuche am Tag für alle zusammen. Die Abenteuertruhe gibt es einmal pro Woche, für jedes weitere geschaffte Abenteuer eine Goldtruhe. Beim Team-Ziel gibt es die große Belohnung einmal, danach eine kleine.
@@ -41,7 +44,7 @@ Das große Städte-Update: 18 neue Orte mit 90 Rennen für das Endgame, ein Figu
 - Löst jemand eine Verbindung, kommen Sachen aus offenen Tauschangeboten per Post zurück.
 - Abenteuer-Punkte, die ohne Verbindung liegen geblieben sind, zählen später beim richtigen Abenteuer.
 
-Die Datenbank bekommt beim ersten Start zwei neue Tabellen, vorhandene Daten bleiben unverändert. Ein Zurück auf 2.7.2 ist möglich, dann zählt wieder nur die erste Freundschaft. Mit nur einer Freundin laufen alle bisherigen Rennen genau wie in 2.7.2. Das Image wird durch die neue Musik rund 20 MB größer.
+Die Datenbank bekommt beim ersten Start zwei neue Tabellen, vorhandene Daten bleiben unverändert. Ein Zurück auf 2.7.2 ist möglich, dann zählt wieder nur die erste Freundschaft. Die Rennen selbst laufen genau wie in 2.7.2. Das Image wird durch die neue Musik rund 20 MB größer.
 
 ## [2.7.2] – 2026-12-24
 

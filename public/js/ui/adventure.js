@@ -134,8 +134,8 @@ function itemModal(id) {
 }
 function enchantModal(id) {
   const it = ITEMS[id], grp = slotGroup(id), pl = profLevel(grp);
-  modal(`<h2>${esc(it.n)} verzaubern</h2><p class="muted center small">${PROFS.find(p => p.id === grp).n} Stufe ${pl}. Höhere Stufen erreichst du durchs Aufwerten, Veredeln und Herstellen.</p>
-    ${ENCH.map(e => `<button class="opt row" data-m="${e.id}" ${e.lvl > pl ? 'disabled style="opacity:.5"' : ''}><span class="grow"><b>${esc(e.n)}</b> · ${esc(e.d)}<br><span class="small">${e.lvl > pl ? `ab Stufe ${e.lvl}` : matTxt(e.cost)}</span></span>${S.ench[id] === e.id ? '<b class="muted">aktiv</b>' : ''}</button>`).join('')}`, {
+  modal(`<h2>${esc(it.n)} verzaubern</h2><p class="muted center small">${PROFS.find(p => p.id === grp).n} Stufe ${pl}. Höhere Stufen erreichst du durchs Aufwerten, Veredeln und Herstellen. Jeder weitere gleiche Zauber kostet mehr.</p>
+    ${ENCH.map(e => `<button class="opt row" data-m="${e.id}" ${e.lvl > pl ? 'disabled style="opacity:.5"' : ''}><span class="grow"><b>${esc(e.n)}</b> · ${esc(e.d)}<br><span class="small">${e.lvl > pl ? `ab Stufe ${e.lvl}` : matTxt(enchCost(e.id, id)) + (enchSame(e.id, id) ? ` · schon auf ${enchSame(e.id, id)} ${enchSame(e.id, id) === 1 ? 'Teil' : 'Teilen'}` : '')}</span></span>${S.ench[id] === e.id ? '<b class="muted">aktiv</b>' : ''}</button>`).join('')}`, {
     on: k => { if (doEnchant(id, k)) { SFX.win(); toast(`${ENCHANT[k].n} wirkt jetzt!`); setTimeout(() => itemModal(id), 0); refreshView(); return; } return false; }
   });
 }
@@ -151,8 +151,8 @@ function chestModal(res) {
   const best = Math.max(1, ...res.items.map(g => g.r)), C = CHESTS[res.kind];
   SFX.unwrap();
   modal(`<div class="center"><canvas class="chestc" width="320" height="220"></canvas><h2 class="chestt">${esc(C.n)}</h2></div>
-    <div class="chestres">${lootCards(res.items)}<p class="center" style="margin:10px 0 0">${matTxt(Object.assign({ coins: res.coins }, res.mats), 'got')}</p>${res.shard ? shardLine(res.shard, 'für dein Traumstück') : ''}</div>
-    <div class="acts"><button class="btn" data-m="ok">Super!</button></div>`, {
+    <div class="chestres">${res.items.length ? lootCards(res.items) : '<p class="center muted" style="margin:4px 0 0">Diesmal war kein Teil dabei.</p>'}<p class="center" style="margin:10px 0 0">${matTxt(Object.assign({ coins: res.coins }, res.mats), 'got')}</p>${res.shard ? shardLine(res.shard, 'für dein Traumstück') : ''}</div>
+    <div class="acts"><button class="btn" data-m="ok">${res.items.length ? 'Super!' : 'Weiter'}</button></div>`, {
     cls: 'chestm r' + best, open: m => {
       const cvs = m.querySelector('.chestc'), c = cvs.getContext('2d'), t0 = performance.now(); let shown = false;
       const show = () => { if (shown) return; shown = true; m.classList.add('open'); if (best >= 4) SFX.win(); else SFX.gem(); };

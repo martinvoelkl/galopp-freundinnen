@@ -127,11 +127,13 @@ const WORLDS = [
 const LPW = 5;
 const BASE_WORLDS = WORLDS.filter(w => !w.exp).length;
 const NLEV = WORLDS.length * LPW; // Rennen der Weltreise. Alle Schwierigkeits-Rechnungen beziehen sich auf diese Zahl.
+// Die Städtereise ist eingebaut, bleibt aber bis Version 3.0 zu: Sie startet erst mit dem neuen Ausrüstungs-System.
+let CITY_SOON = true;
 // Die Städtereise hängt hinten an: Welt CITY0 und Rennen CL0 sind ihre ersten.
 const CITY0 = WORLDS.length, CL0 = NLEV; WORLDS.push(...CITIES);
 const NCITY = CITIES.length * LPW, NALL = WORLDS.length * LPW, CITY_NEED = BASE_WORLDS * LPW; // ab diesem Fortschritt offen: Paris bei Nacht geschafft
 WORLDS.forEach(w => w.look2 = 1); // alle Länder benutzen die gemalte Kulisse
-const isCity = L => L >= CL0 && L < NALL, cityOpen = () => S.maxL >= CITY_NEED;
+const isCity = L => L >= CL0 && L < NALL, cityOpen = () => !CITY_SOON && S.maxL >= CITY_NEED;
 const lvOpen = L => isCity(L) ? cityOpen() && L - CL0 <= S.maxC : L <= S.maxL;
 const trackOf = wi => wi >= CITY0 ? [CITY0, WORLDS.length - 1] : [0, CITY0 - 1]; // erste und letzte Welt derselben Karte
 const cityRank = k => 62 + k * .6; // so schwer wie dieses Rennen der Weltreise (62 bis 115)

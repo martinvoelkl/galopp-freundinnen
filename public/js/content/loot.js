@@ -163,15 +163,15 @@ function seasonReward(t) { // t = 1..40
 }
 
 // ---------- Truhen ----------
-// w = Gewichte für Gewöhnlich … Mythisch
+// w = Gewichte für Gewöhnlich … Mythisch, g = so viele Teile sind sicher, p = Chance für jeden weiteren Platz
 const CHESTS = {
-  holz: { n: 'Holztruhe', col: '#b5793d', w: [0, 64, 30, 6, 0, 0], items: [1, 1], mats: { staub: [6, 14] }, coins: [80, 220] },
-  silber: { n: 'Silbertruhe', col: '#c0c8d4', w: [0, 30, 48, 21.5, .5, 0], items: [1, 2], mats: { staub: [14, 28], perle: [1, 2] }, coins: [200, 500] },
-  gold: { n: 'Goldtruhe', col: '#ffc53d', w: [0, 0, 57, 41, 1.8, .2], items: [2, 2], mats: { staub: [30, 60], perle: [2, 3], mond: [0, 1] }, coins: [500, 1100] },
-  boss: { n: 'Bosstruhe', col: '#e8457a', w: [0, 26, 49, 24.5, .5, 0], items: [1, 2], mats: { staub: [15, 30], faden: [1, 2] }, coins: [300, 700] },
-  turm: { n: 'Turmtruhe', col: '#7b61ff', w: [0, 22, 49, 28, 1, 0], items: [1, 2], mats: { staub: [20, 40], mond: [1, 2] }, coins: [300, 800] },
-  raid: { n: 'Abenteuertruhe', col: '#22a596', w: [0, 0, 46, 51, 2.6, .4], items: [2, 3], mats: { staub: [40, 80], einhorn: [2, 4], perle: [2, 4] }, coins: [800, 1600] },
-  saison: { n: 'Saisontruhe', col: '#ff5fa2', w: [0, 14, 48, 36.3, 1.5, .2], items: [1, 2], mats: { staub: [25, 50], perle: [1, 3] }, coins: [400, 900] }
+  holz: { n: 'Holztruhe', col: '#b5793d', p: .5, w: [0, 64, 30, 6, 0, 0], items: [1, 1], mats: { staub: [6, 14] }, coins: [80, 220] },
+  silber: { n: 'Silbertruhe', col: '#c0c8d4', p: .6, w: [0, 30, 48, 21.5, .5, 0], items: [1, 2], mats: { staub: [14, 28], perle: [1, 2] }, coins: [200, 500] },
+  gold: { n: 'Goldtruhe', col: '#ffc53d', g: 1, p: .5, w: [0, 0, 57, 41, 1.8, .2], items: [2, 2], mats: { staub: [30, 60], perle: [2, 3], mond: [0, 1] }, coins: [500, 1100] },
+  boss: { n: 'Bosstruhe', col: '#e8457a', p: .5, w: [0, 26, 49, 24.5, .5, 0], items: [1, 2], mats: { staub: [15, 30], faden: [1, 2] }, coins: [300, 700] },
+  turm: { n: 'Turmtruhe', col: '#7b61ff', p: .5, w: [0, 22, 49, 28, 1, 0], items: [1, 2], mats: { staub: [20, 40], mond: [1, 2] }, coins: [300, 800] },
+  raid: { n: 'Abenteuertruhe', col: '#22a596', g: 1, p: .75, w: [0, 0, 46, 51, 2.6, .4], items: [2, 3], mats: { staub: [40, 80], einhorn: [2, 4], perle: [2, 4] }, coins: [800, 1600] },
+  saison: { n: 'Saisontruhe', col: '#ff5fa2', p: .6, w: [0, 14, 48, 36.3, 1.5, .2], items: [1, 2], mats: { staub: [25, 50], perle: [1, 3] }, coins: [400, 900] }
 };
 
 // ---------- Schmiede ----------
@@ -193,6 +193,7 @@ const ENCH = [
   { id: 'regenb', n: 'Regenbogenzauber', d: '+2 auf alle Werte', b: { st: 'ALL2' }, lvl: 10, cost: { perle: 8, faden: 3, einhorn: 1 } }
 ];
 const ENCHANT = Object.fromEntries(ENCH.map(e => [e.id, e]));
+const ENCH_MUL = 3; // so viel mehr Perlen als früher kostet der erste Zauber jeder Art
 
 // ---------- Berufe & Werkstatt ----------
 const PROFS = [
@@ -271,7 +272,7 @@ const TALENTS = [
 ];
 const TNODE = {}; TALENTS.forEach(t => t.nodes.forEach(n => { n.tree = t.id; TNODE[n.id] = n; }));
 const HORSE_MAX_LVL = 50, MAX_ASC = 5;
-function xpNeed(l) { return 50 + l * 20; }
+function xpNeed(l) { return 150 * l; } // bei 15 Rennen am Tag: Stufe 10 nach etwa einer Woche, 20 nach einem Monat, 50 nach einem halben Jahr
 
 // ---------- Heldenstufe (Schwierigkeit) ----------
 const HERO_MAX = 10;

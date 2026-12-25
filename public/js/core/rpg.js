@@ -137,7 +137,7 @@ function openChest(kind, ctx) {
   ctx = ctx || {}; const C = CHESTS[kind] || CHESTS.holz, out = { kind, items: [], mats: {}, coins: 0 };
   const luck = lootLuck(ctx.luck), maxR = ((S.hero.sel || 0) >= 3 || ctx.myth) ? 5 : 4;
   const n = C.items[0] + Math.floor(Math.random() * (C.items[1] - C.items[0] + 1));
-  for (let i = 0; i < n; i++) { const p = pickLoot(ctx, rollRarity(C.w, luck, maxR, legBrake())); const g = grantItem(p.id, p.r); if (g) { out.items.push(g); if (g.r >= 4) S.dream.leg = now(); } }
+  for (let i = 0; i < n; i++) { if (i >= (C.g || (ctx.uniqP >= 1 ? 1 : 0)) && Math.random() >= C.p) continue; const p = pickLoot(ctx, rollRarity(C.w, luck, maxR, legBrake())); const g = grantItem(p.id, p.r); if (g) { out.items.push(g); if (g.r >= 4) S.dream.leg = now(); } }
   const mb = 1 + (ctx.matB || 0);
   for (const m in C.mats) { const [a, b] = C.mats[m]; const v = addMat(m, (a + Math.random() * (b - a + .99)) * mb); if (v) out.mats[m] = v; }
   if (ctx.phoenix) { out.mats.phoenix = (out.mats.phoenix || 0) + addMat('phoenix', ctx.phoenix); }
@@ -162,10 +162,13 @@ function doReroll(id) {
   const r = rarOf(id); if (r < 2) return false; if (!payMats(rerollCostOf(r))) return false;
   S.aff[id] = (S.aff[id] || 0) + 1; profXp(slotGroup(id), 6 + r * 2); save(); return true;
 }
+// Jeder weitere gleiche Zauber wird teurer: Wer ihn schon auf zwei Teilen hat, zahlt fürs dritte dreimal so viel
+function enchSame(eid, id) { let n = 0; for (const k in S.ench) if (k !== id && S.ench[k] === eid && S.owned[k]) n++; return n; }
+function enchCost(eid, id) { const c = ENCHANT[eid].cost, n = enchSame(eid, id) + 1, o = {}; for (const k in c) o[k] = c[k] * n * (k === 'perle' ? ENCH_MUL : 1); return o; }
 function doEnchant(id, eid) {
   const e = ENCHANT[eid]; if (!e || !S.owned[id]) return false;
   if (profLevel(slotGroup(id)) < e.lvl) { toast(`Dafür brauchst du ${PROFS.find(p => p.id === slotGroup(id)).n} Stufe ${e.lvl}.`); return false; }
-  if (!payMats(e.cost)) return false;
+  if (!payMats(enchCost(eid, id))) return false;
   S.ench[id] = eid; profXp(slotGroup(id), 8 + e.lvl * 3); save(); return true;
 }
 

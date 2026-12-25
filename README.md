@@ -11,8 +11,8 @@ Ein Pferderennspiel fürs Handy für beste Freundinnen: reiten, springen, Münze
 | | |
 |---|---|
 | Länder | 24 (12 sofort, 12 Expeditionen – alle 14 Tage kommt eins dazu) |
-| Städtereise | 18 weitere Orte für das Endgame, von München bis Schloss Funkelstein, offen nach „Paris bei Nacht“ |
-| Rennen | 120 auf der Weltreise, 90 auf der Städtereise + 3 Event-Rennen pro Monat |
+| Städtereise | 18 weitere Orte für das Endgame, von München bis Schloss Funkelstein. Schon eingebaut, noch verschlossen, öffnet mit 3.0 |
+| Rennen | 120 auf der Weltreise + 3 Event-Rennen pro Monat, dazu 90 auf der Städtereise ab 3.0 |
 | Figuren | Mädchen, Junge oder weder noch, 23 Frisuren und 22 weitere Merkmale zum Einstellen |
 | Events | 12 (eins pro Monat, kommen jedes Jahr wieder) + Adventskalender |
 | Kleidung & Pferdezubehör | 237 Teile in 12 Kategorien, 32 Sets mit eigenen Effekten, 5 Seltenheiten (bis Legendär und Mythisch), Traumstück mit Splittern |
@@ -21,7 +21,7 @@ Ein Pferderennspiel fürs Handy für beste Freundinnen: reiten, springen, Münze
 | Abenteuer | 24 Bosse, Heldenstufen 0–10, endloser Sternenturm, wöchentliches gemeinsames Abenteuer, Monats-Saison mit 40 Stufen |
 | Handwerk | Truhen, Schmiede (+10, Veredeln, 12 Verzauberungen), 3 Berufe, 18 Rezepte, 6 Materialien, Tauschen |
 | Klang | 42 Musikstücke für Länder und Städte im Stil der jeweiligen Tradition mit echten Instrumenten und Chorgesang, dazu Musik für Stall, Turm und Bosspferde, Hufschläge im Takt der Beine, 10 Umgebungen |
-| Sammeln | Sticker-Album, 223 Abzeichen, 8 Tricks, 5 Liga-Stufen |
+| Sammeln | Sticker-Album, 197 Abzeichen, 8 Tricks, 5 Liga-Stufen |
 | Live zusammen | Wettrennen, Bosspferd zu zweit und Teamlauf in Echtzeit, alle am eigenen Handy |
 | Freundschaft | 10 Stufen, 8 Geschenkarten, 24 Freundschaftsstücke (jeden Monat 2, nur zum Verschenken), Traumsplitter, Briefe aus 28 Bausteinen, Geisterrennen, Team-Ziele |
 
