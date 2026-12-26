@@ -131,11 +131,17 @@ const NLEV = WORLDS.length * LPW; // Rennen der Weltreise. Alle Schwierigkeits-R
 let CITY_SOON = false;
 // Die Städtereise hängt hinten an: Welt CITY0 und Rennen CL0 sind ihre ersten.
 const CITY0 = WORLDS.length, CL0 = NLEV; WORLDS.push(...CITIES);
+// Danach kommt das Riesenhaus ab Welt HAUS0 und Rennen HL0
+const HAUS0 = WORLDS.length, HL0 = HAUS0 * LPW; WORLDS.push(...HAUS);
 const NCITY = CITIES.length * LPW, NALL = WORLDS.length * LPW, CITY_NEED = BASE_WORLDS * LPW; // ab diesem Fortschritt offen: Paris bei Nacht geschafft
 WORLDS.forEach(w => w.look2 = 1); // alle Länder benutzen die gemalte Kulisse
-const isCity = L => L >= CL0 && L < NALL, cityOpen = () => !CITY_SOON && S.maxL >= CITY_NEED;
-const lvOpen = L => isCity(L) ? cityOpen() && L - CL0 <= S.maxC : L <= S.maxL;
-const trackOf = wi => wi >= CITY0 ? [CITY0, WORLDS.length - 1] : [0, CITY0 - 1]; // erste und letzte Welt derselben Karte
+const isCity = L => L >= CL0 && L < HL0, isHaus = L => L >= HL0 && L < NALL, cityOpen = () => !CITY_SOON && S.maxL >= CITY_NEED;
+// Im Riesenhaus zählen die bestätigten Helfersterne pro Raum. Sie werden nie weniger, also geht auch nichts wieder zu.
+const roomStars = wi => (S.help && S.help.rooms && S.help.rooms[WORLDS[wi].room]) || 0, hausN = wi => feat('helfen') ? HAUS_AT.filter(n => roomStars(wi) >= n).length : 0, hausOpen = wi => hausN(wi) > 0;
+const lvOpen = L => isHaus(L) ? L % LPW < hausN(Math.floor(L / LPW)) && (L % LPW === 0 || !!S.lv[L - 1]) : isCity(L) ? cityOpen() && L - CL0 <= S.maxC : L <= S.maxL;
+const trkOf = L => isHaus(L) ? 'h' : isCity(L) ? 'c' : 'w';
+const trackOf = wi => wi >= HAUS0 ? [HAUS0, WORLDS.length - 1] : wi >= CITY0 ? [CITY0, HAUS0 - 1] : [0, CITY0 - 1]; // erste und letzte Welt derselben Karte
+const hausRank = k => 12 + k % LPW * 9; // Riesenhaus: Jeder Raum fängt leicht an, egal wie weit die Weltreise ist (12 bis 48)
 const cityRank = k => 62 + k * .6; // so schwer wie dieses Rennen der Weltreise (62 bis 115)
 
 // ---------- Monats-Events ----------
@@ -171,11 +177,11 @@ function levelInfo(L) {
     const base = Math.max(3, Math.min((S ? S.maxL : 0), NLEV - 1)) + k * 2, li = levelInfo(Math.min(base, NLEV - 1));
     return Object.assign({}, li, { L, w, wi: -1, li: k, name: ev.lv[k], ev, cv: li.cv * 1.15, len: Math.round(li.len * .8) });
   }
-  const wi = Math.floor(L / LPW), li = L % LPW, w = WORLDS[wi], q = isCity(L) ? cityRank(L - CL0) : L; // q: Schwierigkeit in Weltreise-Rennen
+  const wi = Math.floor(L / LPW), li = L % LPW, w = WORLDS[wi], q = isHaus(L) ? hausRank(L - HL0) : isCity(L) ? cityRank(L - CL0) : L; // q: Schwierigkeit in Weltreise-Rennen
   return {
     L, wi, li, w, q, name: w.lv[li],
     len: Math.round(480 + q * 13) * 20,
-    cv: 1 + (isCity(L) ? q / LPW : wi) * .02, // Münzwert: wächst nur leicht, spätere Rennen sind ohnehin länger
+    cv: 1 + (L >= CL0 ? q / LPW : wi) * .02, // Münzwert: wächst nur leicht, spätere Rennen sind ohnehin länger
     finish: Math.round(40 + q * 3),
     r1: 172 + q * 1.2, r2: 158 + q * 1.05,
     D: q / (NLEV - 1)

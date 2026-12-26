@@ -3,7 +3,7 @@
 const hoofIco = c => ico('horseshoe', c || '#c98500');
 const dayShort = d => d ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(2, 4) : '';
 const tripTotal = () => worldsShown().length;
-function worldsShown() { return WORLDS.map((w, i) => i).filter(i => i < CITY0 || cityOpen()); }
+function worldsShown() { return WORLDS.map((w, i) => i).filter(i => i < CITY0 || (i < HAUS0 ? cityOpen() : hausOpen(i))); }
 function drawMini(cvs, hs, s) { const c = cvs.getContext('2d'), W = cvs.width, H = cvs.height, k = (s || 1) * H / 132 * (hs.foal ? .62 : 1); c.clearRect(0, 0, W, H); drawHorse(c, { x: W * .47, y: H * .95, s: k, mode: 'stand', h: hs.def, t: 1 }); }
 
 // ---------- Kopfzeile auf der Karte ----------
@@ -43,7 +43,7 @@ function tripModal() {
     <div class="gsteps"><div class="bar"><i style="width:${Math.min(100, n / GABE_AT[2] * 100)}%;background:#e8457a"></i></div>${GABE_AT.map((x, i) => `<span class="${n >= x ? 'on' : ''}" style="left:${x / GABE_AT[2] * 100}%">${hs.gab[i] ? ico(GABE[hs.gab[i]].ico, '#fff') : ico('gift')}<small>${x}</small></span>`).join('')}</div>
     ${gabeOpen(hs) ? `<div class="acts"><button class="btn sun" data-m="gabe">Eine Gabe aussuchen</button></div>` : ''}${hs.gab.length ? `<div class="gabl">${hs.gab.map(gabeRow).join('')}</div>` : ''}
     <p class="small center muted" style="margin:10px 0 0">Ein Sieg bringt den Stempel. Wer in einem Land alle fünf Rennen gewinnt, bekommt ihn in Gold.</p>
-    ${sect('Weltreise', W.filter(i => i < CITY0))}${sect('Städtereise', W.filter(i => i >= CITY0))}
+    ${sect('Weltreise', W.filter(i => i < CITY0))}${sect('Städtereise', W.filter(i => i >= CITY0 && i < HAUS0))}${sect('Riesenhaus', W.filter(i => i >= HAUS0))}
     <div class="acts"><button class="btn ghost" data-m="x">Schließen</button></div>`, {
     cls: 'wide', now: true, open: mm => { drawMini(mm.querySelector('.tbh'), hs); fillStills(); },
     on: (k, b) => { if (k === 'gabe') { setTimeout(gabeModal, 0); return; } if (k === 'w') { const wi = +b.dataset.v, mk = tripMask(hs, wi); let i = 0; while (i < LPW - 1 && mk >> i & 1) i++; const L = lvOpen(wi * LPW + i) && mk !== TRIP_FULL ? wi * LPW + i : wi * LPW; setTimeout(() => preRace(L), 0); } }

@@ -74,5 +74,5 @@ const CARE_FLOOR = 20; // Pferde werden nie krank – höchstens mürrisch
 const BOND = [0, 20, 50, 90, 140, 200, 270, 350, 440, 540, 650];
 const TRICKS = [
   { id: 'nod', n: 'Kopfnicken', lvl: 1 }, { id: 'hoof', n: 'Huf geben', lvl: 2 }, { id: 'laugh', n: 'Lachen', lvl: 3 }, { id: 'bow', n: 'Verbeugen', lvl: 4 },
-  { id: 'spanish', n: 'Spanischer Schritt', lvl: 5 }, { id: 'kneel', n: 'Kompliment', lvl: 6 }, { id: 'rear', n: 'Steigen', lvl: 7 }, { id: 'spin', n: 'Pirouette', lvl: 8 }
+  { id: 'spanish', n: 'Spanischer Schritt', lvl: 5 }, { id: 'kneel', n: 'Kompliment', lvl: 6 }, { id: 'rear', n: 'Steigen', lvl: 7 }, { id: 'spin', n: 'Karussell', lvl: 8 }
 ];

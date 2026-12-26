@@ -6,6 +6,62 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [3.2.0] – 2026-12-26
+
+Jetzt entwickeln alle mit: Ideen einreichen, abstimmen, Aufträge schreiben, testen. Dazu kommt ein ganzes Haus mit sechs Räumen, deren Rennen sich öffnen, wenn man zu Hause hilft. Alles kommt dazu, an den bisherigen Strecken, Spielständen und Werten ändert sich nichts.
+
+### Neu: Ideenwerkstatt (Ziele → Ideenwerkstatt, GF-47)
+- **Ideen einreichen** kostet nichts. Die Spielleitung liest jede zuerst und schätzt den Aufwand mit ein bis drei Hufeisen.
+- **Abstimmen:** Alle haben gleich viele Stimmen, nämlich drei, und können sie jederzeit umlegen. Punkte sind Stimmen geteilt durch Aufwand, so sieht man, wie Reihenfolgen entstehen.
+- **Board** mit fünf Spalten: Ideen, Vorbereiten, In Arbeit, Testen, Fertig. Zurückgestellte Ideen stehen mit Begründung darunter.
+- **Topf:** Neues kostet Arbeit. Bausteine gibt es für 500 Münzen oder einen Helferstern, höchstens die Hälfte von einer Person. Wird doch nicht gebaut, kommt alles zurück.
+- **Der beste Auftrag:** Alle dürfen den Text schreiben, nach dem die KI baut (Was? Wie? Woran merkt man, dass es fertig ist?). Bewertet wird ohne Namen nach Verständlichkeit, Vollständigkeit und Begeisterung.
+- **Testausweis:** Testerinnen und Tester gehen eine Liste durch und schreiben, was gut ist und was fehlt. Danach kommt die Idee ins Spiel oder in eine neue Runde. Beim Fertigmelden wird das ganze Team genannt.
+
+### Neu: Riesenhaus und Helfersterne (Ziele → Helfen, GF-48 und GF-55)
+- Statt einer dritten Karte gibt es ein **aufgeschnittenes Haus**, in dem Pferd und Reiterin winzig sind. Sechs Räume, jeder mit eigener Landschaft und fünf Rennen: **Kissenberge** (Kinderzimmer), **Wannensee** (Bad), **Sofagebirge** (Wohnzimmer), **Schaumküste** (Küche), **Sockenschlucht** (Waschkeller) und **Katzenwiese** (Garten). Zusammen 30 zusätzliche Rennen.
+- Jede Aufgabe gehört zu einem Raum. Wer zu Hause in der Küche hilft, öffnet die Rennen in der Küche. Freigegeben wird ein Rennen nur, wenn Eltern die Aufgabe **bestätigen** oder einen Überraschungsstern verschenken.
+- Pro Raum öffnen sich die Rennen mit 1, 3, 5, 8 und 12 **Helfersternen**. Beim ersten geht im Raum das Licht an, mit jedem weiteren wird er schöner eingerichtet.
+- Jeder Raum fängt leicht an, damit auch junge Pferde mitkommen.
+- Bewusst sanft: Alles ist freiwillig, Sterne laufen nie ab, es gibt keine Serien und keinen Abzug, und was offen ist, bleibt offen. Für je fünf Sterne kommt eine Truhe dazu.
+- Eine neue Seite im Sticker-Album und 13 neue Abzeichen.
+
+### Neu: Elternbereich (`/eltern`, GF-49)
+- Eigene Seite fürs Handy, ohne Passwort über einen persönlichen Link. Eltern sehen nur die Kinder, die ihnen zugeordnet sind.
+- Erledigtes bestätigen oder mit einer Nachricht zurückgeben, Aufgaben anlegen, Überraschungssterne verschenken. Der Raum wird beim Tippen vorgeschlagen, und vor dem Bestätigen steht dabei, welches Rennen sich dadurch öffnet. Dazu ein paar Hinweise, was sich bewährt hat.
+- Die **Spielleitung** sieht zusätzlich die Werkstatt (Ideen freigeben, Aufwand schätzen, Auftrag auswählen und fertig kopieren, Testschritte festlegen) und das Team (Erwachsene, Kinder, Testausweise).
+- Anlegen: `npm run admin -- eltern neu <Name>`. Die erste Person ist die Spielleitung.
+
+### Faire Sterne, egal wie stark die anderen sind (GF-51)
+- Der Geist einer Freundin oder eines Freundes reitet nur noch mit. Für Platz, Sterne, Stempel und Belohnungen zählen allein die drei Gegnerinnen. Vorher konnte ein sehr schneller Geist den ersten Platz und damit den dritten Stern unerreichbar machen.
+- Die Gegnerinnen sind mit und ohne Geist gleich stark, und es sind immer drei.
+- Vor jedem Rennen steht, wofür es die drei Sterne gibt: Ziel erreichen, Platz 1, 70 % der Münzen. Der Vergleich der Bestzeiten mit den Freunden bleibt, wie er war.
+
+### Neu: Hilfe für alle, die selten spielen
+Niemand wird gebremst, es kommt nur etwas dazu.
+- **Ausgeruht (GF-52):** Pausen lohnen sich. Für jeden Tag ohne Rennen gibt es vier Rennen mit doppelten Münzen und doppelter Erfahrung, dazu Schild, Magnet und eine Extra-Karotte. Auch wer nur wenige Rennen am Tag reitet, bekommt am nächsten Tag ein bis drei davon. Bis zu zwölf sammeln sich an, ein Sturz verbraucht keins.
+- **Mitgezogen (GF-53):** Ist das beste Pferd eines Freundes mehr als vier Stufen weiter, lernen die eigenen Pferde schneller, bis zu 50 %, bis der Abstand klein ist.
+- **Familienturnier:** Pferde mit wenig Glück bekommen ihren Nachteil bei den Münzen ausgeglichen.
+- Beim Live-Reiten hatten schon bisher alle gleich schnelle Pferde.
+
+### Neu: Dressur auf zwei Beinen (Stall, GF-56)
+- Jedes erwachsene Pferd kann **fünf Figuren** lernen: Verstärkter Trab, Schenkelweichen, Pirouette, Piaffe und Lächeln für die Jury. Dafür richtet es sich auf und tanzt, mit allem, was es gerade trägt.
+- Der erste Versuch endet meistens auf dem Hintern, der zweite klappt. Mit allen fünf gibt es eine **Kür** vor drei Mäusen mit Punktetafeln. Die beste Note bleibt beim Pferd stehen.
+- Nach einem Rennen mit drei Sternen tanzt das Pferd im Ergebnis, und in der Fotobox gibt es die Figuren als neue Posen. Dazu zwei neue Abzeichen.
+- Der bisherige Trick „Pirouette“ heißt jetzt „Karussell“. Wer ihn schon kann, behält ihn.
+
+### Neu: Tickets und Schalter (GF-54)
+- Jede Funktion hat eine Ticketnummer. Die Liste mit allen Versionen steht in `docs/VERSIONEN.md` und im Elternbereich unter „Versionen“.
+- 13 Funktionen lassen sich dort oder mit `npm run admin -- funktion GF-31 aus` einzeln ausschalten, ohne dass Spielstände verloren gehen, zum Beispiel Chat, Blitz-Events, Live-Reiten, starke Gegnerinnen oder die Ideenwerkstatt.
+
+### Neu: Beta zum Ausprobieren (GF-50)
+- Mit `BETA=1` läuft derselbe Container als Beta: eigener Name, eigenes Symbol, eigene Daten. Im **Testkoffer** lädt man fertige Spielstände vom ersten Tag bis ganz weit hinten und hilft mit Münzen, Stufen oder offenen Räumen nach.
+- Vorlage: `docs/docker-compose.beta.yml`. Vorab-Versionen heißen `3.3.0-beta.1`, das Image `beta` folgt ihnen.
+
+### Technik
+- Handys laden beim Update jetzt immer alle Dateien frisch vom Server. Vorher konnte kurz nach dem Spielen noch eine alte Datei aus dem Zwischenspeicher dazwischenrutschen.
+- Elf neue Tabellen in der Datenbank, die alten bleiben unverändert. Neue Einstellungen `BETA`, `BETA_URL` und `PUBLIC_URL`.
+
 ## [3.1.0] – 2026-12-26
 
 Ausrüstung und Fortschritt neu gebaut: Werte wachsen viel langsamer, der Schrank hat begrenzte Plätze, und vier große Rüstungen sind das Ziel für viele Monate. Die Städtereise ist offen. Alles, was Leni, Lucie und ihre Freunde schon haben, bleibt ihnen. Eine eigene Version 3.0 gab es nicht.

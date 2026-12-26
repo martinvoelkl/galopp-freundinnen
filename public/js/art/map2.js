@@ -39,9 +39,10 @@ const MAP_U = [.13, .305, .5, .695, .87]; // Stellen der fünf Rennen auf dem We
 // Der Weg ist eine einzige Schlangenlinie über alle Länder. Jedes dritte Land ist ein großer Bogen (ein Wendepunkt statt zwei),
 // danach schwingt der Weg zur anderen Seite. So wechseln die Seiten, ohne dass an einer Grenze ein Knick entsteht.
 const mapForm = wi => wi % 3 === 2 ? 1 : 2, mapSg = wi => Math.floor(wi / 3) % 2 ? -1 : 1;
+const mapEdge = wi => WORLDS[wi].haus ? [wi, wi] : trackOf(wi); // Räume stehen für sich, alle anderen Länder hängen aneinander
 function mapPt(wi, u, W, H, nb) {
   const A = Math.min(W * .3, 170), E = [], add = (i, y0, h, lk) => { const a = A * (lk ? .62 : 1), sg = mapSg(i); if (mapForm(i) === 1) E.push([y0 + h * .5, sg * a]); else E.push([y0 + h * .25, sg * a], [y0 + h * .75, -sg * a]); }, p = (nb && nb.p) || { H: MAPH }, n = (nb && nb.n) || { H: MAPH };
-  const [lo, hi] = trackOf(wi); if (wi > lo) add(wi - 1, -p.H, p.H, p.lock); else E.push([-MAPH * .25, -A]); add(wi, 0, H, nb && nb.lock); if (wi < hi) add(wi + 1, H, n.H, n.lock); else E.push([H * 1.3, -E[E.length - 1][1]]);
+  const [lo, hi] = mapEdge(wi); if (wi > lo) add(wi - 1, -p.H, p.H, p.lock); else E.push([-MAPH * .25, -A]); add(wi, 0, H, nb && nb.lock); if (wi < hi) add(wi + 1, H, n.H, n.lock); else E.push([H * 1.3, -E[E.length - 1][1]]);
   const y = u * H; let k = 0; while (k < E.length - 2 && y > E[k + 1][0]) k++; const [ya, xa] = E[k], [yb, xb] = E[k + 1], q = clamp((y - ya) / (yb - ya), 0, 1);
   return [W * .5 + xa + (xb - xa) * (1 - Math.cos(q * Math.PI)) / 2, y];
 }
@@ -49,7 +50,7 @@ const mapT = w => { const n = { norway: 0, paris: 0, forest: 0, clouds: 0, zaube
 function mapPal(wi) { const w = WORLDS[wi], X = mapT(w), g = Object.assign({}, GR_FARM, X.R2 && X.R2.ground), a = g.soft ? [g.soft[0], g.soft[1]] : [g.meadow[0], mix3(rgb3(g.meadow[1]), rgb3(g.meadow[0]), .45)]; return { T: X.T, g, a: a[0], b: a[1], w }; }
 // Malt ein Land; st: { open, lock ('' | 'zu' | 'fern'), from: letzter erreichter Punkt 0..1 }
 function paintMap(wi, W, H, K, st) {
-  const w = WORLDS[wi], P = mapPal(wi), T = P.T, [lo, hi] = trackOf(wi), up = wi > lo ? mapPal(wi - 1) : null, dn = wi < hi ? mapPal(wi + 1) : null, M = MAP2[w.id], sg = mapSg(wi), arc = mapForm(wi) === 1, nb = Object.assign({ lock: st.lock }, st.nb), v = mkCv(W * K, H * K), c = v.getContext('2d'); c.scale(K, K);
+  const w = WORLDS[wi], P = mapPal(wi), T = P.T, [lo, hi] = mapEdge(wi), up = wi > lo ? mapPal(wi - 1) : null, dn = wi < hi ? mapPal(wi + 1) : null, M = MAP2[w.id], sg = mapSg(wi), arc = mapForm(wi) === 1, nb = Object.assign({ lock: st.lock }, st.nb), v = mkCv(W * K, H * K), c = v.getContext('2d'); c.scale(K, K);
   const mx = x => (sg > 0 ? x : 1 - x), wt = st.open ? (M.wt || []).map(q => [mx(arc && q[0] > .5 ? .56 : q[0]) * W, q[1] * H, q[2] * W * (arc ? .85 : 1), q[3] * H]) : [], t = q2(T, 0);
   // Wasserstand: > 0 = Wasser
   const wet = (x, y) => { let m = -1; const n = (fbm2(x / 34 + 9, y / 34, 999, 17 + wi, 3) - .47); for (const [a, b, rx, ry] of wt) { const q = 1 - Math.hypot((x - a) / rx, (y - b) / ry) + n * .7; if (q > m) m = q; } if (M.sea && st.open) { const s = M.sea * sg > 0 ? 1 : -1, f = Math.pow(Math.sin(clamp(y / H, 0, 1) * Math.PI), .6), cx = s > 0 ? W * (1.02 - .2 * f) : W * (.2 * f - .02), q = (s > 0 ? x - cx : cx - x) / 40 + n * 1.3; if (q > m) m = q; } return m; };

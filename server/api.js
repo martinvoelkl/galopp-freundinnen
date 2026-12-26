@@ -2,6 +2,8 @@
 // REST-Schnittstelle für Spielstände, Freundschaft und Postfach
 const crypto = require('node:crypto');
 const { meta } = require('./db');
+const { createWerk } = require('./werk');
+const features = require('./features');
 
 const WORDS = ['PONY', 'STERN', 'HERZ', 'MOND', 'BLUME', 'APFEL', 'KEKS', 'WOLKE', 'FEDER', 'SONNE', 'KLEE', 'PERLE', 'MUSCHEL', 'FOHLEN', 'SATTEL', 'ZOPF', 'KIRSCHE', 'TULPE', 'KOMET', 'HAFER'];
 // Was darf verschickt werden: Tageslimit pro Freundin, all = Obergrenze für alle zusammen, get = so viel darf eine am Tag bekommen
@@ -198,9 +200,11 @@ function createApi(db, cfg) {
   function left(p, f) {
     const o = {}; for (const k in SEND) { const r = SEND[k]; o[k] = Math.max(0, Math.min(r.limit - (f ? used(p, k + '@' + f.id) : 0), r.all ? r.all - used(p, k) : 99)); } return o;
   }
+  const chatOn = () => cfg.chat !== false && !features.getOff(db).includes('chat');
   function config() {
+    const off = features.getOff(db);
     const t = tourney(), bz = blitzOverride();
-    return { version: cfg.version, chat: cfg.chat !== false, tourney: t ? { id: t.id, name: t.name, start: t.start, end: t.end, levels: t.levels, active: t.active, ended: t.ended } : null, blitz: bz, needPin: !!cfg.pin, seasonStart, dropDays: cfg.dropDays, foalHours: cfg.foalHours, reminderMin: cfg.reminderMin, sleeping: sleeping(), sleepHours: cfg.sleepHours, day: dayKey(), week: weekKey(), now: Date.now() };
+    return { version: cfg.version, beta: !!cfg.beta, chat: cfg.chat !== false && !off.includes('chat'), off, tourney: t ? { id: t.id, name: t.name, start: t.start, end: t.end, levels: t.levels, active: t.active, ended: t.ended } : null, blitz: bz, needPin: !!cfg.pin, seasonStart, dropDays: cfg.dropDays, foalHours: cfg.foalHours, reminderMin: cfg.reminderMin, sleeping: sleeping(), sleepHours: cfg.sleepHours, day: dayKey(), week: weekKey(), now: Date.now() };
   }
 
   const routes = {
@@ -403,15 +407,15 @@ function createApi(db, cfg) {
     // ---------- eigene Nachrichten (immer nur zwischen zwei verbundenen Freundinnen) ----------
     'GET /api/chat': (req, body, raw, url) => {
       const p = auth(req), f = friendOf(p, url.searchParams.get('f'));
-      if (!f) return { msgs: [], on: cfg.chat !== false };
+      if (!f) return { msgs: [], on: chatOn() };
       const pair = pairKey(p.id, f.id).join(':'), after = +url.searchParams.get('after') || 0, before = +url.searchParams.get('before') || 0;
       const rows = before ? st.chatBefore.all(pair, before).reverse() : after ? st.chatAfter.all(pair, after) : st.chatLast.all(pair, 80).reverse();
-      return { msgs: rows.map(m => chatMsg(p, m)), friendRead: (st.readGet.get(f.id, pair) || { last_id: 0 }).last_id, on: cfg.chat !== false, more: !after && rows.length >= (before ? 60 : 80) };
+      return { msgs: rows.map(m => chatMsg(p, m)), friendRead: (st.readGet.get(f.id, pair) || { last_id: 0 }).last_id, on: chatOn(), more: !after && rows.length >= (before ? 60 : 80) };
     },
 
     'POST /api/chat': (req, body) => {
       const p = auth(req), f = friendOf(p, body.f);
-      if (cfg.chat === false) throw new HttpError(403, 'Nachrichten sind auf diesem Server ausgeschaltet.');
+      if (!chatOn()) throw new HttpError(403, 'Nachrichten sind auf diesem Server ausgeschaltet.');
       if (!f) throw new HttpError(409, 'Ihr seid noch nicht verbunden.');
       if (sleeping()) throw new HttpError(403, 'Jetzt ist Schlafenszeit – morgen könnt ihr weiterschreiben.');
       let text = typeof body.text === 'string' ? body.text.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').replace(/\n{3,}/g, '\n\n').trim() : '';
@@ -462,6 +466,8 @@ function createApi(db, cfg) {
       return { week: wk, counters: cur };
     }
   };
+
+  Object.assign(routes, createWerk(db, cfg, { auth, HttpError, dayKey, weekKey, json }).routes);
 
   // Zugriff für server/live.js (zusammen reiten). Freundschaftspunkte gibt es für die ersten Runden am Tag.
   const live = {

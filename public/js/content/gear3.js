@@ -11,7 +11,7 @@ const RAR_M = [1, 1, 1.15, 1.3, 1.5, 1.7], UP_STEP = .03;
 // ---------- Rennen am Tag ----------
 // Die ersten Rennen bringen alles, danach die Hälfte, später ein Viertel. Sterne, Sticker und Bestzeiten zählen immer.
 const FRESH = [12, 24];
-const freshMul = n => n <= FRESH[0] ? 1 : n <= FRESH[1] ? .5 : .25;
+const freshMul = n => !feat('tageslimit') || n <= FRESH[0] ? 1 : n <= FRESH[1] ? .5 : .25;
 
 // ---------- Pferdestufe für Ausrüstung ----------
 const LV_PRICE = [[250, 1], [900, 3], [2500, 6], [4500, 10], [9500, 15], [15000, 20], [20000, 25], [1e9, 35]];

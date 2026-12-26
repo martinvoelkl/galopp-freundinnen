@@ -54,7 +54,22 @@ const MIGRATIONS = [
   INSERT INTO friends (a, b, created) SELECT p.id, q.id, 0 FROM players p JOIN players q ON q.id = p.friend_id AND q.friend_id = p.id WHERE p.id < q.id;
   `,
   // 5 (Version 3.1): neue Werteskala, also neue Bestzeiten. Die alten bleiben in ghosts und sind die Weihnachts-Rekorde.
-  `CREATE TABLE ghosts3 (player_id TEXT NOT NULL, level INTEGER NOT NULL, time REAL NOT NULL, data TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (player_id, level));`
+  `CREATE TABLE ghosts3 (player_id TEXT NOT NULL, level INTEGER NOT NULL, time REAL NOT NULL, data TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (player_id, level));`,
+  // 6 (Version 3.2): Eltern, Helferaufgaben, Ideenwerkstatt und Testerinnen
+  `CREATE TABLE adults (id TEXT PRIMARY KEY, name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, admin INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, last_seen INTEGER NOT NULL DEFAULT 0);
+   CREATE TABLE adult_kids (adult_id TEXT NOT NULL, kid_id TEXT NOT NULL, PRIMARY KEY (adult_id, kid_id));
+   CREATE TABLE tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, kid_id TEXT NOT NULL, title TEXT NOT NULL, stars INTEGER NOT NULL DEFAULT 1, every TEXT NOT NULL DEFAULT 'tag', room TEXT NOT NULL DEFAULT 'wohn', created INTEGER NOT NULL);
+   CREATE INDEX tasks_kid ON tasks (kid_id);
+   CREATE TABLE task_log (id INTEGER PRIMARY KEY AUTOINCREMENT, kid_id TEXT NOT NULL, task_id INTEGER, title TEXT NOT NULL, stars INTEGER NOT NULL, room TEXT NOT NULL DEFAULT 'wohn', status TEXT NOT NULL DEFAULT 'offen', note TEXT, adult_id TEXT, by_name TEXT, day TEXT NOT NULL, week TEXT NOT NULL, created INTEGER NOT NULL, done INTEGER);
+   CREATE INDEX task_log_kid ON task_log (kid_id, status);
+   CREATE INDEX task_log_task ON task_log (task_id, day);
+   CREATE TABLE ideas (id INTEGER PRIMARY KEY AUTOINCREMENT, by_id TEXT NOT NULL, title TEXT NOT NULL, why TEXT NOT NULL, kind TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'neu', effort INTEGER NOT NULL DEFAULT 0, note TEXT, goal INTEGER NOT NULL DEFAULT 0, steps TEXT, version TEXT, round INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+   CREATE TABLE idea_votes (idea_id INTEGER NOT NULL, player_id TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (idea_id, player_id));
+   CREATE TABLE idea_pot (idea_id INTEGER NOT NULL, player_id TEXT NOT NULL, stones INTEGER NOT NULL DEFAULT 0, coins INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (idea_id, player_id));
+   CREATE TABLE prompts (id INTEGER PRIMARY KEY AUTOINCREMENT, idea_id INTEGER NOT NULL, player_id TEXT NOT NULL, was TEXT NOT NULL, wie TEXT NOT NULL, fertig TEXT NOT NULL, pick INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL, UNIQUE (idea_id, player_id));
+   CREATE TABLE prompt_rates (prompt_id INTEGER NOT NULL, player_id TEXT NOT NULL, a INTEGER NOT NULL, b INTEGER NOT NULL, c INTEGER NOT NULL, PRIMARY KEY (prompt_id, player_id));
+   CREATE TABLE testers (player_id TEXT PRIMARY KEY, status TEXT NOT NULL, created INTEGER NOT NULL);
+   CREATE TABLE tests (idea_id INTEGER NOT NULL, round INTEGER NOT NULL, player_id TEXT NOT NULL, steps TEXT NOT NULL, good TEXT NOT NULL, bad TEXT NOT NULL, verdict TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (idea_id, round, player_id));`
 ];
 
 function openDb(dir) {

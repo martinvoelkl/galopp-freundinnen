@@ -39,7 +39,9 @@ function claimDuo() {
 }
 
 // ---------- Blitz-Events ----------
+const NO_BLITZ = { ev: { id: '', n: '', d: '', col: '#8a6d98', ico: 'sparkle' }, key: 'aus', end: 4e12 };
 function blitzNow(t) {
+  if (!feat('blitz')) return NO_BLITZ;
   t = t || now();
   const o = CFG.blitz; if (o && o.until > t && BLITZ_BY[o.id]) return { ev: BLITZ_BY[o.id], key: 'x-' + o.id + '-' + o.until, end: o.until, manual: true };
   const d = new Date(t), y = d.getFullYear(), m = d.getMonth(), half = d.getDate() >= 16 ? 1 : 0, idx = y * 24 + m * 2 + half;
@@ -111,6 +113,7 @@ function blitzCare() {
 }
 // Punkte nach einem Rennen. o: { ok, place, stars, perfect, jumps, special }
 function blitzRace(o) {
+  if (!feat('blitz')) { ensureBlitz(); return null; }
   const b = ensureBlitz(), id = b.ev.id; let n;
   if (o.special) n = o.ok ? BLITZ_PTS.special : 5;
   else n = o.ok ? BLITZ_PTS.race + BLITZ_PTS.place[clamp(o.place, 1, 4) - 1] + o.stars * BLITZ_PTS.star : 4;
@@ -127,7 +130,7 @@ function tourneyActive() { const t = tourneyNow(); return t && now() >= t.start 
 function tnState(t) { if (!S.tn[t.id]) { S.tn[t.id] = { best: [0, 0, 0], claimed: false }; const ks = Object.keys(S.tn); if (ks.length > 6) delete S.tn[ks[0]]; } return S.tn[t.id]; }
 function tourneyRace(L, coins, place, stars) {
   const t = tourneyActive(); if (!t || !t.levels) return null; const i = t.levels.indexOf(L); if (i < 0) return null;
-  const pts = leaguePoints(coins, place, stars), ts = tnState(t), better = pts > ts.best[i];
+  const pts = leaguePoints(tourneyCoins(coins), place, stars), ts = tnState(t), better = pts > ts.best[i];
   if (better) { ts.best[i] = pts; if (NET.token) api('PUT', '/api/tourney', { tid: t.id, idx: i, score: pts }).then(r => { NET.tn = { tourney: t, rows: r.rows, me: NET.id }; }).catch(() => { }); }
   return { pts, better, i, t };
 }

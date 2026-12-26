@@ -21,7 +21,7 @@ function dreamLine() {
 }
 
 // Hinweis vor dem Rennen: wie viele Rennen heute noch volle Münzen bringen
-function raceDayTxt() { const n = fullRacesLeft(); return `<p class="muted center small" style="margin:8px 0 0">${n ? `Heute noch ${n} Rennen mit voller Belohnung` : `${esc(horseState().name)} ist heute schon viel gelaufen: ${dayMul() < .5 || raceDay().n === FRESH[1] ? 'ein Viertel' : 'die Hälfte'} an Münzen und Erfahrung. Sterne, Sticker und Bestzeiten zählen voll.`}</p>`; }
+function raceDayTxt() { if (!feat('tageslimit')) return ''; const n = fullRacesLeft(); return `<p class="muted center small" style="margin:8px 0 0">${n ? `Heute noch ${n} Rennen mit voller Belohnung` : `${esc(horseState().name)} ist heute schon viel gelaufen: ${dayMul() < .5 || raceDay().n === FRESH[1] ? 'ein Viertel' : 'die Hälfte'} an Münzen und Erfahrung. Sterne, Sticker und Bestzeiten zählen voll.`}</p>`; }
 
 // ---------- Auswahl im Shop ----------
 function dreamSel() {

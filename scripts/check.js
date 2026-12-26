@@ -44,5 +44,17 @@ for (const f of ['public/manifest.webmanifest', 'public/sw.template.js', 'public
   const cli = [...read('public/js/content/routine.js').matchAll(/\{ id: '([a-z]+)', n: '[^']+', d: /g)].map(m => m[1]).join(',');
   if (srv !== cli) fail.push(`Blitz-Events in server/blitz.js (${srv}) und public/js/content/routine.js (${cli}) stimmen nicht überein`);
 }
+// Tickets: Nummern lückenlos, Version im CHANGELOG, jeder Schalter wird im Spiel oder auf dem Server beachtet, Übersicht aktuell
+{
+  const L = JSON.parse(read('server/features.json')), log = read('CHANGELOG.md'), src = scripts.map(s => read('public' + s)).join('\n') + read('server/api.js');
+  L.forEach((f, i) => { if (f.id !== i + 1) fail.push(`features.json: GF-${f.id} steht nicht an seiner Stelle`); if (!log.includes(`## [${f.v}]`)) fail.push(`GF-${f.id}: Version ${f.v} fehlt im CHANGELOG`); if (f.key && (!f.aus || !(src.includes(`feat('${f.key}')`) || src.includes(`includes('${f.key}')`)))) fail.push(`GF-${f.id}: Schalter „${f.key}“ wird nirgends beachtet`); });
+  for (const m of src.matchAll(/feat\('([a-z]+)'\)/g)) if (!L.some(f => f.key === m[1])) fail.push(`feat('${m[1]}') hat kein Ticket`);
+  if (fs.existsSync(path.join(ROOT, 'docs')) && require('./versionen.js')() !== read('docs/VERSIONEN.md')) fail.push('docs/VERSIONEN.md ist nicht aktuell: node scripts/versionen.js');
+}
+// Riesenhaus: Räume und Sternzahlen stehen im Spiel, auf dem Server und auf der Elternseite. Sie müssen gleich sein.
+{
+  const at = s => (s.match(/(?:HAUS_AT|ROOM_AT) = (\[[\d, ]+\])/) || [])[1], ids = (s, r) => [...s.matchAll(r)].map(m => m[1]).sort().join(), H = read('public/js/content/haus.js'), W = read('server/werk.js'), P = read('public/eltern/eltern.js'), a = ids(H, /room: '([a-z]+)'/g);
+  if (!at(H) || at(H) !== at(W)) fail.push('Riesenhaus: HAUS_AT und ROOM_AT sind verschieden'); if (a !== (W.match(/const ROOMS = \[([^\]]+)\]/)[1].match(/[a-z]+/g)).sort().join() || a !== ids(P, /^  \['([a-z]+)', '/gm)) fail.push('Riesenhaus: Die Räume passen nicht überall zusammen');
+}
 if (fail.length) { console.error('Prüfung fehlgeschlagen:\n - ' + fail.join('\n - ')); process.exit(1); }
 console.log(`Alles in Ordnung: Version ${version}, ${files.length} Skripte geprüft, ${Object.keys(seen).length} globale Namen.`);

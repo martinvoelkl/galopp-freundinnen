@@ -57,7 +57,7 @@ function viewTourney() {
   const t = tourneyNow();
   if (!t) return `<div class="card"><b>Gerade läuft kein Familienturnier.</b><p class="muted small" style="margin:4px 0 0">Ein Turnier startet, wer euren Spiel-Server betreut. Dann bekommt ihr Post, und hier geht es los: drei Rennen, ein paar Tage Zeit, und am Ende gibt es Pokale.</p></div>`;
   const act = tourneyActive(), ts = S.tn[t.id] || { best: [0, 0, 0], claimed: false }, rows = (NET.tn && NET.tn.tourney && NET.tn.tourney.id === t.id && NET.tn.rows) || [], me = myTourneyRow();
-  let h = `<div class="evcard" style="--ec:#e09a00"><span class="small">Familienturnier · ${act ? esc(timeLeft(t.end)) : now() < t.start ? 'startet bald' : 'beendet'}</span><h3>${esc(t.name)}</h3><span>Drei Rennen. Für jedes zählt dein bestes Ergebnis: Münzen + Platz + Sterne.</span></div>`;
+  let h = `<div class="evcard" style="--ec:#e09a00"><span class="small">Familienturnier · ${act ? esc(timeLeft(t.end)) : now() < t.start ? 'startet bald' : 'beendet'}</span><h3>${esc(t.name)}</h3><span>Drei Rennen. Für jedes zählt dein bestes Ergebnis: Münzen + Platz + Sterne. Pferde mit wenig Glück bekommen ihren Nachteil bei den Münzen ausgeglichen.</span></div>`;
   h += `<h3 class="sub">Rangliste</h3><div class="card">${rows.length ? rows.map(r => `<div class="tnrow ${r.id === (NET.tn.me || NET.id) ? 'me' : ''}"><b class="pl">${r.place}.</b><span class="grow">${esc(r.name)}</span><b>${fmt(r.total)}</b></div>`).join('') : '<p class="muted small" style="margin:0">Noch ist niemand ein Turnierrennen geritten. Sei die Erste!</p>'}</div>`;
   if (act) {
     h += `<h3 class="sub">Turnier-Rennen</h3>` + t.levels.map((L, i) => { const I = levelInfo(Math.min(L, NLEV - 1)), open = L <= S.maxL; return `<div class="mis"><span class="ic">${ico('flag')}</span><div class="grow"><b>${esc(I.name)}</b><br><span class="muted small">${esc(I.w.n)} · ${ts.best[i] ? `beste: ${fmt(ts.best[i])} Punkte` : 'noch nicht geritten'}</span></div>${open ? `<button class="btn sm" data-a="lvl" data-v="${L}">Reiten</button>` : '<span class="muted small">noch gesperrt</span>'}</div>`; }).join('');
@@ -92,7 +92,7 @@ function viewChron() {
 function routineRaceCards() {
   const b = blitzNow(), t = tourneyNow(); let h = '';
   if (t && (tourneyActive() || tourneyClaimable())) h += `<button class="tick gold" data-a="gogoal" data-v="turnier"><span class="ic">${ico('trophy')}</span><span class="grow"><small>Familienturnier · ${tourneyActive() ? esc(timeLeft(t.end)) : 'Pokal abholen!'}</small><b>${esc(t.name)}</b><small>Drei Rennen · Pokale für alle, die mitreiten</small></span></button>`;
-  h += `<button class="tick" data-a="gogoal" data-v="blitz" style="--ec:${b.ev.col}"><span class="ic">${ico('sparkle')}</span><span class="grow"><small>Blitz-Event · ${esc(timeLeft(b.end))}</small><b>${esc(b.ev.n)}</b><small>${esc(b.ev.d)}</small></span></button>`;
+  if (feat('blitz')) h += `<button class="tick" data-a="gogoal" data-v="blitz" style="--ec:${b.ev.col}"><span class="ic">${ico('sparkle')}</span><span class="grow"><small>Blitz-Event · ${esc(timeLeft(b.end))}</small><b>${esc(b.ev.n)}</b><small>${esc(b.ev.d)}</small></span></button>`;
   return h;
 }
 
@@ -131,6 +131,7 @@ Object.assign(ACT_EXTRA, {
   chronmore: () => { SUB.chronN = (SUB.chronN || 30) + 40; rerender(); }
 });
 AFTER.goals = () => {
+  if (SUB.goals === 'werk' || SUB.goals === 'help') { const b = $('wboard'); if (b) { b.scrollLeft = WK.sx || 0; b.onscroll = () => { WK.sx = b.scrollLeft; }; } if (NET.token && now() - WK.t > 12000) refreshWerk().then(() => { if (TAB === 'goals' && (SUB.goals === 'werk' || SUB.goals === 'help')) quietly(); }); }
   if (SUB.goals === 'turnier' && NET.token && now() - tnT > 15000) { tnT = now(); refreshTourney().then(() => { if (TAB === 'goals' && SUB.goals === 'turnier' && G.mode === 'hub' && !document.querySelector('.modal')) rerender(); }); }
   if (SUB.goals === 'mis' && NET.friend && now() - fdataT > 20000) { fdataT = now(); refreshFriend().then(() => { if (TAB === 'goals' && SUB.goals === 'mis' && G.mode === 'hub' && !document.querySelector('.modal')) rerender(); }); }
 };

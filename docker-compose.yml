@@ -2,7 +2,7 @@
 # Projektordner z. B. /volume1/docker/galopp-freundinnen – dort landet auch der Ordner "data".
 services:
   galopp:
-    image: ghcr.io/martinvoelkl/galopp-freundinnen:3.1.0   # feste Version; für Updates hier die Nummer erhöhen
+    image: ghcr.io/martinvoelkl/galopp-freundinnen:3.2.0   # feste Version; für Updates hier die Nummer erhöhen
     container_name: galopp-freundinnen
     restart: unless-stopped
     ports:
@@ -14,6 +14,8 @@ services:
       # SLEEP_HOURS: "21-7"              # Ruhezeit: in dieser Zeit schlafen die Pferde
       # PLAY_REMINDER_MINUTES: "45"      # sanfte Pausen-Erinnerung (0 = aus)
       # DROP_DAYS: "14"                  # alle X Tage wird ein neues Expeditions-Land freigeschaltet
+      # PUBLIC_URL: "https://galopp.deine-domain.de"       # öffentliche Adresse, steht dann in den Eltern-Links
+      # BETA_URL: "https://galopp-beta.deine-domain.de"    # Adresse der Beta für alle mit Testausweis
       # BACKUP_DAYS: "14"                # so viele tägliche Sicherungen werden aufgehoben
     volumes:
       - ./data:/data

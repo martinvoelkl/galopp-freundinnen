@@ -4,12 +4,13 @@ const ALBUM = [
   { id: 'rassen', n: 'Pferderassen', reward: { gems: 10 } },
   { id: 'laender', n: 'Länder der Welt', reward: { gems: 15, coins: 5000 } },
   { id: 'staedte', n: 'Städtereise', reward: { gems: 25, coins: 8000 } },
+  { id: 'haus', n: 'Riesenhaus', reward: { gems: 10, coins: 3000 } },
   { id: 'events', n: 'Jahreszeiten-Events', reward: { gems: 20 } },
   { id: 'glitzer', n: 'Glitzer-Sticker', reward: { gems: 25, coins: 10000 } }
 ].filter(p => p.id !== 'staedte' || !CITY_SOON); // solange die Städtereise zu ist, zeigen Album und Abzeichen nichts Unerreichbares
 const STICKERS = [];
 HORSES.forEach(h => STICKERS.push({ id: 'r_' + h.id, page: 'rassen', n: h.breed, kind: 'breed', h: h.id }));
-WORLDS.forEach((w, i) => w.city && CITY_SOON || STICKERS.push({ id: 'l_' + w.id, page: w.city ? 'staedte' : 'laender', n: w.city ? w.n : w.land, kind: 'land', wi: i }));
+WORLDS.forEach((w, i) => w.city && CITY_SOON || STICKERS.push({ id: 'l_' + w.id, page: w.haus ? 'haus' : w.city ? 'staedte' : 'laender', n: w.city || w.haus ? w.n : w.land, kind: 'land', wi: i }));
 EVENTS.forEach(e => ['land', 'horse', 'motif', 'girl'].forEach((v, k) => STICKERS.push({ id: 'e_' + e.id + k, page: 'events', n: e.n, kind: 'ev_' + v, ev: e.id })));
 ['horseshoe', 'star', 'heart', 'clover', 'crown', 'unicorn', 'rainbow', 'moon', 'sun', 'butterfly', 'feather', 'gem', 'trophy', 'friends', 'shooting']
   .forEach(m => STICKERS.push({ id: 'g_' + m, page: 'glitzer', n: { horseshoe: 'Goldenes Hufeisen', star: 'Glitzerstern', heart: 'Funkelherz', clover: 'Glücksklee', crown: 'Krönchen', unicorn: 'Einhorn', rainbow: 'Regenbogen', moon: 'Mondsichel', sun: 'Sonnenschein', butterfly: 'Schmetterling', feather: 'Zauberfeder', gem: 'Kristall', trophy: 'Siegerpokal', friends: 'Beste Freundinnen', shooting: 'Sternschnuppe' }[m], kind: 'glitter', m }));
@@ -47,7 +48,7 @@ badgeSet('races', 'Rennen', 'races', [1, 10, 25, 50, 100, 250, 500], v => v === 
 badgeSet('wins', 'Siege', 'wins', [1, 10, 25, 50, 100, 250], v => v === 1 ? 'Erster Sieg' : `${v} Siege`, 'trophy');
 badgeSet('earned', 'Münzen', 'earned', [1000, 10000, 50000, 100000, 500000, 1000000, 5000000], v => `${v.toLocaleString('de-DE')} Münzen verdient`, 'coin');
 badgeSet('stars', 'Sterne', 'starsTotal', [10, 30, 60, 100, 150, 200, 300, 360, 450, 540, 630].filter(v => v <= (CITY_SOON ? NLEV : NALL) * 3), v => `${v} Sterne`, 'star');
-WORLDS.forEach((w, i) => w.city && CITY_SOON || BADGES.push({ id: 'world_' + w.id, cat: w.city ? 'Städte' : 'Länder', key: 'world', v: i, n: `${w.n} geschafft`, ico: 'flag', rw: { gems: 1 + Math.floor((w.city ? i - CITY0 + 6 : i) / 6) } }));
+WORLDS.forEach((w, i) => w.city && CITY_SOON || BADGES.push({ id: 'world_' + w.id, cat: w.haus ? 'Riesenhaus' : w.city ? 'Städte' : 'Länder', key: 'world', v: i, n: `${w.n} geschafft`, ico: 'flag', rw: { gems: w.haus ? 3 : 1 + Math.floor((w.city ? i - CITY0 + 6 : i) / 6) } }));
 badgeSet('wurst', 'Wurstwelt', 'wurst', CITY_SOON ? [] : [22, 222, 1222, 2222], v => `${v.toLocaleString('de-DE')} fliegende Würstchen gefangen`, 'wurst');
 badgeSet('horses', 'Pferde', 'horses', [2, 4, 6, 8, 10, 14], v => `${v} Pferde im Stall`, 'horseshoe');
 badgeSet('foals', 'Zucht', 'foals', [1, 3, 5, 10, 20], v => v === 1 ? 'Erstes Fohlen' : `${v} Fohlen gezüchtet`, 'heart');
@@ -71,6 +72,9 @@ EVENTS.forEach(e => BADGES.push({ id: 'event_' + e.id, cat: 'Events', key: 'even
 badgeSet('sets', 'Shop', 'sets', [1, 3, 8], v => `${v} Sets komplett`, 'bag');
 badgeSet('perfect', 'Rennen', 'perfect', [1, 10, 50], v => `${v} Rennen ohne Zusammenstoß`, 'shield');
 badgeSet('turbo', 'Rennen', 'turbo', [60, 600, 3600], v => `${Math.round(v / 60)} Minuten im Turbo`, 'tempo');
+badgeSet('kuer', 'Bindung', 'kuer', [1, 10], v => v === 1 ? 'Die erste Kür' : `${v} Küren gezeigt`, 'trophy');
+badgeSet('hilfe', 'Riesenhaus', 'helpStars', [5, 20, 50], v => `${v} Helfersterne`, 'helfer', i => ({ gems: 2 + i * 2 }));
+badgeSet('tests', 'Ideenwerkstatt', 'tests', [1, 5, 10], v => v === 1 ? 'Erste Rückmeldung als Testerin oder Tester' : `${v}-mal getestet und Rückmeldung gegeben`, 'lupe', i => ({ gems: 2 + i }));
 badgeSet('streak', 'Treue', 'streakBest', [3, 7, 14, 30, 60, 100], v => `${v} Tage dabei`, 'heart');
 
 // Adventskalender (1.–24. Dezember, verpasste Türchen darf man nachholen)

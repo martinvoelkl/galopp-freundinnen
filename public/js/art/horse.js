@@ -27,7 +27,7 @@ function drawLeg(c, key, a, col, wrap, far, socks, feather, shoe, t) {
     x2 = x1 + Math.sin(a2) * L2; y2 = y1 + Math.cos(a2) * L2;
     x3 = x2 + Math.sin(a3) * L3; y3 = y2 + Math.cos(a3) * L3;
   }
-  if (HQ) legHQ(c, key[0] === 'h', x0, y0, x1, y1, x2, y2, x3, y3, col, far, socks, a.hip);
+  if (HQ) legHQ(c, key[0] === 'h', x0, y0, x1, y1, x2, y2, x3, y3, col, far, socks, a.hip, a.g);
   else {
   c.fillStyle = col;
   tube(c, x0, y0 - 4, W[0] + 2, x1, y1, W[1]);
@@ -99,6 +99,7 @@ function maneFill(c, H, E, t) {
   return H.mane;
 }
 
+// o.tanz: aufgerichtete Haltung aus tanz.js
 // o: x,y,s,ph,mode('run'|'jump'|'stand'),h (Pferd-Definition),eq,saddled,rider,t,ears,blink,emote,alpha,lift,air,tilt,pose,noShadow,flip
 function drawHorse(c, o) {
   if (o.hq == null) { const big = (o.s || 1) >= .5, jm = o.mode === 'jump'; o = Object.assign({}, o, { hq: big ? 1 : 0 }); if (big && jm) { o.mode = 'run'; o.jb = 1; o.jv = o.jv || .3; o.ph = o.ph || 1; } if (big && o.gait == null) o.gait = 2.8; }
@@ -113,17 +114,18 @@ function drawHorse(c, o) {
   if (o.lift) c.translate(0, -o.lift);
   c.scale(s, s); if (o.alpha != null) c.globalAlpha = o.alpha;
   HQ = !!o.hq; const jb = o.hq ? o.jb || 0 : 0, gl = o.hq && mode !== 'stand' ? clamp((o.gait == null ? 2 : o.gait) - 1, 0, 1) : 0, hqRun = o.hq && mode !== 'stand', flowQ = hqRun ? clamp(.3 + (o.gait == null ? 2 : o.gait) * .28, 0, 1) : 0;
-  const mv = hqRun ? bodyMove(o.gait, ph, jb) : null, bob = mv ? -mv.bob : mode === 'run' ? -Math.abs(Math.sin(ph)) * 3 : mode === 'stand' ? Math.sin(t * 1.6) * .4 : 0;
+  const tz = o.tanz, mv = hqRun ? bodyMove(o.gait, ph, jb) : null, bob = tz ? 0 : mv ? -mv.bob : mode === 'run' ? -Math.abs(Math.sin(ph)) * 3 : mode === 'stand' ? Math.sin(t * 1.6) * .4 : 0;
   c.translate(0, bob);
   const RE = o.rider && o.saddled && o.rider.eq, sfx = o.lite || (!o.saddled && o.setFx == null) ? '' : o.setFx != null ? o.setFx : wornFx(E, RE);
   if ((o.aura || 0) >= 3 || o.glow || o.asc) drawAura(c, o.aura || 0, o.glow, o.asc, t, o.legN != null ? o.legN : legIn(E) + legIn(RE));
   if (sfx) drawSetRing(c, sfx, t, false);
   const tilt = (o.tilt || 0) + (pose.tilt || 0) + (mv ? mv.pit : 0);
   if (tilt) { const px = pose.pivot ? pose.pivot[0] : 0, py = pose.pivot ? pose.pivot[1] : -48; c.translate(px, py); c.rotate(tilt); c.translate(-px, -py); }
+  if (tz) { c.translate(tz.hx, tz.hy); c.rotate(tz.A); c.translate(34, 58); }
   if (mv && mv.len) { c.translate(-4, -46); c.scale(1 + mv.len, 1 - mv.len * .6); c.translate(4, 46); }
   // Bodenpunkt (x) in die Koordinaten des bewegten Rumpfs umrechnen, damit der Huf wirklich am Boden steht
   const toBody = x => { const cs = Math.cos(tilt), sn = Math.sin(tilt), y = -bob + 48, X = x * cs + y * sn, Y = -x * sn + y * cs - 48; return [(X + 4) / (1 + mv.len) - 4, (Y + 46) / (1 - mv.len * .6) - 46]; };
-  const L = hqRun ? legPoseRun(o, ph, toBody) : legPose(mode, ph, t, pose);
+  const L = tz ? tanzLegs(tz) : hqRun ? legPoseRun(o, ph, toBody) : legPose(mode, ph, t, pose);
   const wr = E.wraps && E.wraps.fx !== 'none' ? E.wraps : null, sh = E.shoe;
   const socks = H.pat === 'socks' || H.socks, feather = H.feather ? (H.mane === 'rainbow' ? '#ffffff' : H.mane) : null;
   // hintere (ferne) Beine
@@ -131,7 +133,7 @@ function drawHorse(c, o) {
   drawLeg(c, 'ff', L.ff, dark, wr, true, socks, feather, sh, t);
   // Schweif
   const tl = H.long ? 50 : 40;
-  if (o.hq) tailHQ(c, o, maneC, t, ph, flowQ, H.long, o.lite, mv && mv.tail);
+  if (o.hq) tailHQ(c, o, maneC, t, ph, flowQ, H.long, o.lite, tz ? tz.tail * 1.6 - tz.A * 3 : mv && mv.tail);
   else {
   c.save(); c.translate(-47, -60);
   const flow = mode === 'run' ? 1 : mode === 'jump' ? 1.1 : 0;
@@ -144,7 +146,7 @@ function drawHorse(c, o) {
   }
   if (wingC) drawWings(c, wingC, mode, t + ph * .1, true);
   // Körper
-  const nkA = mv ? mv.nk : 0, neckT = () => { c.translate(16, -58); c.rotate(nkA); c.translate(-16, 58); };
+  const nkA = mv ? mv.nk : tz ? tz.nk : 0, neckT = () => { c.translate(16, -58); c.rotate(nkA); c.translate(-16, 58); };
   if (o.hq && nkA) { bodyHQ(c, H, coat, 'body'); c.save(); neckT(); bodyHQ(c, H, coat, 'neck'); c.restore(); }
   else if (o.hq) bodyHQ(c, H, coat);
   else {
@@ -192,7 +194,7 @@ function drawHorse(c, o) {
   c.fillStyle = dark;
   c.save(); c.translate(41, -94); c.rotate((eb ? -.9 : .05) + tw * .6); c.beginPath(); c.moveTo(-3, 1); c.quadraticCurveTo(-3, -8, 0, -12); c.quadraticCurveTo(4, -6, 3.5, 1); c.fill(); c.restore();
   // Kopf
-  const hr = .95 + (pose.head || 0) + (o.headNod || 0) + (mv ? -.2 * flowQ - nkA * 1.5 : 0);
+  const hr = tz ? tz.head - tz.A - tz.nk : .95 + (pose.head || 0) + (o.headNod || 0) + (mv ? -.2 * flowQ - nkA * 1.5 : 0);
   c.save(); c.translate(40, -93); c.rotate(hr); c.scale(1.1, 1.1);
   c.fillStyle = vgrad(c, -9, 13, shade(coat, .1), shade(coat, -.06)); headPath(c); c.fill();
   c.save(); headPath(c); c.clip();
@@ -206,14 +208,15 @@ function drawHorse(c, o) {
   const flare = face === 'determined' || face === 'angry' || (o.speed || 0) >= 4 ? 1.35 : 1;
   c.fillStyle = '#2a1f1a'; ell(c, 30.5, 1.2, 1.9 * flare, 1.15 * flare, .6); c.fillStyle = 'rgba(255,255,255,.18)'; ell(c, 30, .3, .8, .4, .6);
   c.strokeStyle = shade(coat, -.45); c.lineWidth = .9; c.beginPath();
-  if (pose.mouth === 'open') { c.fillStyle = '#7a3a3a'; ell(c, 28, 8.5, 4, 2.2); c.fillStyle = '#fff'; c.fillRect(25.5, 6.8, 5, 1.2); }
+  if (pose.mouth === 'grin') grinsen(c, coat);
+  else if (pose.mouth === 'open') { c.fillStyle = '#7a3a3a'; ell(c, 28, 8.5, 4, 2.2); c.fillStyle = '#fff'; c.fillRect(25.5, 6.8, 5, 1.2); }
   else if (face === 'joy') { c.fillStyle = '#7a3a3a'; c.moveTo(22.4, 7.2); c.quadraticCurveTo(25.8, 11.8, 29, 7.4); c.closePath(); c.fill(); c.fillStyle = '#ff8fa8'; ell(c, 25.9, 9.3, 1.8, .9); }
   else if (face === 'sad' || face === 'angry') { c.moveTo(27.6, 8.6); c.quadraticCurveTo(25, 7.2, 22.4, 8.6); c.stroke(); }
   else if (face === 'happy') { c.moveTo(27.9, 7.1); c.quadraticCurveTo(25.4, 9.8, 22.2, 7.6); c.stroke(); }
   else { c.moveTo(27.5, 7.6); c.quadraticCurveTo(25, 8.6, 22.5, 8); c.stroke(); }
   if (face === 'happy' || face === 'joy') { c.fillStyle = 'rgba(255,120,160,.32)'; ell(c, 12, 4.2, 3.6, 2.2, .1); }
   // Auge
-  drawHorseEye(c, face, o.blink == null ? ((t * 1 + (o.x || 0) * .007) % 4.3) > 4.16 : o.blink, H, hr);
+  drawHorseEye(c, face, o.blink == null ? ((t * 1 + (o.x || 0) * .007) % 4.3) > 4.16 : o.blink, H, tz ? tz.head : hr);
   if (H.horn || (E.trense && E.trense.fx === 'unicorn' && o.saddled !== false)) drawHorn(c, t);
   // Trense
   if (E.trense) {

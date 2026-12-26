@@ -4,6 +4,7 @@ LIVE.m = null; LIVE.v = ''; LIVE.sel = { mode: 'duell', wi: -1 }; LIVE.edit = fa
 const LIVE_WHY = { nein: n => `${n} kann gerade nicht. Vielleicht später!`, weg: n => `${n} ist gegangen.`, zeit: () => 'Die Einladung ist abgelaufen.', keiner: () => 'Der Treffpunkt ist nicht mehr da.' };
 // ---------- Knopf im Tab „Freundin“ ----------
 function liveBtn() {
+  if (!feat('live')) return '';
   const f = NET.friend, p = presOf(f.id), on = LIVE.on && p.on, r = LIVE.room, wait = r && r.st === 'lobby', o = wait && (friendBy(r.f) || f);
   const t = wait ? (r.me.joined ? `Dein Treffpunkt${o !== f ? ` mit ${esc(o.name)}` : ''} ist offen – tippe zum Zurückkehren` : `${esc(o.name)} wartet am Treffpunkt auf dich!`) : LIVE.blocked ? 'Live geht gerade nicht – tippe für mehr' : on ? (p.busy ? `${esc(f.name)} reitet gerade ein Rennen` : `${esc(f.name)} ist gerade da – reitet live los!`) : 'Live gegeneinander oder als Team, jede am eigenen Handy';
   return `<button class="chatbtn livebtn ${on || wait ? 'hot' : ''}" data-a="flive">${ico('trophy')}<span class="grow"><b>Zusammen reiten</b><span>${t}</span></span><i class="ldot ${on ? 'on' : ''}" aria-hidden="true"></i></button>`;

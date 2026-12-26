@@ -4,6 +4,8 @@ const path = require('node:path');
 const { openDb, meta } = require('./db');
 const BLITZ = require('./blitz');
 const { sha, rid } = require('./api');
+const { addAdult } = require('./werk');
+const features = require('./features');
 
 const DATA = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 // Wird der Befehl als root ausgeführt (docker exec), möglichst als Besitzer des Datenordners arbeiten, damit keine
@@ -71,6 +73,9 @@ switch (cmd) {
     ['DELETE FROM inbox WHERE to_id = ? OR from_id = ?', 'DELETE FROM chat_read WHERE player_id = ? OR player_id = ?', 'DELETE FROM tourney_scores WHERE player_id = ? OR player_id = ?', 'DELETE FROM ghosts WHERE player_id = ? OR player_id = ?', 'DELETE FROM ghosts3 WHERE player_id = ? OR player_id = ?', 'DELETE FROM weekly WHERE player_id = ? OR player_id = ?', 'DELETE FROM friendship WHERE a = ? OR b = ?', 'DELETE FROM friends WHERE a = ? OR b = ?', 'DELETE FROM friend_req WHERE from_id = ? OR to_id = ?', 'DELETE FROM trades WHERE from_id = ? OR to_id = ?', 'DELETE FROM players WHERE id = ? OR id = ?'].forEach(q => db.prepare(q).run(p.id, p.id));
     db.prepare("DELETE FROM raids WHERE pair = ? OR pair LIKE ? OR pair LIKE ?").run(p.id, p.id + ':%', '%:' + p.id);
     db.prepare("DELETE FROM chat WHERE pair LIKE ? OR pair LIKE ?").run(p.id + ':%', '%:' + p.id);
+    ['adult_kids WHERE kid_id', 'tasks WHERE kid_id', 'task_log WHERE kid_id', 'idea_votes WHERE player_id', 'idea_pot WHERE player_id', 'testers WHERE player_id', 'tests WHERE player_id', 'prompt_rates WHERE player_id'].forEach(w => db.prepare(`DELETE FROM ${w} = ?`).run(p.id));
+    db.prepare('DELETE FROM prompt_rates WHERE prompt_id IN (SELECT id FROM prompts WHERE player_id = ?)').run(p.id); db.prepare('DELETE FROM prompts WHERE player_id = ?').run(p.id); // angenommene Ideen bleiben auf dem Board
+    db.prepare("DELETE FROM ideas WHERE by_id = ? AND status IN ('neu', 'spaeter')").run(p.id);
     console.log(`${p.name} wurde gelöscht.`);
     break;
   }
@@ -128,8 +133,36 @@ switch (cmd) {
     console.log(`${b[1]} läuft jetzt bis ${dayFmt(until)}. Alle Spielerinnen haben eine Nachricht im Postfach.`);
     break;
   }
+  case 'eltern': {
+    // eltern                    zeigt alle Vertrauenspersonen
+    // eltern neu <Name>         legt eine an; die erste ist automatisch die Spielleitung
+    // eltern link <Name|ID>     neuer Link, der alte gilt dann nicht mehr
+    const rows = db.prepare('SELECT id, name, admin, last_seen FROM adults ORDER BY created').all(), kids = db.prepare('SELECT p.name FROM adult_kids k JOIN players p ON p.id = k.kid_id WHERE k.adult_id = ?'), base = (process.env.PUBLIC_URL || '').replace(/\/+$/, '') || 'https://deine-adresse';
+    const show = (n, token) => console.log(`Link für ${n}, bitte nur dieser Person schicken:\n\n  ${base}/eltern#${token}\n`);
+    if (args[0] === 'neu') {
+      const name = args.slice(1).join(' ').trim().slice(0, 24); if (!name) { console.log('Bitte einen Namen angeben: eltern neu Martin'); process.exit(1); }
+      const r = addAdult(db, name, !rows.some(x => x.admin)); console.log(rows.some(x => x.admin) ? `${name} ist angelegt. Kinder ordnest du im Elternbereich zu.` : `${name} ist angelegt und hat die Spielleitung.`); show(name, r.token); break;
+    }
+    if (args[0] === 'link') {
+      const key = args.slice(1).join(' ').trim(), a = rows.filter(x => x.id === key || x.name.toLowerCase() === key.toLowerCase()); if (a.length !== 1) { console.log(a.length ? 'Den Namen gibt es mehrfach, bitte die ID nehmen.' : 'Diese Person gibt es nicht.'); process.exit(1); }
+      const token = rid(24); db.prepare('UPDATE adults SET token_hash = ? WHERE id = ?').run(sha(token), a[0].id); show(a[0].name, token); break;
+    }
+    if (!rows.length) console.log('Noch niemand angelegt. Los geht es mit: eltern neu <dein Name>');
+    rows.forEach(r => console.log(`${r.id}  ${r.name.padEnd(16)} ${r.admin ? 'Spielleitung' : 'Eltern      '}  Kinder: ${kids.all(r.id).map(k => k.name).join(', ') || '–'}  zuletzt: ${fmt(r.last_seen)}`));
+    break;
+  }
+  case 'funktionen': {
+    // funktionen                      alle Tickets mit Version, abschaltbare mit Schalter
+    const no = features.getOff(db); let v = ''; for (const f of features.LIST) { if (f.v !== v) console.log(`\n${v = f.v}`); console.log(`  ${('GF-' + f.id).padEnd(6)} ${f.key ? (no.includes(f.key) ? '[aus]' : '[an] ') : '     '} ${f.n}${f.key ? `  (${f.key})` : ''}`); } break;
+  }
+  case 'funktion': {
+    // funktion <GF-Nummer|Schlüssel> aus|an
+    const f = features.find(args[0]), w = args[1]; if (!f || !['an', 'aus'].includes(w)) { console.log('So geht es: funktion GF-31 aus   (oder an). Alle Nummern zeigt: funktionen'); process.exit(1); }
+    if (!f.key) { console.log(`GF-${f.id} ${f.n} lässt sich nicht einzeln ausschalten. Das geht nur mit einer neuen Version.`); process.exit(1); }
+    features.setOff(db, f.key, w === 'an'); console.log(`GF-${f.id} ${f.n} ist jetzt ${w === 'an' ? 'eingeschaltet' : 'ausgeschaltet. ' + f.aus}\nDie Handys übernehmen das beim nächsten Öffnen.`); break;
+  }
   case 'version': console.log(require('node:fs').readFileSync(path.join(__dirname, '..', 'VERSION'), 'utf8').trim()); break;
   default:
-    console.log('Befehle:\n  players            Spielerinnen anzeigen\n  restore <id>       neuen Wiederherstellungs-Code ausstellen\n  unlink <id> [<id>] alle Freundschaften lösen oder nur die eine\n  delete <id>        Spielerin samt Daten löschen\n  backup             Sicherung nach /data/backups schreiben\n  turnier [tage] [name]  Familienturnier starten (Standard: 3 Tage)\n  turnier-stand      Zwischenstand anzeigen\n  turnier-ende       Turnier sofort beenden\n  blitz [id [tage]]  Blitz-Events anzeigen oder eins von Hand starten (blitz aus = normaler Wechsel)\n  version            installierte Version anzeigen');
+    console.log('Befehle:\n  funktionen         alle Funktionen mit Ticketnummer und Version\n  funktion <GF-Nr> aus|an  eine Funktion aus- oder einschalten\n  players            Spielerinnen anzeigen\n  restore <id>       neuen Wiederherstellungs-Code ausstellen\n  unlink <id> [<id>] alle Freundschaften lösen oder nur die eine\n  delete <id>        Spielerin samt Daten löschen\n  backup             Sicherung nach /data/backups schreiben\n  eltern [neu <Name>|link <Name>]  Eltern und Spielleitung anzeigen, anlegen oder neuen Link ausstellen\n  turnier [tage] [name]  Familienturnier starten (Standard: 3 Tage)\n  turnier-stand      Zwischenstand anzeigen\n  turnier-ende       Turnier sofort beenden\n  blitz [id [tage]]  Blitz-Events anzeigen oder eins von Hand starten (blitz aus = normaler Wechsel)\n  version            installierte Version anzeigen');
 }
 db.close();

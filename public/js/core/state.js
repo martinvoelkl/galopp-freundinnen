@@ -16,7 +16,7 @@ function newSave(name, girl, avatar, hname) {
     st: { races: 0, wins: 0, earned: 0, jumps: 0, turbo: 0, perfect: 0, brush: 0, feed: 0, care: 0, gifts: 0, letters: 0, ghostWins: 0, team: 0, foals: 0, cups: 0, gems: 0, pet: 0, hoof: 0, coins: 0 },
     mis: { day: '', list: [], prog: {}, claimed: [], bonus: false }, wk: { week: '', prog: {}, claimed: false, team: false, mi: 0 },
     league: { tier: 0, week: '', best: [0, 0, 0], won: false },
-    streak: { n: 0, best: 0, last: '', freeze: 2, fweek: '' }, advent: { year: 0, opened: [] },
+    streak: { n: 0, best: 0, last: '', freeze: 2, fweek: '' }, help: { stars: 0, box: 0, rooms: {} }, wind: 0, advent: { year: 0, opened: [] },
     seen: { stories: {}, events: {} }, tut: {}, set: { sound: true, music: true }
   };
   s.horses.h1 = newHorseState('h1', defFromMarket(HORSE.hafi), hname || 'Honig');
@@ -25,9 +25,10 @@ function newSave(name, girl, avatar, hname) {
 function normalizeSave(o) {
   const d = newSave(o.player ? o.player.name : 'Leni', o.player ? o.player.girl : 'leni', (o.player && o.player.avatar) || Object.assign({}, GIRLS.leni));
   const g3 = o.g3; for (const k in d) if (o[k] == null) o[k] = d[k]; o.g3 = g3; // 3.1 rechnet alte Spielstände genau einmal um
-  for (const k of ['st', 'mis', 'wk', 'league', 'streak', 'advent', 'seen', 'fr', 'pu', 'set']) o[k] = Object.assign({}, d[k], o[k]);
+  for (const k of ['st', 'mis', 'wk', 'league', 'streak', 'advent', 'seen', 'fr', 'pu', 'set', 'help']) o[k] = Object.assign({}, d[k], o[k]);
   for (const k in START_EQ) if (!ITEMS[o.eq[k]]) o.eq[k] = START_EQ[k];
   if (!o.horses[o.active]) o.active = Object.keys(o.horses)[0];
+  if (o.st.races > 0 && !o.seen.v32) o.seen.v32 = 'pending';
   return gear3Normalize(rpgNormalize(o));
 }
 function save() { if (!S) return; S.updated = now(); lsSet('gf-save', S); queueSync(); }
@@ -213,7 +214,7 @@ function ensureDaily() {
 }
 function genMissions(d) {
   const r = rng(seedOf(d + (NET.id || S.player.name))), hasFoal = Object.values(S.horses).some(h => h.foal);
-  const pool = MISSIONS.filter(m => (!m.friend || NET.friend) && (!m.foal || hasFoal) && (!m.need || m.need())), out = [];
+  const pool = MISSIONS.filter(m => (!m.friend || NET.friend) && (m.k !== 'ghost' || feat('geist')) && (!m.foal || hasFoal) && (!m.need || m.need())), out = [];
   while (out.length < 3 && pool.length) { const m = pool.splice(Math.floor(r() * pool.length), 1)[0]; let n = m.n[Math.floor(r() * m.n.length)]; if (m.scale) n = Math.round(n * (1 + Math.floor(S.maxL / LPW) * .12) / 50) * 50; out.push({ k: m.k, n, d: m.d.replace('{n}', fmt(n)) }); }
   return out;
 }
@@ -295,6 +296,7 @@ function badgeValue(b) {
     case 'event': return S.seen.events[b.v] ? 1 : 0;
     case 'sets': return setsOwnedFull();
     case 'streakBest': return S.streak.best || 0;
+    case 'helpStars': return S.help.stars; case 'kuer': return S.st.kuer || 0;
     default: { const v = rpgBadgeValue(b.key); return v != null ? v : S.st[b.key] || 0; }
   }
 }
@@ -340,7 +342,7 @@ function checkFriendMilestones() {
 function giftBoost() { return 1 + (S.park.picknick || 0) * .15; }
 function applyInbox(it) {
   const p = it.payload || {}, f = it.from, h = horseState(), gb = giftBoost();
-  const x = rpgInbox(it); if (x) { checkBadges(); save(); return x; }
+  const x = rpgInbox(it) || werkInbox(it); if (x) { checkBadges(); save(); return x; }
   const r = { title: '', text: '', ico: 'gift' };
   switch (it.type) {
     case 'linked': Object.assign(r, { title: `${f} ist jetzt mit dir verbunden!`, text: 'Ab jetzt könnt ihr euch Geschenke, Briefe, Sticker und eigene Nachrichten schicken.', ico: 'link' }); chron(null, `Mit ${f} verbunden`, 'link'); break;

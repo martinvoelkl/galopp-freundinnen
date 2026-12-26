@@ -3,9 +3,12 @@
 function adventOpenable() { const d = new Date(); if (d.getMonth() !== 11) return 0; if (S.advent.year !== d.getFullYear()) return Math.min(24, d.getDate()); return Math.min(24, d.getDate()) - S.advent.opened.length; }
 VIEWS.goals = () => {
   ensureDaily();
+  if ({ werk: !feat('werkstatt'), help: !feat('helfen'), blitz: !feat('blitz') }[SUB.goals]) SUB.goals = 'mis';
   const sub = SUB.goals, ev = eventNow(), dec = new Date().getMonth() === 11;
-  const tnOn = !!tourneyNow(), nb = { mis: hufOpen() + (duoReady() ? 1 : 0) + S.mis.list.filter((m, i) => !S.mis.claimed.includes(i) && (S.mis.prog[m.k] || 0) >= m.n).length, blitz: blitzOpen(), turnier: tourneyClaimable() ? 1 : 0, event: dec ? adventOpenable() : 0 };
-  let h = `<h2 class="sec">Ziele</h2><div class="chips">${[['mis', 'Missionen'], ['blitz', 'Blitz-Event'], tnOn && ['turnier', 'Turnier'], ['event', ev.n], ['liga', 'Liga'], ['chronik', 'Chronik'], ['album', 'Sammelalbum'], ['badges', 'Abzeichen']].filter(Boolean).map(([k, n]) => `<button class="chip ${sub === k ? 'on' : ''}" data-a="gsub" data-v="${k}">${esc(n)}${nb[k] > 0 ? `<span class="nb">${nb[k]}</span>` : ''}</button>`).join('')}</div>`;
+  const tnOn = !!tourneyNow(), nb = { mis: hufOpen() + (duoReady() ? 1 : 0) + S.mis.list.filter((m, i) => !S.mis.claimed.includes(i) && (S.mis.prog[m.k] || 0) >= m.n).length, blitz: blitzOpen(), turnier: tourneyClaimable() ? 1 : 0, event: dec ? adventOpenable() : 0, werk: WK.d ? WK.d.todo : 0, help: boxOpen() };
+  let h = `<h2 class="sec">Ziele</h2><div class="chips">${[['mis', 'Missionen'], feat('werkstatt') && ['werk', 'Ideenwerkstatt'], feat('helfen') && ['help', 'Helfen'], feat('blitz') && ['blitz', 'Blitz-Event'], tnOn && ['turnier', 'Turnier'], ['event', ev.n], ['liga', 'Liga'], ['chronik', 'Chronik'], ['album', 'Sammelalbum'], ['badges', 'Abzeichen']].filter(Boolean).map(([k, n]) => `<button class="chip ${sub === k ? 'on' : ''}" data-a="gsub" data-v="${k}">${esc(n)}${nb[k] > 0 ? `<span class="nb">${nb[k]}</span>` : ''}</button>`).join('')}</div>`;
+  if (sub === 'werk') h += viewWerk();
+  if (sub === 'help') h += viewHelp();
   if (sub === 'blitz') h += viewBlitz();
   if (sub === 'turnier') h += viewTourney();
   if (sub === 'chronik') h += viewChron();

@@ -12,7 +12,8 @@ Ein Pferderennspiel fürs Handy für beste Freundinnen: reiten, springen, Münze
 |---|---|
 | Länder | 24 (12 sofort, 12 Expeditionen – alle 14 Tage kommt eins dazu) |
 | Städtereise | 18 weitere Orte für das Endgame, von München bis Schloss Funkelstein. Offen, sobald „Paris bei Nacht“ geschafft ist |
-| Rennen | 120 auf der Weltreise + 3 Event-Rennen pro Monat, dazu 90 auf der Städtereise |
+| Riesenhaus | 6 Räume als zusätzliche Welten, deren Rennen sich mit Helfersternen öffnen |
+| Rennen | 120 auf der Weltreise + 3 Event-Rennen pro Monat, dazu 90 auf der Städtereise und 30 im Riesenhaus |
 | Figuren | Mädchen, Junge oder weder noch, 23 Frisuren und 22 weitere Merkmale zum Einstellen |
 | Events | 12 (eins pro Monat, kommen jedes Jahr wieder) + Adventskalender |
 | Große Rüstungen | Falke, Luchs, Bär und Fuchs mit je 12 Teilen, eigenen seltenen Münzen und Meisterstufen |
@@ -22,7 +23,8 @@ Ein Pferderennspiel fürs Handy für beste Freundinnen: reiten, springen, Münze
 | Abenteuer | 24 Bosse, Heldenstufen 0–10, endloser Sternenturm, wöchentliches gemeinsames Abenteuer, Monats-Saison mit 40 Stufen |
 | Handwerk | Truhen, Schmiede (+10, Veredeln, 12 Verzauberungen), 3 Berufe, 18 Rezepte, 6 Materialien, Tauschen |
 | Klang | 42 Musikstücke für Länder und Städte im Stil der jeweiligen Tradition mit echten Instrumenten und Chorgesang, dazu Musik für Stall, Turm und Bosspferde, Hufschläge im Takt der Beine, 10 Umgebungen |
-| Sammeln | Sticker-Album, 244 Abzeichen, 8 Tricks, 5 Liga-Stufen |
+| Sammeln | Sticker-Album, 259 Abzeichen, 8 Tricks, 5 Dressurfiguren, 5 Liga-Stufen |
+| Mitentwickeln | Ideenwerkstatt mit Board, Stimmen, Auftragswettbewerb und Tests; Helferaufgaben mit Elternfreigabe |
 | Live zusammen | Wettrennen, Bosspferd zu zweit und Teamlauf in Echtzeit, alle am eigenen Handy |
 | Freundschaft | 10 Stufen, 8 Geschenkarten, 24 Freundschaftsstücke (jeden Monat 2, nur zum Verschenken), Traumsplitter, Briefe aus 28 Bausteinen, Geisterrennen, Team-Ziele |
 
@@ -49,7 +51,7 @@ Weil das Repository privat ist, ist auch das Image zunächst privat. Zwei Mögli
    - Pfad: `/docker/galopp-freundinnen`
    - Quelle: *docker-compose.yml erstellen* und den Inhalt von [`docker-compose.yml`](docker-compose.yml) einfügen.
 3. **Unbedingt** `GAME_PIN` auf einen eigenen Familien-Code ändern – ohne ihn kann sich niemand neu anmelden.
-4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v3.1.0 läuft auf Port 8080` (mit der Nummer deiner Version).
+4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v3.2.0 läuft auf Port 8080` (mit der Nummer deiner Version).
 
 Im Heimnetz ist das Spiel jetzt unter `http://<NAS-IP>:8095` erreichbar.
 
@@ -111,9 +113,43 @@ Alle Einstellungen sind Umgebungsvariablen im `docker-compose.yml`:
 | `SEASON_START` | *(erster Start)* | Startdatum der Freischaltungen (`JJJJ-MM-TT`) |
 | `FOAL_HOURS` | `168` | So viele Stunden braucht ein Fohlen ohne Paddock bis zum erwachsenen Pferd |
 | `CHAT` | `1` | Eigene Nachrichten zwischen den verbundenen Freundinnen (`0` = aus, dann nur Briefe aus Bausteinen) |
+| `PUBLIC_URL` | *(leer)* | Öffentliche Adresse, z. B. `https://galopp.deine-domain.de`. Damit stehen in den Eltern-Links gleich die richtigen Adressen |
+| `BETA_URL` | *(leer)* | Adresse der Beta. Wer einen Testausweis hat, bekommt im Spiel einen Knopf dorthin |
+| `BETA` | `0` | `1` = dieser Container ist die Beta mit Testkoffer (nie beim echten Spiel setzen) |
 | `BACKUP_DAYS` | `14` | Anzahl der täglichen Datenbank-Sicherungen in `data/backups` (`0` = aus) |
 | `PORT` | `8080` | Port im Container |
 | `DATA_DIR` | `/data` | Datenordner im Container |
+
+## Für Eltern: Aufgaben, Werkstatt und Team
+
+Ab 3.2 gibt es unter `/eltern` eine eigene Seite fürs Handy. Der Zugang läuft über einen persönlichen Link, ein Passwort gibt es nicht.
+
+```sh
+sudo docker exec -it galopp-freundinnen npm run admin -- eltern neu Martin   # erste Person = Spielleitung, zeigt den Link einmal an
+sudo docker exec -it galopp-freundinnen npm run admin -- eltern              # wer ist angelegt, für welche Kinder?
+sudo docker exec -it galopp-freundinnen npm run admin -- eltern link Martin  # neuer Link, der alte gilt dann nicht mehr
+```
+
+- Weitere Erwachsene legt die Spielleitung direkt auf der Seite unter **Team** an und ordnet ihnen Kinder zu. Jede Person sieht und bestätigt nur ihre Kinder.
+- Jede Aufgabe gehört zu einem Raum. Bestätigte Aufgaben bringen Helfersterne. Sie öffnen die fünf Rennen dieses Raums im Riesenhaus (mit 1, 3, 5, 8 und 12 Sternen) und füllen als Bausteine die Töpfe der Werkstatt. Ohne Erwachsene läuft das Spiel genauso weiter, nur das Riesenhaus bleibt zu.
+- Unter **Werkstatt** gibt die Spielleitung Ideen frei, schätzt den Aufwand, wählt den besten Auftrag und kopiert ihn fertig formuliert für die KI.
+
+### Versionen, Tickets und Schalter
+
+Jede Funktion hat eine Ticketnummer. Welche Version was gebracht hat, steht in [`docs/VERSIONEN.md`](docs/VERSIONEN.md) und im Elternbereich unter **Versionen**. Dort lassen sich viele Funktionen einzeln aus- und wieder einschalten, Spielstände bleiben erhalten. Auf der Kommandozeile geht es so:
+
+```sh
+sudo docker exec -it galopp-freundinnen npm run admin -- funktionen            # alle Tickets mit Version und Schalter
+sudo docker exec -it galopp-freundinnen npm run admin -- funktion GF-18 aus    # z. B. Blitz-Events aus, mit „an“ wieder ein
+```
+
+### Beta zum Testen
+
+Die Beta ist ein zweiter Container mit eigenen Daten. Dort dürfen Kinder mit Testausweis alles ausprobieren, auch das späte Spiel.
+
+1. Ordner `docker/galopp-beta` anlegen und mit [`docs/docker-compose.beta.yml`](docs/docker-compose.beta.yml) ein zweites Projekt erstellen (Port `8096`).
+2. Wie beim Spiel eine eigene Adresse mit HTTPS einrichten, z. B. `galopp-beta.deine-domain.de`.
+3. Im echten Spiel `BETA_URL: "https://galopp-beta.deine-domain.de"` setzen und neu starten.
 
 ## Für Eltern: Verwaltung
 
@@ -185,14 +221,17 @@ Fehlt die Einstellung, steht im Spiel „Live geht gerade nicht“. Alles andere
 
 | Tag | Inhalt |
 |---|---|
-| `3.1.0` | genau diese Version – **für die Synology empfohlen** |
-| `3.1` / `3` | jeweils neueste Version innerhalb von 3.1.x bzw. 3.x |
+| `3.2.0` | genau diese Version – **für die Synology empfohlen** |
+| `3.2` / `3` | jeweils neueste Version innerhalb von 3.2.x bzw. 3.x |
+| `3.3.0-beta.1` / `beta` | Vorab-Version zum Testen / folgt immer der neuesten davon. Nur für die Beta |
 | `1.0.0` | die erste Version ohne Abenteuer-Tab |
 | `latest` | neueste veröffentlichte Version |
 | `edge` | aktueller Stand von `main` (zum Testen) |
 | `sha-abc1234` | ein bestimmter Commit |
 
 **Update auf der Synology:** In `docker-compose.yml` die Versionsnummer beim `image:` ändern, dann *Container Manager → Projekt → galopp-freundinnen → Aktion → Erstellen* (zieht das neue Image und startet neu). Spielstände bleiben im `data`-Ordner erhalten. Die Handys laden die neue Version beim nächsten Öffnen.
+
+**Von 3.1 auf 3.2:** erst `npm run admin -- backup`, dann auf `3.2.0` umstellen. Die Datenbank bekommt neue Tabellen, an den Spielständen ändert sich nichts. Zurück geht es am besten mit der Sicherung (siehe oben), weil 3.1.0 die Stempel aus dem Riesenhaus nicht kennt. Danach mit `eltern neu <Name>` den eigenen Eltern-Link holen.
 
 **Von 2.7.2 oder 2.8.0 auf 3.1:** erst `npm run admin -- backup`, dann wie gewohnt auf `3.1.0` umstellen. 2.8.0 darf man überspringen. Die Datenbank bekommt eine neue Tabelle für die Bestzeiten, die Spielstände rechnet jedes Handy beim ersten Öffnen einmal um, nichts geht verloren. Zurück geht es am besten mit der Sicherung (siehe oben). Alle Handys einmal ganz schließen und neu öffnen.
 
@@ -206,11 +245,11 @@ Fehlt die Einstellung, steht im Spiel „Live geht gerade nicht“. Alles andere
 
 **Neue Version veröffentlichen:**
 ```sh
-node scripts/bump.js minor          # oder patch / major / 1.2.3 – ändert VERSION, package.json, CHANGELOG
+node scripts/bump.js minor          # oder patch / major / beta / 1.2.3 – ändert VERSION, package.json, CHANGELOG
 # CHANGELOG ausfüllen, dann:
 git commit -am "Version 1.1.0" && git push
 ```
-Sobald auf `main` eine Versionsnummer ankommt, für die es noch keinen Tag gibt, veröffentlicht GitHub Actions automatisch: Versionen, Changelog und Syntax prüfen, Server testen, Image für amd64 und arm64 bauen, einmal zur Probe starten, nach `ghcr.io` hochladen, Tag `v1.1.0` setzen und ein GitHub-Release mit den Notizen aus dem Changelog anlegen. Pushes ohne neue Versionsnummer landen nur im Tag `edge`. Ein von Hand gepushter Tag `v1.1.0` funktioniert genauso.
+Sobald auf `main` eine Versionsnummer ankommt, für die es noch keinen Tag gibt, veröffentlicht GitHub Actions automatisch: Versionen, Changelog und Syntax prüfen, Server testen, Image für amd64 und arm64 bauen, einmal zur Probe starten, nach `ghcr.io` hochladen, Tag `v1.1.0` setzen und ein GitHub-Release mit den Notizen aus dem Changelog anlegen. Pushes ohne neue Versionsnummer landen nur im Tag `edge`. Vorab-Versionen (`node scripts/bump.js beta`) kommen auf den Branch `beta`, damit `main` immer die fertige Version bleibt. Ein von Hand gepushter Tag `v1.1.0` funktioniert genauso.
 
 ## Entwicklung
 
@@ -232,6 +271,11 @@ public/          Web-App (wird so ausgeliefert, kein Build-Schritt)
   js/art/gait.js      Gangarten: Beine, Rumpf und Hals in Bewegung
   js/content/gear3.js Werteskala, Schrank, große Rüstungen, Tagesangebot, Preise (alles zum Spieltempo ab 3.1)
   js/content/bond.js  Traumstück (Splitter-Preise), Freundschaftsstücke, Set-Effekte
+  js/content/haus.js  Riesenhaus: zusätzliche Welten mit Helfersternen
+  js/core/wind.js     Ausgeruht und mitgezogen: Hilfe für alle, die selten spielen
+  js/ui/haus.js       Riesenhaus: das aufgeschnittene Haus und die Räume
+  js/ui/werk.js       Ideenwerkstatt und Helferaufgaben; ui/koffer.js ist der Testkoffer der Beta
+  eltern/             Elternbereich (eigene Seite)
   js/core/rpg.js      Beute, Schmiede, Talente, Saison (Spiellogik ab 2.0)
   js/game/       Rennen, Bosse und Spezialrennen
   js/ui/         Stall, Shop, Park, Freundin, Ziele, Abenteuer

@@ -192,7 +192,7 @@ function craft(rid) {
 }
 
 // ---------- Pferde: Stufe, Talente, Sternenpferd ----------
-const horseXpMul = hs => hs.lvl < bestLvl() - 1 ? HERD.xp : 1; // junge Pferde lernen von den älteren schneller
+const horseXpMul = hs => (hs.lvl < bestLvl() - 1 ? HERD.xp : 1) * draftMul(); // junge Pferde lernen von den älteren schneller
 function addHorseXp(hs, n) {
   if (!hs || hs.foal) return 0; let ups = 0; n *= horseXpMul(hs);
   if (hs.lvl >= HORSE_MAX_LVL) { hs.xp = 0; return 0; }
@@ -365,7 +365,7 @@ function rpgBadgeValue(key) {
 function rpgReward(o) {
   const P = R.P, hs = horseState(), h = o.kind === 'tower' ? 0 : (S.hero.sel || 0), out = { mats: {}, chest: null };
   let xp = { world: 25 + (o.L || 0) * .6, event: 45, boss: 120 + (o.wi || 0) * 6, tower: 60 + (o.f || 0) * 2, raid: 150 }[o.kind] || 30;
-  const dm = dayMul(); xp *= (!o.ok ? .4 : o.place === 1 ? 1.3 : 1) * dm;
+  const dm = dayMul(); xp *= (!o.ok ? .4 : o.place === 1 ? 1.3 : 1) * dm * (o.wind ? WIND.mul : 1);
   out.xp = Math.round(xp * (1 + .2 * h) * (1 + (P.xpB || 0)));
   const lv0 = hs.lvl, xm = horseXpMul(hs); out.ups = addHorseXp(hs, out.xp); out.xp *= xm; out.lvl = hs.lvl; out.lv0 = lv0;
   const mb = (1 + (P.matB || 0)) * (1 + .2 * h) * dm;

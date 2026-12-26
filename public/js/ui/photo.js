@@ -17,7 +17,8 @@ function drawPhoto(c, W, H, o, t) {
   if (o.bg === 'stall') drawStallBg(c, iw, ih, t, hs.name);
   else { const w = o.bg === 'event' ? eventWorld(eventNow()) : WORLDS[+String(o.bg).slice(1)] || WORLDS[0]; const im = photoBack(w, o.bg, o.seed || 0, iw, ih); c.drawImage(im, 0, 0, iw, ih); }
   const foal = !!hs.foal, rider = o.rider && !foal, sc = (foal ? 1.1 : 1.45) * Math.min(1, iw / 430), y = o.bg === 'stall' ? ih - 30 : gy;
-  drawHorse(c, { x: iw * .5 + (o.pose === 'run' ? -10 : -4), y: y - (o.pose === 'jump' ? 38 : 0), s: sc, mode: o.pose || 'stand', ph: o.pose === 'run' ? .75 : 0, h: def, eq: gearFrom(lookEq(), S.custom), saddled: rider, rider: rider ? { girl: meLook(), eq: clothFrom(S.eq), face: 'smile' } : null, t, aura: maxRarEq(), glow: def.glow });
+  const tf = FIGUR[o.pose] && !foal; if (tf) drawTanz(c, tanzFoto(o.pose), iw * (o.pose === 'jury' ? .36 : .5), y, sc * 1.12 * (def.size || 1), { h: def, eq: gearFrom(lookEq(), S.custom), saddled: !!o.rider, aura: maxRarEq(), glow: def.glow }, t);
+  else drawHorse(c, { x: iw * .5 + (o.pose === 'run' ? -10 : -4), y: y - (o.pose === 'jump' ? 38 : 0), s: sc, mode: FIGUR[o.pose] ? 'stand' : o.pose || 'stand', ph: o.pose === 'run' ? .75 : 0, h: def, eq: gearFrom(lookEq(), S.custom), saddled: rider, rider: rider ? { girl: meLook(), eq: clothFrom(S.eq), face: 'smile' } : null, t, aura: maxRarEq(), glow: def.glow });
   c.restore();
   // Rahmen
   c.save();
@@ -59,7 +60,7 @@ function openPhoto() {
   const opt = (k, list) => list.map(([v, n]) => `<button class="chip ${String(o[k]) === String(v) ? 'on' : ''}" data-pk="${k}" data-v="${v}">${esc(n)}</button>`).join('');
   const html = () => `<h2>Fotobox</h2><canvas class="photoc" width="${PHOTO_W * 2}" height="${PHOTO_H * 2}"></canvas>
     <b>Hintergrund</b><div class="lpick">${opt('bg', bgs.map(b => [b.k, b.n]))}</div>
-    <b>Pose</b><div class="lpick">${opt('pose', [['stand', 'Stehen'], ['run', 'Galopp'], ['jump', 'Sprung']])}${hs.foal ? '' : opt('rider', [[1, 'Mit mir'], [0, 'Nur das Pferd']])}</div>
+    <b>Pose</b><div class="lpick">${opt('pose', [['stand', 'Stehen'], ['run', 'Galopp'], ['jump', 'Sprung']].concat(hs.foal ? [] : DRESSUR.map(d => [d.id, d.n])))}${hs.foal ? '' : opt('rider', [[1, 'Mit mir'], [0, 'Nur das Pferd']])}</div>
     <b>Rahmen</b><div class="lpick">${opt('frame', FRAMES.map(f => [f.id, f.n]))}</div>
     <b>Beschriftung</b><input class="field pcap" maxlength="24" value="${esc(o.cap)}" autocomplete="off">
     <div class="acts two"><button class="btn ghost" data-m="x">Schließen</button><button class="btn" data-m="save">${ico('camera', '#fff')} Speichern</button></div>`;

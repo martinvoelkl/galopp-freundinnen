@@ -13,6 +13,7 @@ const ROOT = path.join(__dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const VERSION = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
 const env = (k, d) => (process.env[k] !== undefined && process.env[k] !== '' ? process.env[k] : d);
+const url = v => { try { const u = new URL(String(v).trim()); return /^https?:$/.test(u.protocol) ? u.origin : ''; } catch (e) { return ''; } };
 const cfg = {
   version: VERSION,
   port: +env('PORT', 8080),
@@ -27,6 +28,9 @@ const cfg = {
   sleepHours: env('SLEEP_HOURS', ''),
   tz: env('TZ', 'Europe/Berlin'),
   backupDays: +env('BACKUP_DAYS', 14),
+  // Zweiter Container zum Ausprobieren neuer Versionen: eigene Daten, Testkoffer im Spiel
+  beta: /^(1|an|on|true|ja)$/i.test(String(env('BETA', '')).trim()),
+  betaUrl: url(env('BETA_URL', '')),
   chat: !/^(0|aus|off|false|nein)$/i.test(String(env('CHAT', '1')).trim())
 };
 
@@ -53,7 +57,7 @@ function listAssets(dir, base) {
   }
   return out;
 }
-const FILES = listAssets(PUB, ''), isSound = u => u.startsWith('/snd/');
+const FILES = listAssets(PUB, '').filter(u => !u.startsWith('/eltern/') && !u.startsWith('/icons/beta-')), isSound = u => u.startsWith('/snd/');
 const ASSETS = ['/', ...FILES.filter(u => u !== '/index.html' && !isSound(u)), '/version.js'];
 // Prüfsumme über alle Klänge: Nur wenn sich daran etwas ändert, laden die Handys sie neu
 const soundSum = FILES.filter(isSound).sort().reduce((h, u) => h.update(u).update(fs.readFileSync(path.join(PUB, u))), crypto.createHash('sha1')).digest('hex').slice(0, 10);
@@ -78,13 +82,16 @@ function send(res, req, status, body, type, extra) {
   h['Content-Length'] = buf.length;
   res.writeHead(status, h); res.end(req.method === 'HEAD' ? undefined : buf);
 }
+// Die Beta trägt überall ihren eigenen Namen, damit man sie auf dem Handy nicht mit dem echten Spiel verwechselt
+const BETA_NAME = { '/manifest.webmanifest': [['"name": "Galopp-Freundinnen"', '"name": "Galopp Beta"'], ['"short_name": "Galopp"', '"short_name": "Galopp Beta"'], ['#3b1f4a', '#2a4a9a']], '/index.html': [['title" content="Galopp"', 'title" content="Galopp Beta"'], ['<title>Galopp-Freundinnen', '<title>Galopp Beta'], ['<h1>Galopp-Freundinnen</h1>', '<h1>Galopp Beta</h1>']] };
+function betaEntry(e, p) { if (!e.beta) { let s = e.buf.toString('utf8'); for (const [a, b] of BETA_NAME[p]) s = s.split(a).join(b); s = s.replace(/\/icons\/(?!beta-)/g, '/icons/beta-'); const buf = Buffer.from(s); e.beta = Object.assign({}, e, { buf, gz: zlib.gzipSync(buf, { level: 9 }), etag: e.etag.replace(/"$/, '-b"') }); } return e.beta; }
 function serveStatic(req, res, url) {
   let p = decodeURIComponent(url.pathname);
-  if (p === '/') p = '/index.html';
+  if (p === '/') p = '/index.html'; else if (p === '/eltern' || p === '/eltern/') p = '/eltern/index.html';
   const fp = path.normalize(path.join(PUB, p));
   if (!fp.startsWith(PUB + path.sep) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory() || p.endsWith('sw.template.js')) return false;
-  const e = fileEntry(fp);
-  const html = e.type.startsWith('text/html');
+  let e = fileEntry(fp); const html = e.type.startsWith('text/html');
+  if (cfg.beta && BETA_NAME[p]) e = betaEntry(e, p);
   const h = Object.assign({ 'Content-Type': e.type, ETag: e.etag, 'Cache-Control': html ? 'no-cache' : 'public, max-age=3600' }, SEC);
   // Ältere iPhones zählen die Live-Verbindung nicht zu 'self' – deshalb steht die eigene Adresse ausdrücklich dabei
   const host = String(req.headers.host || ''); if (html && /^[\w.:[\]-]{1,200}$/.test(host)) h['Content-Security-Policy'] = SEC['Content-Security-Policy'].replace("connect-src 'self'", `connect-src 'self' ws://${host} wss://${host}`);
@@ -144,7 +151,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 server.on('upgrade', live.upgrade); // zusammen reiten (WebSocket unter /live)
-server.listen(cfg.port, () => console.log(`Galopp-Freundinnen v${VERSION} läuft auf Port ${cfg.port} · Daten: ${cfg.dataDir} · Familien-Code ${cfg.pin ? 'aktiv' : 'AUS'}`));
+server.listen(cfg.port, () => console.log(`Galopp-Freundinnen v${VERSION} läuft auf Port ${cfg.port} · Daten: ${cfg.dataDir} · Familien-Code ${cfg.pin ? 'aktiv' : 'AUS'}${cfg.beta ? ' · BETA' : ''}`));
 // Tägliche Sicherung der Datenbank (data/backups), ältere werden aufgeräumt
 function dailyBackup() {
   if (!(cfg.backupDays > 0)) return;

@@ -116,15 +116,15 @@ function enterGame(first) {
   decayAll(); ensureDaily();
   goHub(first ? 'race' : TAB);
   if (first) {
-    S.seen.v21 = 1; S.seen.v22 = 1; S.seen.v23 = 1; S.seen.v28 = 1; S.seen.v31 = 1; dailyLogin();
+    S.seen.v21 = 1; S.seen.v22 = 1; S.seen.v23 = 1; S.seen.v28 = 1; S.seen.v31 = 1; S.seen.v32 = 1; dailyLogin();
     modal(`<div class="center"><canvas class="hc" width="300" height="200" style="width:240px;height:160px"></canvas><h2>Hallo ${esc(S.player.name)}!</h2>
       <p>Das ist <b>${esc(horseState().name)}</b>, dein erstes Pferd. Pflege es im Stall, reite um die Welt und sammle Münzen für tolle Sachen.</p>
       <div class="card" style="text-align:left"><b>${frT('Deine Freundin', 'Deine Freunde')}</b><p class="small" style="margin:4px 0 0">${frT('Ihr spielt jede auf eurem eigenen Handy. Damit ihr euch Geschenke und Briefe schicken könnt, gibt eine von euch im Tab „Freundin“ den Code der anderen ein.', 'Alle spielen auf dem eigenen Handy. Damit ihr euch Geschenke und Briefe schicken könnt, tippt einer von euch im Tab „Freunde“ den Code des anderen ein.')} Dein Code:</p><div class="code">${esc(NET.code)}</div></div></div>
       <div class="acts"><button class="btn" data-m="ok">Los geht's!</button></div>`, { open: m => drawHorse(m.querySelector('.hc').getContext('2d'), { x: 150, y: 190, s: 1.4, mode: 'stand', h: horseDef(), t: 1 }) });
-  } else { welcomeBack(); if (S.seen.v2 === 'pending') v2Welcome(); if (S.seen.v21 === 'pending') v21Welcome(); if (S.seen.v22 === 'pending') v22Welcome(); if (S.seen.v23 === 'pending') v23Welcome(); if (S.seen.v31 === 'pending') v31Welcome(S.seen.v28 === 'pending'); else if (S.seen.v28 === 'pending') v28Welcome(); }
+  } else { welcomeBack(); if (S.seen.v2 === 'pending') v2Welcome(); if (S.seen.v21 === 'pending') v21Welcome(); if (S.seen.v22 === 'pending') v22Welcome(); if (S.seen.v23 === 'pending') v23Welcome(); if (S.seen.v31 === 'pending') v31Welcome(S.seen.v28 === 'pending'); else if (S.seen.v28 === 'pending') v28Welcome(); if (S.seen.v32 === 'pending') v32Welcome(); }
   if (CFG.sleeping) sleepScreen();
   checkBadges(); save();
-  if (NET.token) { pollInbox(); refreshFriend().then(() => { if (G.mode === 'hub' && !ST.mode) rerender(); }); refreshLimits(); refreshRaid().then(() => updTop()); if (CFG.tourney) refreshTourney().then(() => updTop()); }
+  if (NET.token) { pollInbox(); refreshFriend().then(() => { if (G.mode === 'hub' && !ST.mode) rerender(); }); refreshLimits(); refreshWerk(true).then(() => { updTop(); quietly(); }); refreshRaid().then(() => updTop()); if (CFG.tourney) refreshTourney().then(() => updTop()); }
 }
 function welcomeBack() {
   const dl = dailyLogin(); if (!dl) return;
@@ -240,7 +240,7 @@ function checkSleep() {
   if (CFG.sleeping && S && G.mode !== 'title') { if (!el) { if (G.mode === 'race' && !R.done) { R.done = true; goHub(); } sleepScreen(); } }
   else if (el) el.remove();
 }
-async function refreshConfig() { try { const r = await api('GET', '/api/config'); Object.assign(CFG, r); checkSleep(); } catch (e) { } }
+async function refreshConfig() { try { const r = await api('GET', '/api/config'), o = (CFG.off || []).join(); Object.assign(CFG, r); checkSleep(); if ((CFG.off || []).join() !== o) quietly(); } catch (e) { } }
 let lastDay = dayKey();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (G.mode === 'race' && !R.paused && !R.done) togglePause(); if (S) { save(); syncNow(); } return; }

@@ -7,7 +7,7 @@ const ASSETS = __ASSETS__;
 const SOUNDS = 'gf-klang-__SOUNDS__';
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => (k.startsWith('galopp-') && k !== CACHE) || (k.startsWith('gf-klang-') && k !== SOUNDS)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -15,7 +15,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
-  if (url.pathname.startsWith('/api/') || url.pathname === '/healthz' || url.pathname === '/sw.js') return;
+  if (url.pathname.startsWith('/api/') || url.pathname === '/healthz' || url.pathname === '/sw.js' || url.pathname.startsWith('/eltern')) return; // der Elternbereich läuft immer direkt über den Server
   // Seite und Konfiguration: erst Netz, dann Cache (offline spielbar)
   if (req.mode === 'navigate' || url.pathname === '/version.js') {
     e.respondWith(fetch(req).then(r => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req.mode === 'navigate' ? '/' : req, cp)); } return r; })

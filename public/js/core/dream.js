@@ -29,7 +29,7 @@ function dreamBoss() { const d = dayKey(); if (S.dream.boss === d) return 0; S.d
 function dreamPublic() { return { dream: S.dream.id ? { id: S.dream.id, n: S.dream.n, need: dreamNeed(S.dream.id) } : null }; }
 
 // ---------- Rennen am Tag: die ersten bringen volle Belohnungen ----------
-function raceDay() { const d = dayKey(); if (!S.rd || S.rd.d !== d) S.rd = { d, n: 0 }; return S.rd; }
+function raceDay() { const d = dayKey(); if (!S.rd || S.rd.d !== d) { windEarn(S.rd, d); S.rd = { d, n: 0 }; } return S.rd; }
 function fullRacesLeft() { return Math.max(0, FRESH[0] - raceDay().n); }
 // zählt das Rennen mit und kürzt die Münzen, wenn heute schon viele Rennen gelaufen sind (dayMul gilt danach auch für Erfahrung und Material)
 const dayMul = () => freshMul(raceDay().n);

@@ -1,0 +1,16 @@
+# Galopp Beta: zweiter Container zum Ausprobieren neuer Versionen, mit eigenen Daten.
+# Eigener Projektordner, z. B. /volume1/docker/galopp-beta. Den Ordner des echten Spiels nie doppelt verwenden!
+services:
+  galopp-beta:
+    image: ghcr.io/martinvoelkl/galopp-freundinnen:beta   # folgt der neuesten Vorab-Version
+    container_name: galopp-beta
+    restart: unless-stopped
+    ports:
+      - "8096:8080"            # anderer Port als beim echten Spiel (8095)
+    environment:
+      TZ: Europe/Berlin
+      BETA: "1"                          # schaltet Testkoffer, Beta-Namen und Beta-Symbol ein
+      GAME_PIN: "bitte-aendern"          # Familien-Code, gern derselbe wie im echten Spiel
+      PLAY_REMINDER_MINUTES: "45"
+    volumes:
+      - ./data:/data

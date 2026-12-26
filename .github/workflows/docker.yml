@@ -3,10 +3,12 @@ name: Docker-Image
 # Jeder Push auf main baut das Image "edge".
 # Steht in VERSION eine Nummer, für die es noch keinen Tag vX.Y.Z gibt, wird automatisch veröffentlicht:
 #   Images X.Y.Z, X.Y, X und latest + Git-Tag + GitHub-Release mit den Notizen aus dem CHANGELOG.
+# Vorab-Versionen (3.3.0-beta.1) kommen vom Branch beta: eigenes Image X.Y.Z-beta.N, dazu der mitlaufende Tag "beta".
+# Der Tag "beta" folgt jeder Vorab-Version und jeder neuen Minor-Version. Die Synology-Beta kann ihm einfach folgen.
 # Ein manuell gepushter Tag vX.Y.Z veröffentlicht genauso.
 on:
   push:
-    branches: [main]
+    branches: [main, beta]
     tags: ['v*.*.*']
   pull_request:
   workflow_dispatch:
@@ -44,10 +46,10 @@ jobs:
         id: v
         run: |
           V=$(cat VERSION)
+          if [[ "$V" == *-* ]]; then STABLE=false; ZWEIG=beta; else STABLE=true; ZWEIG=main; fi
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then REL=true
-          elif [[ "$GITHUB_REF" == refs/heads/main ]] && ! git ls-remote --exit-code --tags origin "refs/tags/v$V" >/dev/null 2>&1; then REL=true
+          elif [[ "$GITHUB_REF" == "refs/heads/$ZWEIG" ]] && ! git ls-remote --exit-code --tags origin "refs/tags/v$V" >/dev/null 2>&1; then REL=true
           else REL=false; fi
-          if [[ "$V" == *-* ]]; then STABLE=false; else STABLE=true; fi
           {
             echo "version=$V"; echo "minor=${V%.*}"; echo "major=${V%%.*}"
             echo "release=$REL"; echo "stable=$STABLE"
@@ -70,6 +72,7 @@ jobs:
             type=raw,value=${{ steps.v.outputs.minor }},enable=${{ steps.v.outputs.release == 'true' && steps.v.outputs.stable == 'true' }}
             type=raw,value=${{ steps.v.outputs.major }},enable=${{ steps.v.outputs.release == 'true' && steps.v.outputs.stable == 'true' }}
             type=raw,value=latest,enable=${{ steps.v.outputs.release == 'true' && steps.v.outputs.stable == 'true' }}
+            type=raw,value=beta,enable=${{ steps.v.outputs.release == 'true' && (steps.v.outputs.stable != 'true' || endsWith(steps.v.outputs.version, '.0')) }}
             type=edge,branch=main
             type=sha,format=short
           labels: |

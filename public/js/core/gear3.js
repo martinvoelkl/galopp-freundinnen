@@ -108,7 +108,7 @@ function meister(id) { const it = ITEMS[id], l = S.mei[id] || 0; if (!it || !it.
 // ---------- Münzquellen ----------
 // Falke: fünf Strecken der Woche in den offenen Städten
 function falkeRaces() {
-  if (!cityOpen()) return []; const m = coinWeek(), open = []; for (let L = CL0; L < NALL; L++) if (lvOpen(L)) open.push(L);
+  if (!cityOpen()) return []; const m = coinWeek(), open = []; for (let L = CL0; L < HL0; L++) if (lvOpen(L)) open.push(L);
   if (m.fs.length < COIN_WEEK && m.fs.length < open.length) { const r = rng(seedOf(m.wk + 'falke' + (NET.id || S.player.name) + m.fs.length)), pool = open.filter(L => !m.fs.includes(L)); while (m.fs.length < COIN_WEEK && pool.length) m.fs.push(pool.splice(Math.floor(r() * pool.length), 1)[0]); m.fs.sort((a, b) => a - b); }
   return m.fs;
 }

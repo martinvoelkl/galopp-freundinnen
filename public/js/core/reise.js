@@ -15,8 +15,9 @@ const tripN = (hs, a, b) => Object.keys(hs.trip).filter(w => +w >= (a || 0) && +
 const tripGoldN = hs => Object.values(hs.trip).filter(x => x[0] === TRIP_FULL).length;
 const tripTitle = hs => { const n = tripN(hs), t = TRIP_TITLES.find(x => n >= x[0]); return t ? t[1] : ''; };
 // Wohin geht die Reise dieses Pferdes? Erst das nächste Land ohne Stempel, dann das nächste neue Rennen, zuletzt goldene Stempel.
-function tripNext(hs, city) {
-  const [lo, hi] = city ? [CITY0, WORLDS.length - 1] : [0, CITY0 - 1], at = mapCur(lo); let gold = -1; if (at < 0) return -1;
+function tripNext(hs, t) {
+  if (t === 'h') return hausNext(hs);
+  const [lo, hi] = trackOf(t === 'c' || t === true ? CITY0 : 0), at = mapCur(lo); let gold = -1; if (at < 0) return -1;
   for (let wi = lo; wi <= hi && worldOpen(wi); wi++) {
     const m = tripMask(hs, wi), fr = Math.floor(at / LPW) === wi && !S.lv[at];
     if (!m) return fr ? at : wi * LPW;
@@ -25,6 +26,9 @@ function tripNext(hs, city) {
   if (worldOpen(Math.floor(at / LPW)) && (!S.lv[at] || gold < 0)) return at; if (gold >= 0) return gold;
   let wi = Math.floor(at / LPW); while (wi > lo && !worldOpen(wi)) wi--; return wi * LPW + LPW - 1; // das nächste Land wird erst noch entdeckt
 }
+// Im Riesenhaus: erst ein neues Rennen, dann ein fehlender Stempel, sonst das letzte offene Rennen im Raum. -1, wenn alles zu ist.
+function roomNext(hs, wi) { const n = [0, 1, 2, 3, 4].filter(i => lvOpen(wi * LPW + i)); if (!n.length) return -1; const m = tripMask(hs, wi), a = n.find(i => !S.lv[wi * LPW + i]), b = n.find(i => !(m >> i & 1)); return wi * LPW + (a != null ? a : b != null ? b : n[n.length - 1]); }
+function hausNext(hs) { const W = (HROOM >= 0 && hausOpen(HROOM) ? [HROOM] : HAUS.map((w, k) => HAUS0 + k)).map(wi => roomNext(hs, wi)).filter(L => L >= 0); if (!W.length) return -1; const a = W.find(L => !S.lv[L]), b = W.find(L => !tripWon(hs, L)); return a != null ? a : b != null ? b : W[0]; }
 // Nach einem Sieg: Stempel ins Reisebuch dieses Pferdes. Gibt zurück, was neu ist.
 function tripWin(hs, L) {
   const wi = Math.floor(L / LPW), was = tripMask(hs, wi); if (was >> L % LPW & 1) return null;
@@ -36,7 +40,7 @@ const bitN = m => { let n = 0; for (; m; m &= m - 1) n++; return n; };
 
 // ---------- Gaben ----------
 const gabeEarned = hs => GABE_AT.filter(n => tripN(hs) >= n).length;
-const gabeOpen = hs => hs.foal ? 0 : Math.max(0, gabeEarned(hs) - hs.gab.length);
+const gabeOpen = hs => hs.foal || !feat('gaben') ? 0 : Math.max(0, gabeEarned(hs) - hs.gab.length);
 const hasGabe = (hs, id) => !!hs.gab && hs.gab.includes(id);
 // Drei Vorschläge, für jedes Pferd andere. Sie bleiben gleich, bis man sich entscheidet.
 function gabeOffer(hs) { const r = rng(seedOf(S.created + hs.id + ':' + hs.gab.length)), pool = GABEN.filter(g => !hs.gab.includes(g.id) && (g.id !== 'stadt' || cityOpen())), out = []; while (out.length < 3) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]); return out; }
@@ -45,7 +49,7 @@ function gabenParams(p, hs, w, X) { for (const id of hs.gab || []) { const g = G
 
 // ---------- Pferdeschule ----------
 const schoolDone = hs => hs.sch === SCHOOL_ALL;
-const schoolOpen = hs => !hs.foal && !hs.asc && !schoolDone(hs) && (hs.sch > 0 || hs.lvl <= SCHOOL_MAX || !tripN(hs));
+const schoolOpen = hs => feat('schule') && !hs.foal && !hs.asc && !schoolDone(hs) && (hs.sch > 0 || hs.lvl <= SCHOOL_MAX || !tripN(hs));
 const schoolNext = hs => LESSONS.findIndex((l, i) => !(hs.sch >> i & 1));
 function tripBadge(key) {
   const H = Object.values(S.horses), n = H.map(h => tripN(h)).sort((a, b) => b - a);

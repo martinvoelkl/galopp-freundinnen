@@ -7,7 +7,7 @@ const LIVE = { ws: null, on: false, pres: {}, room: null, run: null, off: 0, rtt
 const liveF = () => (LIVE.room && friendBy(LIVE.room.f)) || NET.friend, presOf = id => LIVE.pres[id] || { on: false, busy: false };
 Object.defineProperty(LIVE, 'fr', { get: () => presOf((liveF() || {}).id) });
 const liveNow = () => performance.now() + LIVE.off; // Serverzeit: beide Handys starten danach im selben Augenblick
-const liveWanted = () => !!(NET.token && S && !LIVE.taken && !CFG.sleeping && G.mode !== 'title' && G.mode !== 'onboard' && (!document.hidden || LIVE.run));
+const liveWanted = () => !!(feat('live') && NET.token && S && !LIVE.taken && !CFG.sleeping && G.mode !== 'title' && G.mode !== 'onboard' && (!document.hidden || LIVE.run));
 function liveSend(o) { if (LIVE.ws && LIVE.on) { try { LIVE.ws.send(JSON.stringify(o)); return true; } catch (e) { } } return false; }
 function livePing() { LIVE.pingT = performance.now(); liveSend({ t: 'ping', c: Math.round(performance.now() * 10) / 10 }); }
 function liveConnect() {

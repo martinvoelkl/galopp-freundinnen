@@ -8,7 +8,7 @@ VIEWS.stall = () => {
   const foal = hs.foal;
   let h = `<div class="hsw">${ids.length > 1 ? `<button class="btn ghost sm" data-a="hsw" data-v="-1" aria-label="Vorheriges Pferd">◀</button>` : ''}<div class="nm" data-a="hpick"><b>${esc(hs.name)}${hs.asc ? ` <span style="color:#ffb300">${'★'.repeat(hs.asc)}</span>` : ''}</b><span class="muted">${esc(hs.def.breed)}${foal ? ' · ' + esc(foalStage(hs)) : ` · Stufe ${hs.lvl}`} · ${ids.indexOf(S.active) + 1}/${ids.length}</span></div>${ids.length > 1 ? `<button class="btn ghost sm" data-a="hsw" data-v="1" aria-label="Nächstes Pferd">▶</button>` : ''}</div>
   <canvas class="stallc" id="cv-stall"></canvas>
-  <div class="mood"><i style="background:${md.col}"></i><span class="grow">Laune: ${esc(md.n)} <span class="muted">· ${esc(md.d)}</span></span><button class="btn ghost sm photob" data-a="photo" aria-label="Foto machen">${ico('camera', '#7b61ff')}Foto</button></div>
+  <div class="mood"><i style="background:${md.col}"></i><span class="grow">Laune: ${esc(md.n)} <span class="muted">· ${esc(md.d)}</span></span>${feat('foto') ? `<button class="btn ghost sm photob" data-a="photo" aria-label="Foto machen">${ico('camera', '#7b61ff')}Foto</button>` : ''}</div>
   ${dreamBar()}${gearBars()}
   ${foal ? `<div class="card foalbar" style="margin-top:10px"><b>${esc(hs.name)} wächst!</b> <span class="muted small">Noch etwa ${Math.max(1, Math.ceil((1 - foalProgress(hs)) * foalDuration() / 3.6e6))} Stunden. Jede Pflege lässt das Fohlen schneller wachsen.</span><div class="bar" style="margin-top:6px"><i style="width:${Math.round(foalProgress(hs) * 100)}%;background:#ff9f43"></i></div></div>` : ''}
   <div class="tools">${CARE_TOOLS.map(([v, k, n]) => { const cr = CARE.find(x => x.k === k), val = Math.round(hs.care[k]), on = ST.mode === v; return `<button class="tool ${on ? 'act' : ''} ${val < 50 ? 'low' : ''}" data-a="care" data-v="${v}" data-care="${k}" style="${ringCss(val)}" aria-label="${n}, ${cr.n} ${val} Prozent"><span class="ring">${ico(cr.ico, '#ff5fa2')}</span><b>${on ? 'Fertig' : n}</b></button>`; }).join('')}
@@ -16,6 +16,7 @@ VIEWS.stall = () => {
   </div>
   <p class="muted center small" id="stall-hint" style="margin:10px 0 0">${stallHint(hs)}</p>
   ${tripCards(hs)}
+  ${foal ? '' : dressurView(hs)}
   <h3 class="sub">Bindung & Tricks</h3><div class="card">
     <div class="bondbar"><b>Stufe ${bl}</b><div class="bar grow"><i style="width:${bl >= 10 ? 100 : Math.round((hs.bond - BOND[bl]) / (BOND[bl + 1] - BOND[bl]) * 100)}%;background:#ff5fa2"></i></div><span class="muted small">+${num1(bl * SCALE.bond)} auf alle Werte</span></div>
     <div class="tricks">${TRICKS.map(t => `<button class="chip ${t.lvl <= bl ? '' : ''}" data-a="trick" data-v="${t.id}" ${t.lvl <= bl && !foal ? '' : 'disabled style="opacity:.45"'}>${t.lvl <= bl ? '' : ico('lock').replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"') + ' '}${esc(t.n)}</button>`).join('')}</div>
@@ -128,6 +129,7 @@ DRAW.stall = (dt) => {
   const { c, w, h } = fitCanvas(cvs), t = G.t, hs = horseState(), md = moodOf(hs);
   ST.petCd -= dt; ST.cat = Math.max(0, (ST.cat || 0) - dt); if (ST.anim) { ST.anim.t -= dt; if (ST.anim.t <= 0) ST.anim = null; } ST.emT -= dt;
   if (ST.trick) { ST.trick.p += dt / 2.2; if (ST.trick.p >= 1) ST.trick = null; }
+  if (ST.tanz) dressurTick(dt);
   drawStallBg(c, w, h, t, hs.name);
   const g = stallGeom(w, h), s = stallScale(g, hs);
   if (ST.anim && ST.anim.k === 'drink') { c.save(); c.translate(g.x + 64 * s, g.y); c.scale(s, s); c.fillStyle = '#5aa9e6'; c.beginPath(); c.moveTo(-14, -28); c.lineTo(14, -28); c.lineTo(10, 0); c.lineTo(-10, 0); c.fill(); c.fillStyle = '#bfe6ff'; ell(c, 0, -28, 14, 4); c.restore(); }
@@ -136,17 +138,19 @@ DRAW.stall = (dt) => {
   const TI = stallTone(stallTime().k), oq = GQ.q; GQ.q = 0;
   c.save();
   if (pose.spin != null) { c.translate(g.x, 0); c.scale(pose.spin || .01, 1); c.translate(-g.x, 0); }
-  c.fillStyle = 'rgba(46,24,20,.38)'; ell(c, g.x - 6 * s, g.y + 1, 46 * s, 5.4 * s);
-  litSprite(c, { T: TI }, Math.min(2, window.devicePixelRatio || 1), g.x, g.y, [-128 * s, -178 * s, 262 * s, 200 * s], q => drawHorse(q, { x: 0, y: 0, s: s / (hs.def.size || 1), hq: 1, noShadow: 1, gait: 0, mode: 'stand', h: hs.def, eq: hs.foal ? {} : gearEq(), saddled: hs.saddled && !hs.foal, t, ears: md.k === 'angry' || md.k === 'grumpy' ? 'back' : 'up', blink: (t % 3.7) > 3.55, emote: ST.trick ? null : em, pose, aura: hs.foal ? 0 : maxRarEq(), legN: hs.foal ? 0 : legCountEq(), setFx: hs.foal ? '' : setFxOf(S.eq), glow: hs.def.glow, asc: hs.asc, face: ST.trick || em === 'love' ? 'joy' : em === 'angry' ? 'angry' : md.k === 'grumpy' ? 'sad' : 'happy' }), { main: 1, shadow: false, rim: 1.4, sh: .75 }); GQ.q = oq;
+  const tz = ST.tanz && tanzAt(ST.tanz.seq, ST.tanz.t, ST.tanz.fail);
+  if (tz) litSprite(c, { T: TI }, Math.min(2, window.devicePixelRatio || 1), g.x, g.y, [-128 * s, -178 * s, 262 * s, 200 * s], q => drawTanz(q, tz, 0, 0, s, { h: hs.def, eq: gearEq(), saddled: hs.saddled, ears: 'up', blink: (t % 3.7) > 3.55, aura: maxRarEq(), legN: legCountEq(), setFx: setFxOf(S.eq), glow: hs.def.glow, asc: hs.asc }, t, ST.tanz.noten), { main: 1, shadow: false, rim: 1.4, sh: .75 });
+  else { c.fillStyle = 'rgba(46,24,20,.38)'; ell(c, g.x - 6 * s, g.y + 1, 46 * s, 5.4 * s);
+  litSprite(c, { T: TI }, Math.min(2, window.devicePixelRatio || 1), g.x, g.y, [-128 * s, -178 * s, 262 * s, 200 * s], q => drawHorse(q, { x: 0, y: 0, s: s / (hs.def.size || 1), hq: 1, noShadow: 1, gait: 0, mode: 'stand', h: hs.def, eq: hs.foal ? {} : gearEq(), saddled: hs.saddled && !hs.foal, t, ears: md.k === 'angry' || md.k === 'grumpy' ? 'back' : 'up', blink: (t % 3.7) > 3.55, emote: ST.trick ? null : em, pose, aura: hs.foal ? 0 : maxRarEq(), legN: hs.foal ? 0 : legCountEq(), setFx: hs.foal ? '' : setFxOf(S.eq), glow: hs.def.glow, asc: hs.asc, face: ST.trick || em === 'love' ? 'joy' : em === 'angry' ? 'angry' : md.k === 'grumpy' ? 'sad' : 'happy' }), { main: 1, shadow: false, rim: 1.4, sh: .75 }); } GQ.q = oq;
   c.restore();
   c.save(); c.translate(g.x, g.y); c.scale(s, s);
   ensureDirt(hs);
-  if (!ST.trick) hs.dirt.forEach((d, i) => { c.fillStyle = `rgba(105,68,38,${.8 * d.a})`; ell(c, d.x, d.y, d.r, d.r * .78, i); c.fillStyle = `rgba(80,50,25,${.65 * d.a})`; circ(c, d.x + d.r * .55, d.y - d.r * .3, d.r * .38); circ(c, d.x - d.r * .5, d.y + d.r * .2, d.r * .25); });
+  if (!ST.trick && !tz) hs.dirt.forEach((d, i) => { c.fillStyle = `rgba(105,68,38,${.8 * d.a})`; ell(c, d.x, d.y, d.r, d.r * .78, i); c.fillStyle = `rgba(80,50,25,${.65 * d.a})`; circ(c, d.x + d.r * .55, d.y - d.r * .3, d.r * .38); circ(c, d.x - d.r * .5, d.y + d.r * .2, d.r * .25); });
   if (ST.mode === 'brush' && !ST.brush.on) { const p = (Math.sin(t * 5) + 1) / 2; hs.dirt.forEach(d => { c.strokeStyle = `rgba(255,197,61,${.4 + p * .5})`; c.lineWidth = 1.6 / s * 1.6; c.beginPath(); c.arc(d.x, d.y, d.r + 3 + p * 2, 0, TAU); c.stroke(); }); }
   if (ST.mode === 'hoof') ST.hooves.forEach(hv => { if (hv.ok) return; const p = (Math.sin(t * 6) + 1) / 2; c.strokeStyle = `rgba(255,197,61,${.6 + p * .4})`; c.lineWidth = 3.5 / s * 1.4; c.beginPath(); c.arc(hv.x, hv.y - 3, 9 + p * 3, 0, TAU); c.stroke(); c.fillStyle = '#7a6a5a'; circ(c, hv.x + 1, hv.y - 1, 1.6); });
   if (ST.anim && ST.anim.k === 'eat') { const a = ST.anim.t / 1.8, im = icoImg(ST.anim.ico); c.save(); c.translate(62, -64); c.scale(.4 * (.4 + a * .6), .4 * (.4 + a * .6)); if (im.complete) c.drawImage(im, -24, -24, 48, 48); c.restore(); c.fillStyle = '#3b1f4a'; c.font = '800 9px Nunito,sans-serif'; c.fillText('mampf', 70, -86 - Math.sin(t * 10) * 2); }
   if (ST.anim && ST.anim.k === 'saddle') sparkles(c, 0, -66, 22, 10, 6, t, '#fff3b0', 1);
-  if (ST.trick) sparkles(c, 0, -60, 60, 40, 5, t, '#ffd23f', 9);
+  if (ST.trick || (tz && !tz.sit)) sparkles(c, 0, -60, 60, 40, 5, t, '#ffd23f', 9);
   ST.parts.forEach(p => {
     p.t -= dt; const a = clamp(p.t, 0, 1); c.globalAlpha = a;
     if (p.k === 'heart') { p.y -= 30 * dt; c.fillStyle = '#ff5fa2'; heartPath(c, p.x, p.y, 5); }
@@ -167,11 +171,33 @@ AFTER.stall = () => {
   cvs.addEventListener('pointercancel', e => stallPointer(e, 'up'));
 };
 function doTrick(id) {
-  const hs = horseState(); if (hs.foal) return;
+  const hs = horseState(); if (hs.foal || ST.tanz) return;
   if (!tricksOf(hs).some(t => t.id === id)) { const tr = TRICKS.find(t => t.id === id); toast(`Diesen Trick lernt ${hs.name} bei Bindung Stufe ${tr.lvl}.`); return; }
   ST.trick = { id, p: 0 }; SFX.neigh(); track('trick'); addCare(hs, 'liebe', 3); save();
   const cvs = $('cv-stall'); if (cvs) cvs.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
+
+// ---------- Dressur: fünf Figuren üben, dann die Kür ----------
+// hs.dr: gelernte Figuren als Bits, hs.drt: schon einmal versucht, hs.kb: beste Note in der Kür
+const drN = hs => bitN(hs.dr || 0), DR_ALL = (1 << DRESSUR.length) - 1, note1 = v => v.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+function dressurView(hs) {
+  const n = drN(hs), all = (hs.dr || 0) === DR_ALL; return `<h3 class="sub">Dressur auf zwei Beinen</h3><div class="card"><div class="tricks" style="margin-top:0">${DRESSUR.map((d, i) => `<button class="chip ${(hs.dr || 0) >> i & 1 ? 'kann' : ''}" data-a="dressur" data-v="${d.id}">${(hs.dr || 0) >> i & 1 ? ico('star', '#ffc53d') : ''}${d.n}</button>`).join('')}</div>
+    <p class="muted small" style="margin:10px 0 0">${all ? `${esc(hs.name)} kann alle fünf Figuren.${hs.kb ? ` Beste Kür: ${note1(hs.kb)} von 10.` : ' Jetzt könnt ihr der Jury eine Kür zeigen.'}` : n ? `${n} von 5 gelernt. Mit allen fünf zeigt ihr der Jury eine Kür.` : `Tippe auf eine Figur und übt sie zusammen. Beim ersten Versuch geht es meistens schief.`}</p>${all ? `<button class="btn wide sun" data-a="kuer" style="margin-top:10px">${ico('trophy')} Kür zeigen</button>` : ''}</div>`;
+}
+function dressurGo(z) { const hs = horseState(); if (hs.foal || ST.tanz) return; ST.mode = null; ST.trick = null; ST.anim = null; ST.tanz = Object.assign({ t: 0, hid: S.active, step: -1 }, z); SFX.neigh(); const cv = $('cv-stall'); if (cv) cv.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+function doDressur(id) { const hs = horseState(), b = 1 << DRESSUR.findIndex(d => d.id === id), kann = !!((hs.dr || 0) & b), schon = !!((hs.drt || 0) & b); if (hs.foal || ST.tanz) return; hs.drt = (hs.drt || 0) | b; save(); dressurGo({ seq: [id], b, fail: !kann && !schon, neu: !kann && schon }); }
+function doKuer() { const hs = horseState(); if ((hs.dr || 0) !== DR_ALL) return; const z = 8 + Math.min(1.2, bondLevel(hs) * .12), N = [0, 1, 2].map(() => Math.min(10, Math.round((z + Math.random() * .9) * 2) / 2)); dressurGo({ seq: DRESSUR.map(d => d.id), kuer: N, noten: N.map(note1) }); }
+function dressurTick(dt) {
+  const T = ST.tanz; if (T.hid !== S.active) { ST.tanz = null; return; } T.t += dt; const u = (T.t - TZ.up) / TZ.D, i = Math.floor(u), q = u - i, id = T.seq[i];
+  // Hufschläge im Takt der Figur, der Plumps und die Fanfare der Jury
+  if (id && q >= 0) { const st = i * 100 + (T.fail && q > .36 ? 50 : id === 'jury' ? (q > .38 ? 60 : 0) : Math.floor(q * { trab: 8, schenkel: 8, pirouette: 8, piaffe: 14 }[id])); if (st !== T.step) { T.step = st; if (T.fail && q > .36) { SFX.land(); setTimeout(() => SFX.snort(), 350); } else if (id === 'jury') { if (q > .38) SFX.fanfare(); } else if (!(T.fail && q > .3)) SFX.hoof(3, 0, .55); } }
+  if (T.t < tanzLen(T.seq)) return; ST.tanz = null; const hs = horseState(), d = DRESSUR.find(x => x.id === T.seq[0]); addCare(hs, 'liebe', 3); track('trick');
+  if (T.kuer) { const m = T.kuer.reduce((a, b) => a + b, 0) / 3, best = !hs.kb || m > hs.kb + .01; hs.kb = Math.max(hs.kb || 0, Math.round(m * 10) / 10); S.st.kuer = (S.st.kuer || 0) + 1; addBond(hs, 1); SFX.win(); toast(`Die Jury gibt ${T.noten.join(', ')}!${best ? ` Neue Bestnote für ${hs.name}.` : ''}`); checkBadges(); }
+  else if (T.fail) toast('Hoppla! Versucht es gleich noch einmal.');
+  else if (T.neu) { hs.dr = (hs.dr || 0) | T.b; addBond(hs, 1); SFX.win(); toast(hs.dr === DR_ALL ? `${hs.name} kann jetzt alle fünf Figuren. Zeit für die Kür!` : `${hs.name} kann jetzt ${d.wer}!`); if (hs.dr === DR_ALL) chron(null, `${hs.name} beherrscht alle fünf Dressurfiguren`, 'trophy'); }
+  save(); rerender();
+}
+Object.assign(ACT_EXTRA, { dressur: v => doDressur(v), kuer: () => doKuer() });
 
 // ---------- Stufe, Talente, Sternenpferd ----------
 function talentView(hs) {

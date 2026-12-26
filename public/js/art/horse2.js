@@ -8,7 +8,7 @@ function limbShape(c, P) {
   const O = L.concat(Q.reverse()), n = O.length; c.beginPath(); c.moveTo((O[n - 1][0] + O[0][0]) / 2, (O[n - 1][1] + O[0][1]) / 2);
   for (let i = 0; i < n; i++) { const q = O[(i + 1) % n]; c.quadraticCurveTo(O[i][0], O[i][1], (O[i][0] + q[0]) / 2, (O[i][1] + q[1]) / 2); } c.closePath();
 }
-function legHQ(c, hind, x0, y0, x1, y1, x2, y2, x3, y3, col, far, sock, hip) {
+function legHQ(c, hind, x0, y0, x1, y1, x2, y2, x3, y3, col, far, sock, hip, gr) {
   const m = (a, b, u) => a + (b - a) * u;
   // hip gesetzt: Oberschenkel bzw. Schulter bewegt sich mit (x0, y0 = Knie bzw. Ellbogen)
   const P = hip ? (hind
@@ -16,8 +16,8 @@ function legHQ(c, hind, x0, y0, x1, y1, x2, y2, x3, y3, col, far, sock, hip) {
     : [[hip[0] + 1, hip[1] + 3, 8, 7], [m(hip[0], x0, .6), m(hip[1], y0, .6), 9, 8], [m(x0, x1, .1), m(y0, y1, .1), 7.2, 7], [m(x0, x1, .45), m(y0, y1, .45), 5.6, 5.2], [m(x0, x1, .82), m(y0, y1, .82), 3.7, 3.9], [x1, y1, 3.7, 4.3], [m(x1, x2, .3), m(y1, y2, .3), 2.7, 2.5], [m(x1, x2, .75), m(y1, y2, .75), 2.4, 2.3], [x2, y2, 3.5, 2.8], [m(x2, x3, .5), m(y2, y3, .5), 2.2, 2.2], [x3, y3, 2.8, 2.8]]) : hind
     ? [[x0 - 3, y0 - 15, 9, 9], [x0 - 1, y0 - 6, 11, 11.5], [m(x0, x1, .45), m(y0, y1, .45), 7.6, 8], [m(x0, x1, .82), m(y0, y1, .82), 4.6, 4.6], [x1, y1, 5, 3.5], [m(x1, x2, .3), m(y1, y2, .3), 3, 2.6], [m(x1, x2, .75), m(y1, y2, .75), 2.5, 2.4], [x2, y2, 3.6, 2.9], [m(x2, x3, .5), m(y2, y3, .5), 2.3, 2.3], [x3, y3, 2.9, 2.9]]
     : [[x0 + 1, y0 - 14, 8, 7], [x0, y0 - 4, 8, 7.6], [m(x0, x1, .4), m(y0, y1, .4), 5.6, 5.4], [m(x0, x1, .8), m(y0, y1, .8), 3.7, 3.9], [x1, y1, 3.7, 4.3], [m(x1, x2, .3), m(y1, y2, .3), 2.7, 2.5], [m(x1, x2, .75), m(y1, y2, .75), 2.4, 2.3], [x2, y2, 3.5, 2.8], [m(x2, x3, .5), m(y2, y3, .5), 2.2, 2.2], [x3, y3, 2.8, 2.8]];
-  const cs = hip ? c.createLinearGradient(0, -54, 0, 0) : c.createLinearGradient(0, y0 - 14, 0, 0), i0 = hip ? 3 : 2;
-  if (far) { cs.addColorStop(0, col); cs.addColorStop(1, col); } else { const n = rgbOf(col); cs.addColorStop(0, css3(n, 0)); cs.addColorStop(.26, css3(n, 1)); cs.addColorStop(.6, css3(mix3(n, [20, 8, 4], .08))); cs.addColorStop(1, css3(mix3(n, [20, 8, 4], .24))); }
+  const cs = gr ? c.createLinearGradient(...gr) : hip ? c.createLinearGradient(0, -54, 0, 0) : c.createLinearGradient(0, y0 - 14, 0, 0), i0 = hip ? 3 : 2;
+  if (far) { cs.addColorStop(0, col); cs.addColorStop(1, col); } else if (gr) { const n = rgbOf(col); cs.addColorStop(0, css3(n, 0)); cs.addColorStop(.55, css3(n, 1)); cs.addColorStop(1, css3(n)); } else { const n = rgbOf(col); cs.addColorStop(0, css3(n, 0)); cs.addColorStop(.26, css3(n, 1)); cs.addColorStop(.6, css3(mix3(n, [20, 8, 4], .08))); cs.addColorStop(1, css3(mix3(n, [20, 8, 4], .24))); }
   limbShape(c, P); c.fillStyle = cs; c.fill();
   c.save(); c.clip();
   if (sock) { c.fillStyle = far ? '#cfc8be' : '#f6f1ea'; tube(c, m(x1, x2, .45), m(y1, y2, .45), 9, x3, y3, 10); }

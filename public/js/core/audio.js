@@ -43,7 +43,7 @@ function loadSnd(n) {
   }).catch(() => { setTimeout(() => delete SND.busy[n], 20000); return null; });
 }
 // Nach und nach alles in den Zwischenspeicher holen, damit auch ohne Netz jede Landschaft klingt
-const landOf = w => w.ev ? (EVENTS.find(e => e.id === w.ev) || {}).base : w.id;
+const landOf = w => w.ev ? (EVENTS.find(e => e.id === w.ev) || {}).base : w.mus || w.id;
 async function warmLand(w) { const id = w && landOf(w); if (!id || !LANDMUSIK[id]) return; for (const t of ['', '-tempo']) try { await fetch(`/snd/musik/land/${id}${t}.mp3`).then(r => r.arrayBuffer()); } catch (e) { return; } }
 async function warmSnd() {
   if (S) { const wi = Math.floor(Math.min(S.maxL, NLEV - 1) / LPW); await warmLand(WORLDS[wi]); if (wi + 1 < CITY0) await warmLand(WORLDS[wi + 1]); if (cityOpen()) { const ci = CITY0 + Math.floor(S.maxC / LPW); await warmLand(WORLDS[ci]); await warmLand(WORLDS[ci + 1]); } }
