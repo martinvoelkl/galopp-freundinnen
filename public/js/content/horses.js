@@ -55,7 +55,10 @@ const PUPS = [
   { id: 'carrot', n: 'Power-Karotte', d: l => `füllt ${Math.round(carrotFill(l) * 100)} % Ausdauer auf` }
 ];
 const PUP_COST = [300, 900, 2500, 6000, 14000];
-function trainCost(def, lvl) { const p = def.market && HORSE[def.market] ? Math.max(0, HORSE[def.market].price) / HORSE_MUL : 12000 + (def.gen || 1) * 6000; return Math.round(3000 * Math.pow(1.6, lvl) * (1 + p / 60000) / 10) * 10; }
+// Stufe 1 bis 10 bringen je +1. Danach kommt das Profi-Training: kleinere Schritte (+0,5), dafür noch zwanzig Stück
+const TRAIN_MAX = 30, trainVal = l => Math.min(l, 10) + Math.max(0, l - 10) * .5;
+const trainTop = () => feat('profi') && (cityOpen() || S.maxL >= CITY_NEED) ? TRAIN_MAX : 10;
+function trainCost(def, lvl) { const p = def.market && HORSE[def.market] ? Math.max(0, HORSE[def.market].price) / HORSE_MUL : 12000 + (def.gen || 1) * 6000; return Math.round((lvl < 10 ? 3000 * Math.pow(1.6, lvl) : 90000 * Math.pow(1.08, lvl - 10)) * (1 + p / 60000) / 10) * 10; }
 // Hat ein anderes eigenes Pferd diese Stufe schon, lernt das neue schneller. So lohnt sich ein Wechsel auch später noch.
 const HERD = { train: .3, xp: 2 };
 function trainPrice(hs, k) { const l = hs.tr[k], c = trainCost(hs.def, l); return Object.values(S.horses).some(h => h !== hs && !h.foal && h.tr[k] > l) ? Math.round(c * HERD.train / 10) * 10 : c; }

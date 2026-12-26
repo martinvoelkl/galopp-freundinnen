@@ -86,7 +86,7 @@ function statsFor(hid, eqo) {
   const def = horseDef(hid), hs = S.horses[hid], eq = eqOn(eqo || S.eq, hs), pk = S.park, o = {}, seen = {};
   const add = (b, m) => { for (const k in b) o[k] += b[k] * (m || 1); };
   STATS.forEach(k => o[k] = (def.st[k] || 0) * SCALE.horse);
-  add(hs.tr, SCALE.train);
+  for (const k in hs.tr) o[k] += trainVal(hs.tr[k]) * SCALE.train;
   const gm = 1 + (pk.sattelk || 0) * .03;
   for (const sl in eq) { add(itemStats(eq[sl], 0, true), SLOTS[sl].g === 'p' ? gm : 1); const e = S.ench[eq[sl]]; if (e && !seen[e]) { seen[e] = 1; if (ENCHANT[e] && ENCHANT[e].b.st) add(st(ENCHANT[e].b.st)); } } // jeder Zauber zählt einmal
   activeSets(eq).forEach(x => add(st(x.full ? x.s.bf : x.s.b3), SCALE.set));

@@ -8,6 +8,7 @@ Diese Datei entsteht aus `server/features.json` (`node scripts/versionen.js`). A
 
 | Version | Datum | Was kam dazu |
 |---|---|---|
+| 3.3.0 | 26.12.2026 | Profi-Strecken (GF-57), Profi-Training (GF-58) |
 | 3.2.0 | 26.12.2026 | Ideenwerkstatt (GF-47), Helfersterne und Riesenhaus (GF-48), Elternbereich (GF-49), Beta mit Testkoffer (GF-50), Sterne unabhängig von Freunden (GF-51), Ausgeruht (GF-52), Mitgezogen (GF-53), Tickets und Schalter (GF-54), Haus mit sechs Räumen (GF-55), Dressur auf zwei Beinen (GF-56) |
 | 3.1.0 | 26.12.2026 | Vier große Rüstungen (GF-39), Schrank und Verkaufen (GF-40), Tagesangebote (GF-41), Neue Werteskala (GF-42), Volle Belohnung für zwölf Rennen am Tag (GF-43), Pferdeschule (GF-44), Reisebuch und Gaben (GF-45), Städtereise (GF-46) |
 | 2.8.0 | 25.12.2026 | Bis zu zehn Freunde (GF-35), Bestzeiten-Rangliste (GF-36), Figuren-Editor (GF-37), Bremse für Zauber, Truhen und Stufen (GF-38) |
@@ -38,6 +39,8 @@ Eine Version 3.0 gibt es nicht, der große Umbau kam als 3.1.0.
 
 | Ticket | Version | Funktion | Worum es geht | Schalter |
 |---|---|---|---|---|
+| GF-58 | 3.3.0 | Profi-Training | Zwanzig weitere Trainingsstufen nach Stufe 10. Aus geht es zusammen mit GF-57 | – |
+| GF-57 | 3.3.0 | Profi-Strecken | Ab der Vulkaninsel, auf der Städtereise und im Riesenhaus hat jede Strecke eine feste Stärke, und nur Platz 1 öffnet das nächste Rennen | `profi` |
 | GF-56 | 3.2.0 | Dressur auf zwei Beinen | Fünf Figuren zum Üben, Kür vor der Jury, Siegestanz und neue Fotoposen | – |
 | GF-55 | 3.2.0 | Haus mit sechs Räumen | Jeder Raum hat fünf Rennen, die nur Eltern freigeben. Aus geht es zusammen mit GF-48 | – |
 | GF-54 | 3.2.0 | Tickets und Schalter | Jede Funktion hat eine Nummer, viele lassen sich einzeln ausschalten | – |
@@ -112,3 +115,4 @@ Eine Version 3.0 gibt es nicht, der große Umbau kam als 3.1.0.
 | GF-48 | Helfersterne und Riesenhaus | Aufgaben und Riesenhaus verschwinden bei den Kindern. Sterne und Fortschritt bleiben gespeichert. |
 | GF-52 | Ausgeruht | Keine Extra-Belohnung nach Pausen und kein Ausgleich im Familienturnier. Gesammelte Rennen bleiben gespeichert. |
 | GF-53 | Mitgezogen | Alle Pferde lernen gleich schnell. |
+| GF-57 | Profi-Strecken | Die Gegnerinnen richten sich überall nach dem eigenen Pferd, und jedes Ziel öffnet das nächste Rennen. |

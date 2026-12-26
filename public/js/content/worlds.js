@@ -138,7 +138,7 @@ WORLDS.forEach(w => w.look2 = 1); // alle Länder benutzen die gemalte Kulisse
 const isCity = L => L >= CL0 && L < HL0, isHaus = L => L >= HL0 && L < NALL, cityOpen = () => !CITY_SOON && S.maxL >= CITY_NEED;
 // Im Riesenhaus zählen die bestätigten Helfersterne pro Raum. Sie werden nie weniger, also geht auch nichts wieder zu.
 const roomStars = wi => (S.help && S.help.rooms && S.help.rooms[WORLDS[wi].room]) || 0, hausN = wi => feat('helfen') ? HAUS_AT.filter(n => roomStars(wi) >= n).length : 0, hausOpen = wi => hausN(wi) > 0;
-const lvOpen = L => isHaus(L) ? L % LPW < hausN(Math.floor(L / LPW)) && (L % LPW === 0 || !!S.lv[L - 1]) : isCity(L) ? cityOpen() && L - CL0 <= S.maxC : L <= S.maxL;
+const lvOpen = L => isHaus(L) ? L % LPW < hausN(Math.floor(L / LPW)) && (L % LPW === 0 || feat('profi') || !!S.lv[L - 1]) : isCity(L) ? cityOpen() && L - CL0 <= S.maxC : L <= S.maxL;
 const trkOf = L => isHaus(L) ? 'h' : isCity(L) ? 'c' : 'w';
 const trackOf = wi => wi >= HAUS0 ? [HAUS0, WORLDS.length - 1] : wi >= CITY0 ? [CITY0, HAUS0 - 1] : [0, CITY0 - 1]; // erste und letzte Welt derselben Karte
 const hausRank = k => 12 + k % LPW * 9; // Riesenhaus: Jeder Raum fängt leicht an, egal wie weit die Weltreise ist (12 bis 48)
@@ -178,9 +178,10 @@ function levelInfo(L) {
     return Object.assign({}, li, { L, w, wi: -1, li: k, name: ev.lv[k], ev, cv: li.cv * 1.15, len: Math.round(li.len * .8) });
   }
   const wi = Math.floor(L / LPW), li = L % LPW, w = WORLDS[wi], q = isHaus(L) ? hausRank(L - HL0) : isCity(L) ? cityRank(L - CL0) : L; // q: Schwierigkeit in Weltreise-Rennen
+  const lq = L >= BASE_WORLDS * LPW && q > 60 ? 60 + (q - 60) * .25 : q; // ab der Vulkaninsel kaum noch länger: Dort braucht man viele Versuche
   return {
     L, wi, li, w, q, name: w.lv[li],
-    len: Math.round(480 + q * 13) * 20,
+    len: Math.round(480 + lq * 13) * 20,
     cv: 1 + (L >= CL0 ? q / LPW : wi) * .02, // Münzwert: wächst nur leicht, spätere Rennen sind ohnehin länger
     finish: Math.round(40 + q * 3),
     r1: 172 + q * 1.2, r2: 158 + q * 1.05,

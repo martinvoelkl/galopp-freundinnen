@@ -170,7 +170,7 @@ const ACT = {
     if (!S.owned.dC) { if (!pay(2500)) return; S.owned.dC = 1; seeLook('dC', 1); }
     S.custom = Object.assign({}, SUB.draft); wearItem('dC'); delete S.look.pad; checkBadges(); save(); SFX.win(); toast('Deine eigene Schabracke ist fertig!'); rerender();
   },
-  train: v => { const hs = horseState(), l = hs.tr[v]; if (hs.foal || l >= 10) return; if (!pay(trainPrice(hs, v))) return; hs.tr[v]++; addBond(hs, 2); track('train'); checkBadges(); save(); toast(`${hs.name}: ${STAT_N[v]} Stufe ${l + 1}!`); rerender(); },
+  train: v => { const hs = horseState(), l = hs.tr[v]; if (hs.foal || l >= trainTop()) return; if (!pay(trainPrice(hs, v))) return; hs.tr[v]++; addBond(hs, 2); track('train'); checkBadges(); save(); toast(`${hs.name}: ${STAT_N[v]} Stufe ${l + 1}!`); rerender(); },
   pup: v => { const l = S.pu[v]; if (l >= 5 || !pay(PUP_COST[l])) return; S.pu[v]++; checkBadges(); save(); toast('Power-Up verbessert!'); rerender(); },
   // Park
   psub: v => { SUB.park = v; rerender(); },

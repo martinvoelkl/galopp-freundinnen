@@ -62,7 +62,8 @@ async function preRace(L, fid) {
     <h2 style="margin-top:12px">${esc(I.name)}</h2><p class="muted center" style="margin:4px 0 0">${I.ev ? `Event · ${esc(I.ev.n)}` : `${I.w.city ? 'Städtereise' : I.w.exp ? 'Expedition' : 'Welt ' + (I.wi + 1)} · ${esc(I.w.n)} (${esc(I.w.land)}) · Rennen ${I.li + 1}`}</p>
     ${tuneTxt(I)}
     <div class="info"><div>Strecke<b>${fmt(I.len / 20)} m</b></div><div>Münzwert<b>×${(Math.round(I.cv * 100) / 100).toLocaleString('de-DE')}</b></div><div>Ziel-Bonus<b>+${fmt(I.finish)}</b></div><div>1. Platz<b>+${fmt(I.finish)}</b></div></div>
-    <div class="g3" aria-label="So gibt es drei Sterne">${['Ziel erreichen', 'Platz 1', '70 % der Münzen'].map(t => `<span>${ico('star', '#ffd23f')}${t}</span>`).join('')}</div>
+    <div class="g3" aria-label="So gibt es drei Sterne">${isProfi(L) ? `<span>${ico('star', '#ffd23f')}${ico('star', '#ffd23f')}Platz 1</span><span>${ico('star', '#ffd23f')}70 % der Münzen</span>` : ['Ziel erreichen', 'Platz 1', '70 % der Münzen'].map(t => `<span>${ico('star', '#ffd23f')}${t}</span>`).join('')}</div>
+    ${profiPre(L)}
     ${timeDuel(L, myBest, undefined, gid)}
     <div class="card" style="padding:10px 12px"><div class="row"><div class="grow"><b class="f" style="font-size:20px">${esc(hs.name)}</b> <span class="muted">${esc(hs.def.breed)}</span></div><span class="sc" style="background:${md.col}">${esc(md.n)}</span></div>
     <div class="stc" style="justify-content:flex-start;margin-top:6px">${STATS.map(k => `<span class="sc" style="background:${STAT_C[k]}">${STAT_N[k]} ${Math.round(sv[k])}</span>`).join('')}</div></div>${!I.ev && falkeOpen(L) && coinLeft('falke') > 0 ? `<div class="shardl coinl">${coinIco('falke')}<span><b>Falken-Strecke der Woche:</b> Drei Sterne bringen eine Falkenmünze.</span></div>` : ''}

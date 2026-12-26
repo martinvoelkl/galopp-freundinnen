@@ -126,19 +126,20 @@ const CARROT_PACE = .3, PACK = [1.035, 1.1]; // PACK: Zielzeit der übrigen Gegn
 function setRivals(rivals, P, I, lv) {
   const car = lv.items.filter(i => i.t === 'carrot').length, mine = paceOf(P, I.len, car), exp = paceOf(paceExpected(I.ev ? Math.max(3, S.maxL) : I.q), I.len, car);
   R.par = I.len / mine + .4; // Zeit eines guten Ritts mit genau diesem Pferd
+  if (!I.ev && isProfi(I.L)) { profiRivals(rivals.filter(r => !r.ghost).sort(() => Math.random() - .5), I, car, (1 - .012 * (I.hero || 0)) / (blitzId() === 'rueckenwind' ? 1.1 : 1)); rivals.filter(r => !r.ghost).forEach(r => rivalInit(r, I)); return; }
   const par = R.par * (S.pace || 1) * clamp(Math.pow(mine / exp, .3), .97, 1.35) * (1 - .012 * (I.hero || 0)), easy = I.ev ? 1 : RIVAL_EASY[I.L] || 1;
   // Nach mehreren Rennen ohne Sieg treten schwächere an, nach einer Siegesserie etwas stärkere
   const row = S.row || 0, mercy = row < 0 ? Math.min(.08, (-row - 1) * .015) : -Math.min(.05, Math.max(0, row - 1) * .015);
   const npc = rivals.filter(r => !r.ghost).sort(() => Math.random() - .5), n = !feat('stark') ? 0 : row < -2 || Math.random() < .5 ? 1 : 2; // Schalter „stark“ aus: nur gemütliche Gegnerinnen
   npc.forEach((r, i) => {
     r.strong = i < n; const f = Math.random(); r.form = r.strong ? (f > .75 ? 2 : f > .35 ? 1 : 0) : -1;
-    r.T0 = r.T = par * easy * (r.strong ? RIVAL_FORM[0] - (RIVAL_FORM[0] - RIVAL_FORM[1]) * f + mercy : PACK[0] + Math.random() * (PACK[1] - PACK[0]) + Math.max(0, mercy)); r.pull = 0;
-    r.v = I.len / r.T; r.kick = (Math.random() - .5) * .22; r.wob = Math.random() * 6; if (r.strong) r.col = '#d62f4b'; // kick: die eine startet schnell, die andere dreht am Ende auf
+    r.T0 = r.T = par * easy * (r.strong ? RIVAL_FORM[0] - (RIVAL_FORM[0] - RIVAL_FORM[1]) * f + mercy : PACK[0] + Math.random() * (PACK[1] - PACK[0]) + Math.max(0, mercy)); rivalInit(r, I);
   });
 }
-function learnPace() { if (R.X || R.live || R.wind || !R.par) return; const q = clamp(R.t / R.par, .8, 1.2); S.pace = S.pace ? lerp(S.pace, q, .35) : lerp(1, q, .6); }
+function rivalInit(r, I) { r.T = r.T0; r.pull = 0; r.v = I.len / r.T; r.kick = (Math.random() - .5) * .22; r.wob = Math.random() * 6; if (r.strong) r.col = '#d62f4b'; } // kick: die eine startet schnell, die andere dreht am Ende auf
+function learnPace() { if (R.X || R.live || R.wind || !R.par) return; const q = clamp(R.t / R.par, .8, 1.2); skillAdd(clamp(R.t / R.par * (R.L < NALL && isProfi(R.L) ? PROFI.ref / profiZ(R.L) : 1), .8, 1.35)); S.pace = S.pace ? lerp(S.pace, q, .35) : lerp(1, q, .6); }
 // Dranbleiben: Reitet man weit voraus, legt sie zu, liegt man weit zurück, lässt sie etwas nach (höchstens 4 % der Zeit)
-function rivalPull(r, dt) { const d = R.px - r.x, w = clamp((Math.abs(d) - 160) / 700, 0, 1) * Math.sign(d); r.pull += (w - r.pull) * Math.min(1, dt * .6); r.T = r.T0 * (1 - .04 * r.pull); r.v = R.len / r.T; }
+function rivalPull(r, dt) { const d = R.px - r.x, w = clamp((Math.abs(d) - 160) / 700, 0, 1) * Math.sign(d); r.pull += (w - r.pull) * Math.min(1, dt * .6); r.T = r.T0 * (1 - (isProfi(R.L) ? PROFI.pull : .04) * r.pull); r.v = R.len / r.T; }
 function strongTxt() { const s = R.rivals.filter(r => r.strong); return s.length === 1 ? `\n${s[0].name} ist heute ${FORM_N[s[0].form]}!` : s.length ? `\nHeute stark: ${s.map(r => r.name).join(' und ')}!` : ''; }
 // Überholen kurz ansagen und den Endspurt ankündigen
 function rivalNews() {
@@ -605,20 +606,20 @@ function finishRace() {
   const lines = []; let total = 0;
   const add = (n, v) => { v = Math.round(v); if (!v) return; lines.push([n, v]); total += v; };
   add(`Münzen gesammelt (${R.coinN}/${R.nCoins})`, R.coinV);
-  let stars = 0, gems = R.gems, story = null, ghostWin = false, sticker = null, cup = null, falke = 0, first3 = false, worldFinal = false, tnRes = null, cityNew = false; const fly = bookFly();
+  let stars = 0, gems = R.gems, story = null, ghostWin = false, sticker = null, cup = null, falke = 0, first3 = false, worldFinal = false, tnRes = null, cityNew = false; const fly = bookFly(), prof = !I.ev && isProfi(R.L), won = ok && (!prof || R.place === 1), tr = prof ? profiTry(R.L, won, ok && R.place > 1 ? Math.abs(R.gap || 0) : 0) : null, knack = !!(tr && tr.first && won);
   if (ok) {
     add('Ziel erreicht', I.finish);
     add(`${R.place}. Platz`, [1, .5, .25, 0][R.place - 1] * I.finish);
     if (R.P.friendCoin > 0) add(`Freundschafts-Bonus`, R.coinV * R.P.friendCoin); if (fly) add(`Fliegende Würstchen (${fly.n})`, fly.v);
-    stars = 1 + (R.place === 1 ? 1 : 0) + (R.coinN / Math.max(1, R.nCoins) >= .7 ? 1 : 0);
+    stars = !won ? 0 : 1 + (R.place === 1 ? 1 : 0) + (R.coinN / Math.max(1, R.nCoins) >= .7 ? 1 : 0); if (knack) { add('Zum ersten Mal geschafft', profiPrize(R.L)); gems++; }
     if (I.ev) {
       const k = I.li, prev = (S.evLv[I.ev.id] || {})[k] || 0; S.evLv[I.ev.id] = Object.assign({}, S.evLv[I.ev.id], { [k]: Math.max(prev, stars) });
       if (!S.seen.events[I.ev.id]) S.seen.events[I.ev.id] = dayKey();
     } else {
       const prev = S.lv[R.L] || 0;
       if (stars === 3 && prev < 3) { gems += 2; first3 = true; }
-      if (prev === 0 && R.L % LPW === LPW - 1) { gems += 3; story = I.w.story[1]; worldFinal = true; }
-      S.lv[R.L] = Math.max(prev, stars); if (isCity(R.L)) S.maxC = Math.max(S.maxC, Math.min(NCITY - 1, R.L - CL0 + 1)); else if (!isHaus(R.L)) { cityNew = !cityOpen(); S.maxL = Math.max(S.maxL, Math.min(NLEV - 1, R.L + 1)); cityNew = cityNew && cityOpen(); }
+      if (prev === 0 && won && R.L % LPW === LPW - 1) { gems += 3; story = I.w.story[1]; worldFinal = true; }
+      if (stars || prev) S.lv[R.L] = Math.max(prev, stars); if (!won); else if (isCity(R.L)) S.maxC = Math.max(S.maxC, Math.min(NCITY - 1, R.L - CL0 + 1)); else if (!isHaus(R.L)) { cityNew = !cityOpen(); S.maxL = Math.max(S.maxL, Math.min(NLEV - 1, R.L + 1)); cityNew = cityNew && cityOpen(); }
     }
     learnPace(); if (R.place === 1) track('wins'); S.row = R.place === 1 ? Math.max(1, (S.row || 0) + 1) : Math.min(-1, (S.row || 0) - 1);
     if (!R.crashes) track('perfect');
@@ -660,15 +661,15 @@ function finishRace() {
   const md = moodOf(hs);
   const tip = !ok ? 'Tipp: Bessere Ausrüstung und Training im Shop machen die Sprünge leichter.'
     : md.k !== 'happy' ? `${hs.name} ist abgesattelt und freut sich jetzt auf Pflege im Stall.`
-      : 'Großartig geritten!';
+      : tr && !won ? 'Kopf hoch! Beim nächsten Mal kennst du die Strecke besser.' : 'Großartig geritten!';
   const close2 = ok && gs < 2.5 ? `<p class="center" style="margin:0 0 6px"><b>${gs < .05 ? `Nur eine Nasenlänge ${R.place === 1 ? 'vor' : 'hinter'} ${esc(R.gapN)}!` : R.place === 1 ? `Nur ${sec1(gs)} vor ${esc(R.gapN)} – war das knapp!` : `Nur ${sec1(gs)} hinter ${esc(R.gapN)} – gleich nochmal?`}</b></p>` : '';
-  const last = I.ev ? 0 : (trackOf(I.wi)[1] + 1) * LPW, next = ok && !I.ev && R.L + 1 < last && (R.L + 1) % LPW !== 0 && (!isHaus(R.L) || lvOpen(R.L + 1));
-  const nextWorld = ok && !I.ev && R.L + 1 < last && (R.L + 1) % LPW === 0 && !isHaus(R.L), wart = ok && isHaus(R.L) && I.li + 1 < LPW && I.li + 1 >= hausN(I.wi);
+  const last = I.ev ? 0 : (trackOf(I.wi)[1] + 1) * LPW, next = ok && !I.ev && R.L + 1 < last && (R.L + 1) % LPW !== 0 && lvOpen(R.L + 1);
+  const nextWorld = ok && !I.ev && R.L + 1 < last && (R.L + 1) % LPW === 0 && !isHaus(R.L) && lvOpen(R.L + 1), wart = ok && isHaus(R.L) && I.li + 1 < LPW && I.li + 1 >= hausN(I.wi);
   // Ist das Pferd noch auf Reisen, geht es nach dem Stempel direkt ins nächste Land, in dem es noch nicht war
   const goL = trip && !I.ev ? tripNext(hs, trkOf(R.L)) : -1, goOn = goL >= 0 && Math.floor(goL / LPW) !== I.wi && worldOpen(Math.floor(goL / LPW)) && !tripMask(hs, Math.floor(goL / LPW));
   if (stars === 3) setTimeout(() => SFX.win(), 250);
   modal(`<h2>${title}</h2><div class="stars ${stars === 3 ? 'three' : ''}">${stH}${stars === 3 ? `<span class="sburst" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--a:${i * 20}deg;--d:${(i % 3) * .12}s;--c:${['#ffd23f', '#ff5fa2', '#7fdcc4'][i % 3]}"></i>`).join('')}</span>` : ''}</div>${stars === 3 ? '<canvas class="tanzc" aria-hidden="true"></canvas>' : ''}
-    ${stars === 3 ? `<p class="center" style="margin:0 0 6px"><b>Perfekter Ritt! ${first3 ? 'Dein erster auf dieser Strecke: +2 Edelsteine und eine Truhe.' : 'Das schaffst du nicht jeden Tag.'}</b></p>` : ok ? `<p class="center small" style="margin:0 0 6px">Für alle drei Sterne fehlt noch: <b>${miss}</b></p>` : ''}${close2}
+    ${knack ? `<p class="center" style="margin:0 0 6px"><b>Geknackt!${tr.n > 1 ? ` Beim ${tr.n}. Versuch.` : ''}</b></p>` : ''}${stars === 3 ? `<p class="center" style="margin:0 0 6px"><b>Perfekter Ritt! ${first3 ? 'Dein erster auf dieser Strecke: +2 Edelsteine und eine Truhe.' : 'Das schaffst du nicht jeden Tag.'}</b></p>` : tr && ok && !won ? profiAfter(tr) : ok ? `<p class="center small" style="margin:0 0 6px">Für alle drei Sterne fehlt noch: <b>${miss}</b></p>` : ''}${tr && !won ? '' : close2}
     <p class="muted center">${esc(I.w.n)} · ${esc(I.name)}</p>
     ${tripLine(trip)}${ok ? timeDuel(R.L, R.finT, R.prevB) : ''}
     <ul class="lines">${lines.map(([n, v]) => `<li><span>${esc(n)}</span><b>${v > 0 ? '+' : ''}${fmt(v)}</b></li>`).join('')}<li><span>Gesamt</span><span class="row" style="gap:6px"><span class="ic sm">${ico('coin')}</span>${fmt(total)}</span></li></ul>
@@ -683,6 +684,6 @@ function finishRace() {
     ${goOn ? `<div class="acts"><button class="btn" data-m="trip">Weiter nach ${esc(WORLDS[Math.floor(goL / LPW)].n)}</button></div>` : ''}<div class="acts ${next || nextWorld ? 'two' : ''}">${next ? `<button class="btn mint" data-m="next">Nächstes Rennen</button>` : nextWorld ? `<button class="btn mint" data-m="map">${isCity(R.L) ? 'Nächster Ort' : 'Nächstes Land'}</button>` : ''}<button class="btn ghost" data-m="again">Nochmal</button></div>
     ${rw.chest ? `<div class="acts"><button class="btn sun" data-m="chest">${ico('chest')} ${esc(CHESTS[rw.chest].n)} öffnen</button></div>` : ''}
     <div class="acts two"><button class="btn dark sm" data-m="stall">Zum Stall</button><button class="btn dark sm" data-m="map">${I.ev ? 'Zurück' : isHaus(R.L) ? 'Ins Riesenhaus' : R.L >= CL0 ? 'Zur Karte' : 'Weltkarte'}</button></div>`,
-    { dismiss: false, open: m => { const cv = m.querySelector('.tanzc'), F = DRESSUR.filter((d, i) => !hs.dr || hs.dr >> i & 1); if (cv) tanzShow(cv, [pick(F).id], { h: hs.def, eq: gearEq(), saddled: true, glow: hs.def.glow }); }, on: k => { if (k === 'chest') { goHub(I.ev ? 'goals' : 'race'); openStoredChest(S.chests.length - 1); } else if (k === 'gabe') { gabeModal(); return false; } else if (k === 'next') preRace(R.L + 1); else if (k === 'trip') preRace(goL); else if (k === 'again') preRace(R.L); else goHub(k === 'stall' ? 'stall' : (I.ev ? 'goals' : 'race')); } });
+    { dismiss: false, open: m => { const cv = m.querySelector('.tanzc'), F = DRESSUR.filter((d, i) => !hs.dr || hs.dr >> i & 1); if (cv) tanzShow(cv, [pick(F).id], { h: hs.def, eq: gearEq(), saddled: true, glow: hs.def.glow }); }, on: k => { if (k === 'chest') { goHub(I.ev ? 'goals' : 'race'); openStoredChest(S.chests.length - 1); } else if (k === 'gabe') { gabeModal(); return false; } else if (k === 'train') { goHub('shop'); goTrain(); } else if (k === 'next') preRace(R.L + 1); else if (k === 'trip') preRace(goL); else if (k === 'again') preRace(R.L); else goHub(k === 'stall' ? 'stall' : (I.ev ? 'goals' : 'race')); } });
   if (fly && fly.won) pulliModal();
 }

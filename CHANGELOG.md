@@ -6,6 +6,19 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [3.3.0] – 2026-12-26
+
+**Ab der Vulkaninsel wird es ernst.** Bis „Paris bei Nacht“ ändert sich nichts. Dahinter, auf der Städtereise und im Riesenhaus warten Profi-Strecken.
+
+- **Feste Gegnerstärke** (GF-57): Jede Profi-Strecke verlangt eine bestimmte Renn-Stärke, die von Rennen zu Rennen steigt. Die Gegnerinnen richten sich nicht mehr nach dem eigenen Pferd.
+- **Nur Platz 1 zählt:** Erst ein Sieg öffnet das nächste Rennen. Im Riesenhaus öffnen weiter die Helfersterne die Rennen, geschafft sind sie aber erst mit Platz 1. Das erste Rennen in jedem Raum bleibt leicht.
+- **Klar sehen, was fehlt:** Vor dem Rennen stehen die eigene und die empfohlene Renn-Stärke, die Zahl der Versuche und der knappste Rückstand. Danach zeigt das Spiel, wie viele Münzen bis zur nächsten Trainingsstufe fehlen, mit direktem Weg zum Training.
+- **Profi-Training** (GF-58): Nach Stufe 10 kommen zwanzig weitere Trainingsstufen mit je +0,5, sobald die Städtereise offen ist.
+- **Preisgeld:** Der erste Sieg auf einer Profi-Strecke bringt viele Münzen und einen Edelstein.
+- Wer eine Strecke oft versucht, lernt sie kennen: Ab dem zehnten Versuch werden die Gegnerinnen dort ganz langsam schwächer.
+- Auf schon gewonnenen Strecken treten etwas schwächere Gegnerinnen an, damit der dritte Stern und die Falkenmünzen erreichbar bleiben.
+- Falken-Strecken der Woche werden nur noch aus Strecken gewählt, die man schon geschafft hat.
+
 ## [3.2.0] – 2026-12-26
 
 Jetzt entwickeln alle mit: Ideen einreichen, abstimmen, Aufträge schreiben, testen. Dazu kommt ein ganzes Haus mit sechs Räumen, deren Rennen sich öffnen, wenn man zu Hause hilft. Alles kommt dazu, an den bisherigen Strecken, Spielständen und Werten ändert sich nichts.
