@@ -58,9 +58,9 @@ function bestSum(list) { // Wie viele Strecken führt wer an?
   return `<div class="bsum">${l.map(x => `<span class="${x.me ? 'me' : ''}">${ico('crown', '#ffc53d')}<b>${x.c}</b>${esc(x.n)}</span>`).join('')}</div>`;
 }
 function bestAllHtml() {
-  if (!NET.friends.length) return `<div class="card center"><p class="muted">Sobald du mit jemandem verbunden bist, siehst du hier eure Bestzeiten auf jeder Strecke.</p></div>`;
-  const l = bestLevels(); if (!l.length) return `<div class="card center"><p class="muted">Noch gibt es keine Zeiten auf Strecken, die du schon kennst.</p></div>`;
-  return `<p class="muted small" style="margin:2px 2px 8px">So viele Strecken führt ihr jeweils an:</p>${bestSum(l)}${l.map(bestCard).join('')}`;
+  if (!NET.friends.length) return `<div class="card center"><p class="muted">Sobald du mit jemandem verbunden bist, siehst du hier eure Bestzeiten auf jeder Strecke.</p></div>${xmasHtml()}`;
+  const l = bestLevels(); if (!l.length) return `<div class="card center"><p class="muted">Noch gibt es keine Zeiten auf Strecken, die du schon kennst.</p></div>${xmasHtml()}`;
+  return `<p class="muted small" style="margin:2px 2px 8px">So viele Strecken führt ihr jeweils an:</p>${bestSum(l)}${xmasHtml()}${l.map(bestCard).join('')}`;
 }
 function bestShort(f) { // Abschnitt im Tab „Freundin“
   const l = bestLevels(), more = `<button class="btn ghost wide sm" style="margin-top:10px" data-a="fbest">Alle Strecken ansehen</button>`;
@@ -76,7 +76,6 @@ function v28Welcome() {
       ${P('heart', '#ff5fa2', `<b>Bis zu ${NET.max} ${frT('Freundinnen', 'Freunde')}:</b> Tippe im Tab „${NET.friend ? esc(NET.friend.name) : frT('Freundin', 'Freunde')}“ auf „Neu“ und gib einen Code ein. Nachrichten und Geschenke gehören immer nur euch beiden.`)}
       ${P('crown', '#ffc53d', '<b>Bestzeiten-Rangliste:</b> Wer ist auf welcher Strecke vorne? Vor jedem Rennen suchst du aus, wer als Geist mitreitet.')}
       ${P('horseshoe', '', '<b>Mehr Zeit zum Sammeln:</b> Zauber, Truhen und Pferdestufen brauchen jetzt mehr Geduld. Alles, was du schon hast, bleibt dir.')}
-      ${P('pin', '', '<b>Bald: die Städtereise!</b> Einen ersten Blick gibt es schon oben auf der Karte.')}
     </div><p class="muted small center" style="margin:10px 0 0">${NET.friend ? `Du und ${esc(NET.friend.name)} bleibt verbunden, mit allem, was ihr schon habt.` : ''}</p>
     <div class="acts two"><button class="btn ghost" data-m="fig">Figur gestalten</button><button class="btn" data-m="ok">Los geht's!</button></div>`, { on: k => { if (k === 'fig') setTimeout(profile, 0); } });
 }

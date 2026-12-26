@@ -10,6 +10,7 @@ function specialRival(X, I) {
   };
 }
 function updSpecial(r, dt) {
+  if (r.special === 'schule') return updSchule(r, dt);
   const raid = r.special === 'raid';
   let v = r.v * (r.hpMax && !raid ? .72 + .38 * Math.max(0, r.hp) / r.hpMax : 1);
   if (r.dashT > 0) { r.dashT -= dt; v *= 1.4; }
@@ -143,6 +144,7 @@ function rpgLines(rw) {
     ${Object.keys(rw.mats).length ? `<span class="mats">${matTxt(rw.mats, 'got')}</span>` : ''}</div>`;
 }
 function finishSpecial() {
+  if (R.sch) return finishSchule();
   const X = R.X, I = R.I, ok = !R.over, P = R.P, hs = horseState(), h = S.hero.sel || 0;
   const win = ok && (X.kind === 'raid' || R.place === 1);
   const lines = []; let total = Math.round(R.coinV * (ok ? 1 : .5));
@@ -158,10 +160,10 @@ function finishSpecial() {
   if (X.kind === 'boss') {
     const b = X.b, bs = bossState(b);
     if (win) {
-      bs.w++; if (bs.w === 1) chron('boss' + b.id, `${b.n} zum ersten Mal besiegt`, 'castle'); bs.hw[h] = (bs.hw[h] || 0) + 1; const before = bs.tr; bs.tr = Math.min(10, bs.tr + (R.crashes ? 1 : 2)); track('bosswin'); const ds = dreamBoss(); if (ds) body += shardLine(ds, 'Erstes Bosspferd heute');
+      bs.w++; if (bs.w === 1) chron('boss' + b.id, `${b.n} zum ersten Mal besiegt`, 'castle'); bs.hw[h] = (bs.hw[h] || 0) + 1; const before = bs.tr; bs.tr = Math.min(10, bs.tr + (R.crashes ? 1 : 2)); track('bosswin'); const ds = dreamBoss(); if (ds) body += shardLine(ds, 'Erstes Bosspferd heute'); body += coinLine('baer', coinBoss(b));
       if (bs.w === 1) { grantSticker('b_' + b.id); body += `<div class="rsticker"><img alt="" src="${stickerImg('b_' + b.id)}"><div><b>Neuer Sticker!</b><br><span class="muted">${esc(b.n)} im Album „Bosspferde“</span></div></div>`; }
       const up = heroBeat(h, b.id);
-      const pity = !S.owned[b.drop[1]] && bs.w % 15 === 0;
+      const pity = !haveR(b.drop[1]) && bs.w % 15 === 0;
       storeChest('boss', { uniq: [b.drop[1]], uniqP: pity ? 1 : .03 + (P.lootB || 0) * .02 + h * .01, luck: P.lootB, matB: P.matB, cap: 2000 + b.wi * 1600, myth: h >= 3 }); chest = 'boss';
       title = 'Bosspferd besiegt!';
       body += `<div class="card trust"><b>Vertrauen von ${esc(b.n)}</b><div class="hearts">${Array.from({ length: 10 }, (_, i) => `<span class="${i < bs.tr ? '' : 'off'}">${ico('heart', '#ff5fa2')}</span>`).join('')}</div><p class="muted small" style="margin:4px 0 0">${bs.tamed ? `${esc(b.n)} wohnt schon bei dir im Stall.` : bs.tr >= 10 ? `${esc(b.n)} vertraut dir ganz und möchte mit dir nach Hause kommen!` : `Bei 10 Herzen kommt ${esc(b.n)} mit in deinen Stall. Ohne Zusammenstoß gibt es 2 Herzen.`}</p>${bs.tr >= 10 && !bs.tamed ? `<button class="btn mint wide" data-m="tame" style="margin-top:8px">${esc(b.n)} mitnehmen</button>` : ''}</div>`;
@@ -172,7 +174,7 @@ function finishSpecial() {
   }
   if (X.kind === 'tower') {
     if (win) {
-      const first = X.f > S.tower.best; if (first) S.tower.best = X.f; track('towerup'); if (first && X.f % 10 === 0) chron('tower' + X.f, `Sternenturm: Etage ${X.f} erreicht`, 'tower');
+      body += coinLine('luchs', coinFloor(X.f)); const first = X.f > S.tower.best; if (first) S.tower.best = X.f; track('towerup'); if (first && X.f % 10 === 0) chron('tower' + X.f, `Sternenturm: Etage ${X.f} erreicht`, 'tower');
       const tr = towerRewards(X.f), k = first ? 1 : .3, c2 = Math.round(tr.coins * k); S.coins += c2; lines.push([first ? 'Etagen-Belohnung' : 'Trainings-Belohnung', c2]); total += c2;
       const mg = {}; for (const m in tr.mats) { const v = addMat(m, tr.mats[m] * k); if (v) mg[m] = v; }
       if (Object.keys(mg).length) body += `<p class="center">${matTxt(mg, 'got')}</p>`;

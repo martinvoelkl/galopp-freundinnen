@@ -21,7 +21,7 @@ function dreamLine() {
 }
 
 // Hinweis vor dem Rennen: wie viele Rennen heute noch volle Münzen bringen
-function raceDayTxt() { const n = fullRacesLeft(); return `<p class="muted center small" style="margin:8px 0 0">${n ? `Heute noch ${n} Rennen mit vollen Münzen` : 'Für heute gibt es halbe Münzen. Sticker, Splitter und Erfahrung zählen voll.'}</p>`; }
+function raceDayTxt() { const n = fullRacesLeft(); return `<p class="muted center small" style="margin:8px 0 0">${n ? `Heute noch ${n} Rennen mit voller Belohnung` : `${esc(horseState().name)} ist heute schon viel gelaufen: ${dayMul() < .5 || raceDay().n === FRESH[1] ? 'ein Viertel' : 'die Hälfte'} an Münzen und Erfahrung. Sterne, Sticker und Bestzeiten zählen voll.`}</p>`; }
 
 // ---------- Auswahl im Shop ----------
 function dreamSel() {
@@ -53,16 +53,16 @@ function viewDream() {
 }
 function drawDreamPrev(c, w, h) {
   const id = dreamSel(); if (!id) return;
-  const t = G.t, it = ITEMS[id], eq = Object.assign({}, S.eq, { [it.slot]: id }), rar = {}; for (const k in eq) rar[k] = k === it.slot ? 4 : rarOf(eq[k]) || 1;
+  const t = G.t, it = ITEMS[id], eq = Object.assign({}, lookEq(), { [it.slot]: id }), rar = {}; for (const k in eq) rar[k] = k === it.slot ? 4 : lookR(eq[k]);
   const hs = horseState(), H = hs.foal ? HORSE.hafi : hs.def, near = SLOTS[it.slot].g === 'k', s = near ? Math.min(w / 120, h / 150) * 1.05 : Math.min(w * .8 / 125, h * .8 / 135);
   drawHorse(c, { x: w / 2 + (near ? 8 : -6) * s, y: h * (near ? 1.3 : .94), s: near ? s * 1.35 / (H.size || 1) : s, mode: 'stand', h: H, eq: gearFrom(eq, S.custom, rar), saddled: true, rider: { girl: meLook(), eq: clothFrom(eq, rar) }, t, noShadow: near ? 1 : 0, aura: 4, glow: near ? null : H.glow });
 }
 function dreamCelebrate(g) {
-  const it = ITEMS[g.id], lg = legOf(g.id, 4), eq = Object.assign({}, S.eq), near = SLOTS[it.slot].g === 'k', hs = horseState(), H = hs.foal ? HORSE.hafi : hs.def;
+  const it = ITEMS[g.id], lg = legOf(g.id, 4), eq = Object.assign({}, lookEq(), { [it.slot]: g.id }), near = SLOTS[it.slot].g === 'k', hs = horseState(), H = hs.foal ? HORSE.hafi : hs.def;
   SFX.win();
   modal(`<div class="center"><canvas class="dreamcv" width="640" height="440"></canvas><h2>Dein Traumstück!</h2><p style="margin:2px 0"><b class="f" style="font-size:20px">${esc(it.n)}</b> ${rarTag(4)}</p></div>
     <div class="stc" style="margin:8px 0">${chips(itemStats(g.id))}</div>${lg ? `<div class="legbox"><b>${ico('star', '#ffb300')} ${esc(lg.n)}</b><span>${esc(lg.d)}</span></div>` : ''}
-    <p class="muted center small" style="margin:8px 0 0">Schon angezogen!${S.dream.n ? ` ${splitter(S.dream.n)} hast du noch übrig.` : ''}</p>
+    <p class="muted center small" style="margin:8px 0 0">${isWorn(g.id) ? 'Schon angezogen!' : S.owned[g.id] ? `Es liegt im Schrank, bis dein Pferd Stufe ${itemLv(g.id)} hat.` : 'Dein Schrank ist voll, es wartet dort auf einen Platz.'}${S.dream.n ? ` ${splitter(S.dream.n)} hast du noch übrig.` : ''}</p>
     <div class="acts two"><button class="btn ghost" data-m="ok">Wie schön!</button><button class="btn sun" data-m="next">Nächstes aussuchen</button></div>`, {
     cls: 'r4', open: m => {
       const cv = m.querySelector('.dreamcv'), c = cv.getContext('2d'), t0 = performance.now();
@@ -121,7 +121,7 @@ function v23Welcome() {
       <p>${ico('dream')}<span><b>Traumstück:</b> Such dir im Shop ein Lieblingsteil aus und sammle Traumsplitter dafür. Dann bekommst du es legendär!</span></p>
       <p>${ico('sparkle')}<span><b>Legendäres leuchtet:</b> Jedes legendäre Teil strahlt jetzt selbst. Volle Sets haben eigene Effekte: Schneeflocken, Herzen, Blitze und mehr.</span></p>
       <p>${ico('gift')}<span><b>Freundschaftsstücke:</b> Jeden Monat zwei besondere Teile, die du nur verschenken kannst – und nur von ${f} bekommst.</span></p>
-      <p>${ico('coin')}<span><b>Münzen sind wertvoller:</b> Die ersten 10 Rennen am Tag bringen volle Münzen, danach die Hälfte. Legendäres ist seltener. Alles, was du schon hast, behältst du.</span></p>
+      <p>${ico('coin')}<span><b>Münzen sind wertvoller:</b> Die ersten Rennen am Tag bringen am meisten. Legendäres ist seltener. Alles, was du schon hast, behältst du.</span></p>
     </div><div class="warn ok" style="margin-top:10px">Zum Start gibt es 3 Traumsplitter!</div>
     <div class="acts two"><button class="btn ghost" data-m="ok">Später</button><button class="btn sun" data-m="go">Traumstück aussuchen</button></div>`, { on: k => { if (k === 'go') ACT.godream(); } });
 }

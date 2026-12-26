@@ -22,19 +22,20 @@ function dreamReady() { return !!S && !!S.dream.id && S.dream.n >= dreamNeed(S.d
 function claimDream() {
   if (!dreamReady()) return null;
   const id = S.dream.id, g = grantItem(id, 4); S.dream.n -= dreamNeed(id); S.dream.id = null; S.dream.got++;
-  S.eq[ITEMS[id].slot] = id; chron('dream' + S.dream.got, `Traumstück erfüllt: ${ITEMS[id].n}`, 'dream'); checkBadges(); save(); return g;
+  if (S.owned[id] && canWear(id)) S.eq[ITEMS[id].slot] = id; chron('dream' + S.dream.got, `Traumstück erfüllt: ${ITEMS[id].n}`, 'dream'); checkBadges(); save(); return g;
 }
 // Erstes besiegtes Bosspferd des Tages
 function dreamBoss() { const d = dayKey(); if (S.dream.boss === d) return 0; S.dream.boss = d; return addShard(DREAM_SRC.boss); }
 function dreamPublic() { return { dream: S.dream.id ? { id: S.dream.id, n: S.dream.n, need: dreamNeed(S.dream.id) } : null }; }
 
-// ---------- Rennen am Tag: die ersten bringen volle Münzen ----------
+// ---------- Rennen am Tag: die ersten bringen volle Belohnungen ----------
 function raceDay() { const d = dayKey(); if (!S.rd || S.rd.d !== d) S.rd = { d, n: 0 }; return S.rd; }
-function fullRacesLeft() { return Math.max(0, FULL_RACES - raceDay().n); }
-// zählt das Rennen mit und kürzt nach FULL_RACES auf die Hälfte
+function fullRacesLeft() { return Math.max(0, FRESH[0] - raceDay().n); }
+// zählt das Rennen mit und kürzt die Münzen, wenn heute schon viele Rennen gelaufen sind (dayMul gilt danach auch für Erfahrung und Material)
+const dayMul = () => freshMul(raceDay().n);
 function dayCoins(total, lines) {
-  const rd = raceDay(); rd.n++; if (rd.n <= FULL_RACES || total < 2) return total;
-  const cut = Math.floor(total / 2); lines.push([`Schon ${FULL_RACES} Rennen heute: halbe Münzen`, -cut]); return total - cut;
+  const rd = raceDay(); rd.n++; const m = dayMul(); if (m === 1 || total < 2) return total;
+  const cut = Math.floor(total * (1 - m)); lines.push([`Schon ${rd.n - 1} Rennen heute: ${m === .5 ? 'die Hälfte' : 'ein Viertel'}`, -cut]); return total - cut;
 }
 
 // ---------- Freundschaftsstücke ----------

@@ -95,8 +95,8 @@ function stickerDialog() {
 }
 function wishDialog() {
   const p = friendPub(), w = (p.wishes || []).filter(id => ITEMS[id]), f = NET.friend.name;
-  modal(`<h2>${esc(f)}s Wunschzettel</h2>${w.length ? w.map(id => `<div class="inbox-it"><span class="ic">${itemIco(ITEMS[id])}</span><div class="grow"><b>${esc(ITEMS[id].n)}</b><br><span class="muted small">${SLOTS[ITEMS[id].slot].n}</span></div><button class="btn sm" data-m="${id}" ${canPay(ITEMS[id].price, ITEMS[id].gems) ? '' : 'disabled'}>Schenken ${coinTxt(ITEMS[id].price, ITEMS[id].gems)}</button></div>`).join('') : `<p class="center">${esc(f)} hat noch nichts auf ihrem Wunschzettel.</p>`}`, {
-    on: id => { const it = ITEMS[id]; if (!it) return; if (it.gems && S.gems < it.gems) return toast('Dir fehlen Edelsteine.'); doSend('gift', { kind: 'item', id, label: it.n }, it.price, `${it.n} ist unterwegs – ${f} wird sich riesig freuen!`).then(ok => { if (ok && it.gems) { S.gems -= it.gems; save(); } }); }
+  modal(`<h2>${esc(f)}s Wunschzettel</h2>${w.length ? w.map(id => `<div class="inbox-it"><span class="ic">${itemIco(ITEMS[id])}</span><div class="grow"><b>${esc(ITEMS[id].n)}</b><br><span class="muted small">${SLOTS[ITEMS[id].slot].n}</span></div><button class="btn sm" data-m="${id}" ${canPay(priceOf(ITEMS[id]), ITEMS[id].gems) ? '' : 'disabled'}>Schenken ${coinTxt(priceOf(ITEMS[id]), ITEMS[id].gems)}</button></div>`).join('') : `<p class="center">${esc(f)} hat noch nichts auf ihrem Wunschzettel.</p>`}`, {
+    on: id => { const it = ITEMS[id]; if (!it) return; if (it.gems && S.gems < it.gems) return toast('Dir fehlen Edelsteine.'); doSend('gift', { kind: 'item', id, label: it.n }, priceOf(it), `${it.n} ist unterwegs – ${f} wird sich riesig freuen!`).then(ok => { if (ok && it.gems) { S.gems -= it.gems; save(); } }); }
   });
 }
 function visitDialog() {
@@ -129,19 +129,19 @@ function teamState(id) { const w = S.wk; if (w.team && !w.teamF) w.teamF = NET.f
 function claimTeam() {
   const f = NET.friend; if (!f) return; const tg = teamGoal(), tm = teamState(f.id);
   if (tm.got || (S.wk.prog[tg.k] || 0) + friendWk(f, tg.k) < tg.n) return;
-  S.wk.team = true; S.wk.teamF = Object.assign({}, S.wk.teamF, { [f.id]: 1 }); S.coins += tm.first ? 800 : 200; if (tm.first) { S.gems += 2; addHuf(HUF_SRC.team); track('team'); } const sid = grantRandomSticker({}); checkBadges(); save(); SFX.win();
-  modal(`<div class="center"><span class="ic big">${ico('trophy')}</span><h2>Team-Ziel geschafft!</h2><p>Du und ${esc(NET.friend.name)} seid ein super Team.</p><p><b>${tm.first ? '+800 Münzen · +2 Edelsteine' : '+200 Münzen'}</b></p><img alt="" src="${stickerImg(sid)}" style="width:96px;border-radius:12px"></div><div class="acts"><button class="btn" data-m="ok">Juhu!</button></div>`);
+  S.wk.team = true; S.wk.teamF = Object.assign({}, S.wk.teamF, { [f.id]: 1 }); S.coins += tm.first ? 800 : 200; if (tm.first) { S.gems += 2; addHuf(HUF_SRC.team); track('team'); } const fx3 = tm.first ? coinFox('team') : 0; const sid = grantRandomSticker({}); checkBadges(); save(); SFX.win();
+  modal(`<div class="center"><span class="ic big">${ico('trophy')}</span><h2>Team-Ziel geschafft!</h2><p>Du und ${esc(NET.friend.name)} seid ein super Team.</p><p><b>${tm.first ? '+800 Münzen · +2 Edelsteine' : '+200 Münzen'}</b></p>${coinLine('fuchs', fx3)}<img alt="" src="${stickerImg(sid)}" style="width:96px;border-radius:12px"></div><div class="acts"><button class="btn" data-m="ok">Juhu!</button></div>`);
   rerender();
 }
 
 // ---------- Tauschbörse ----------
-function tradeable(id) { const it = ITEMS[id]; return it && (it.price > 0 || it.uniq) && it.src !== 'bond' && !it.ev && id !== 'dC'; }
+function tradeable(id) { const it = ITEMS[id]; return it && (it.price > 0 || it.uniq) && !fixedItem(id) && !it.ev; }
 async function tradeDialog() {
   const F = NET.friend, f = F.name, p = friendPub(), T = { give: { mats: {}, item: null }, want: { mats: {}, item: null } };
   let open = { mine: [], forMe: [] };
   try { open = await api('GET', '/api/trades'); open.mine = open.mine.filter(t => t.to === F.id); open.forMe = open.forMe.filter(t => t.from === F.id); } catch (e) { }
-  const myItems = Object.keys(S.owned).filter(id => tradeable(id) && !Object.values(S.eq).includes(id)).sort((a, b) => rarOf(b) - rarOf(a));
-  const frItems = Object.keys(p.own || {}).filter(id => tradeable(id) && (!S.owned[id] || rarOf(id) < p.own[id])).sort((a, b) => p.own[b] - p.own[a]);
+  const myItems = [...new Set([...Object.keys(S.owned), ...Object.keys(S.truhe), ...S.wait.map(x => x.id)])].filter(id => tradeable(id) && !isWorn(id)).sort((a, b) => rarOf(b) - rarOf(a));
+  const frItems = Object.keys(p.own || {}).filter(id => tradeable(id) && rarOf(id) < p.own[id]).sort((a, b) => p.own[b] - p.own[a]);
   const step = k => k === 'staub' ? 10 : 1;
   const side = (key, items, rar) => `<div class="tside"><div class="tmats">${MATS.map(m => { const v = T[key].mats[m.id] || 0, max = key === 'give' ? (S.mat[m.id] || 0) : 999; return `<div class="tm ${v ? 'on' : ''}"><span class="ic sm">${ico(m.id)}</span><span class="grow small">${esc(m.n)}${key === 'give' ? ` <span class="muted">(${fmt(S.mat[m.id] || 0)})</span>` : ''}</span><button class="btn ghost sm" data-m="${key}:${m.id}:-" ${v ? '' : 'disabled'}>−</button><b>${v}</b><button class="btn ghost sm" data-m="${key}:${m.id}:+" ${v + step(m.id) <= max ? '' : 'disabled'}>+</button></div>`; }).join('')}</div>
     ${items.length ? `<div class="titems">${items.slice(0, 40).map(id => `<button class="ti ${T[key].item && T[key].item.id === id ? 'on' : ''} r${rar(id)}" data-m="${key}:item:${id}" title="${esc(ITEMS[id].n)}">${itemIco(ITEMS[id])}</button>`).join('')}</div>${T[key].item ? `<p class="small center" style="margin:4px 0 0">${esc(ITEMS[T[key].item.id].n)} ${rarTag(T[key].item.r)}</p>` : ''}` : `<p class="muted small">${key === 'give' ? 'Keine Sachen zum Tauschen (angezogene Sachen bleiben bei dir).' : `${esc(f)} hat nichts, was dir fehlt.`}</p>`}</div>`;

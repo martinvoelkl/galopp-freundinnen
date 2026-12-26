@@ -28,7 +28,7 @@ const AFFIX = [
   { k: 'gem', n: v => `+${v} % Edelsteine`, v: [4, 6, 10, 14, 20] },
   { k: 'mat', n: v => `+${v} % Materialien`, v: [4, 6, 10, 14, 20] },
   { k: 'season', n: v => `+${v} % Saisonpunkte`, v: [2, 3, 5, 7, 9] },
-  { k: 'st', n: (v, s) => `+${v} ${STAT_N[s]}`, v: [1, 2, 3, 5, 7] }
+  { k: 'st', n: (v, s) => `+${String(v).replace('.', ',')} ${STAT_N[s]}`, v: [.3, .5, .8, 1.1, 1.5] }
 ];
 // Legendäre Effekte (m = 1 bei Legendär, 1,6 bei Mythisch)
 const LEGFX = {
@@ -39,12 +39,12 @@ const LEGFX = {
   goldhuf: { n: 'Goldhuf', d: m => `Jede 10. Münze ist ${m > 1 ? 'fünf' : 'drei'}mal so viel wert` },
   zeitfee: { n: 'Zeitfee', d: m => `Power-Ups halten ${Math.round(50 * m)} % länger` },
   herzschlag: { n: 'Herzschlag', d: m => `+${m > 1 ? 2 : 1} Herz` },
-  sturm: { n: 'Sturmlauf', d: m => `Turbo braucht ${Math.round(30 * m)} % weniger Ausdauer` },
+  sturm: { n: 'Sturmlauf', d: m => `Turbo braucht ${Math.round(15 * m)} % weniger Ausdauer` },
   funkenregen: { n: 'Funkenregen', d: m => `+${Math.round(25 * m)} % Boss-Schaden` },
   schatzsucher: { n: 'Schatzsucherin', d: m => `+${Math.round(30 * m)} % Beute-Glück` },
   kristall: { n: 'Kristallherz', d: m => `Edelsteine ${m > 1 ? 'dreimal' : 'doppelt'} so oft` },
   blitzstart: { n: 'Blitzstart', d: m => `Start mit ${Math.round(5 * m)} Sekunden Turbo` },
-  quelle: { n: 'Quellwasser', d: m => `Im Schritt und Trab ${m > 1 ? 'dreifache' : 'doppelte'} Erholung` },
+  quelle: { n: 'Quellwasser', d: m => `Im Schritt und Trab ${m > 1 ? 'doppelte' : 'anderthalbfache'} Erholung` },
   schutzengel: { n: 'Schutzengel', d: () => 'Jedes Rennen startet mit Glitzer-Schild' },
   regenbogen: { n: 'Regenbogenbrücke', d: m => `Jedes übersprungene Hindernis bringt ${Math.round(3 * m)} Münzen` },
   freundschaft: { n: 'Freundschaftsband', d: m => `Freundschafts-Bonus ${m > 1 ? 'dreifach' : 'doppelt'}` }
@@ -175,25 +175,25 @@ const CHESTS = {
 };
 
 // ---------- Schmiede ----------
-function upgradeCostOf(r, up) { return { staub: 6 * (up + 1) * r, coins: 120 * (up + 1) * r }; }
+function upgradeCostOf(r, up) { return { staub: 9 * (up + 1) * r, coins: 200 * (up + 1) * r }; }
 const REFINE = [null, null, { mond: 1, staub: 30 }, { mond: 2, staub: 60, perle: 2 }, { mond: 14, faden: 16, einhorn: 10 }, { mond: 20, einhorn: 16, phoenix: 3 }];
 function rerollCostOf(r) { return { faden: r - 1, staub: 15 * r }; }
 const ENCH = [
   { id: 'funkel', n: 'Funkelzauber', d: '+4 % Münzen', b: { coin: 4 }, lvl: 1, cost: { perle: 2 } },
-  { id: 'flink', n: 'Flinkzauber', d: '+3 Tempo', b: { st: 'T3' }, lvl: 1, cost: { perle: 2 } },
-  { id: 'feder', n: 'Federzauber', d: '+3 Sprungkraft', b: { st: 'S3' }, lvl: 2, cost: { perle: 2 } },
-  { id: 'atem', n: 'Atemzauber', d: '+3 Ausdauer', b: { st: 'A3' }, lvl: 2, cost: { perle: 2 } },
-  { id: 'schild', n: 'Schildzauber', d: '+3 Schutz', b: { st: 'P3' }, lvl: 3, cost: { perle: 3 } },
-  { id: 'klee', n: 'Kleezauber', d: '+3 Glück', b: { st: 'G3' }, lvl: 3, cost: { perle: 3 } },
+  { id: 'flink', n: 'Flinkzauber', d: '+2 Tempo', b: { st: 'T2' }, lvl: 1, cost: { perle: 2 } },
+  { id: 'feder', n: 'Federzauber', d: '+2 Sprungkraft', b: { st: 'S2' }, lvl: 2, cost: { perle: 2 } },
+  { id: 'atem', n: 'Atemzauber', d: '+2 Ausdauer', b: { st: 'A2' }, lvl: 2, cost: { perle: 2 } },
+  { id: 'schild', n: 'Schildzauber', d: '+2 Schutz', b: { st: 'P2' }, lvl: 3, cost: { perle: 3 } },
+  { id: 'klee', n: 'Kleezauber', d: '+2 Glück', b: { st: 'G2' }, lvl: 3, cost: { perle: 3 } },
   { id: 'schatz', n: 'Schatzzauber', d: '+8 % Beute-Glück', b: { loot: 8 }, lvl: 4, cost: { perle: 4, faden: 1 } },
   { id: 'stern', n: 'Sternzauber', d: '+8 % Boss-Schaden', b: { boss: 8 }, lvl: 5, cost: { perle: 4, faden: 1 } },
   { id: 'weise', n: 'Weisheitszauber', d: '+10 % Pferde-Erfahrung', b: { xp: 10 }, lvl: 6, cost: { perle: 5, mond: 1 } },
   { id: 'sammel', n: 'Sammelzauber', d: '+10 % Materialien', b: { mat: 10 }, lvl: 7, cost: { perle: 5, mond: 1 } },
   { id: 'saison', n: 'Saisonzauber', d: '+6 % Saisonpunkte', b: { season: 6 }, lvl: 8, cost: { perle: 6, faden: 2 } },
-  { id: 'regenb', n: 'Regenbogenzauber', d: '+2 auf alle Werte', b: { st: 'ALL2' }, lvl: 10, cost: { perle: 8, faden: 3, einhorn: 1 } }
+  { id: 'regenb', n: 'Regenbogenzauber', d: '+1 auf alle Werte', b: { st: 'ALL1' }, lvl: 10, cost: { perle: 8, faden: 3, einhorn: 1 } }
 ];
 const ENCHANT = Object.fromEntries(ENCH.map(e => [e.id, e]));
-const ENCH_MUL = 3; // so viel mehr Perlen als früher kostet der erste Zauber jeder Art
+const ENCH_MUL = 12; // so viel mehr Perlen als früher kostet der erste Zauber jeder Art
 
 // ---------- Berufe & Werkstatt ----------
 const PROFS = [
@@ -243,8 +243,8 @@ const RECIPES = [
 // ---------- Talente (jedes Pferd hat eigene Punkte) ----------
 const TALENTS = [
   { id: 'wind', n: 'Wind', col: '#e8457a', d: 'Schneller laufen', nodes: [
-    { id: 'w1', n: 'Leichtfuß', max: 5, tier: 0, d: r => `+${r * 2} Tempo`, fx: { st: 'T2' } },
-    { id: 'w2', n: 'Langer Atem', max: 5, tier: 0, d: r => `+${r * 2} Ausdauer`, fx: { st: 'A2' } },
+    { id: 'w1', n: 'Leichtfuß', max: 5, tier: 0, d: r => `+${String(r / 2).replace('.', ',')} Tempo`, fx: { st: 'T.5' } },
+    { id: 'w2', n: 'Langer Atem', max: 5, tier: 0, d: r => `+${String(r / 2).replace('.', ',')} Ausdauer`, fx: { st: 'A.5' } },
     { id: 'w3', n: 'Turbo-Lunge', max: 3, tier: 1, d: r => `Turbo braucht ${r * 6} % weniger Ausdauer`, fx: { turboSave: .06 } },
     { id: 'w4', n: 'Windschatten', max: 3, tier: 1, d: r => `+${r * 4} % Tempo, wenn jemand vor dir läuft`, fx: { draft: .04 } },
     { id: 'w5', n: 'Startsprint', max: 2, tier: 2, d: r => `Start mit ${r * 2} Sekunden Turbo`, fx: { startTurbo: 2 } },
@@ -252,8 +252,8 @@ const TALENTS = [
     { id: 'w7', n: 'Sturmläuferin', max: 1, tier: 3, d: () => 'Im Turbo +8 % Tempo und ein Windschweif', fx: { turboSpd: .08 } }
   ] },
   { id: 'feder', n: 'Feder', col: '#7b61ff', d: 'Springen und Schutz', nodes: [
-    { id: 'f1', n: 'Sprungfeder', max: 5, tier: 0, d: r => `+${r * 2} Sprungkraft`, fx: { st: 'S2' } },
-    { id: 'f2', n: 'Dickes Fell', max: 5, tier: 0, d: r => `+${r * 2} Schutz`, fx: { st: 'P2' } },
+    { id: 'f1', n: 'Sprungfeder', max: 5, tier: 0, d: r => `+${String(r / 2).replace('.', ',')} Sprungkraft`, fx: { st: 'S.5' } },
+    { id: 'f2', n: 'Dickes Fell', max: 5, tier: 0, d: r => `+${String(r / 2).replace('.', ',')} Schutz`, fx: { st: 'P.5' } },
     { id: 'f3', n: 'Sanfte Landung', max: 3, tier: 1, d: r => `Zusammenstöße bremsen ${r * 12} % weniger`, fx: { stumble: .12 } },
     { id: 'f4', n: 'Schwebesprung', max: 3, tier: 1, d: r => `Sprünge ${r * 5} % höher`, fx: { jumpH: .05 } },
     { id: 'f5', n: 'Extra-Herz', max: 1, tier: 2, d: () => '+1 Herz', fx: { heart: 1 } },
@@ -261,7 +261,7 @@ const TALENTS = [
     { id: 'f7', n: 'Pegasus-Herz', max: 1, tier: 3, d: () => 'Ein zusätzlicher Sprung in der Luft', fx: { airJ: 1 } }
   ] },
   { id: 'glueck', n: 'Glück', col: '#e59a00', d: 'Münzen und Beute', nodes: [
-    { id: 'g1', n: 'Glückspilz', max: 5, tier: 0, d: r => `+${r * 2} Glück`, fx: { st: 'G2' } },
+    { id: 'g1', n: 'Glückspilz', max: 5, tier: 0, d: r => `+${String(r / 2).replace('.', ',')} Glück`, fx: { st: 'G.5' } },
     { id: 'g2', n: 'Münzspürnase', max: 5, tier: 0, d: r => `+${r * 3} % Münzen`, fx: { coin: 3 } },
     { id: 'g3', n: 'Schatzauge', max: 3, tier: 1, d: r => `+${r * 8} % Beute-Glück`, fx: { loot: 8 } },
     { id: 'g4', n: 'Edelstein-Nase', max: 3, tier: 1, d: r => `Edelsteine ${r * 20} % öfter`, fx: { gem: 20 } },
@@ -272,7 +272,9 @@ const TALENTS = [
 ];
 const TNODE = {}; TALENTS.forEach(t => t.nodes.forEach(n => { n.tree = t.id; TNODE[n.id] = n; }));
 const HORSE_MAX_LVL = 50, MAX_ASC = 5;
-function xpNeed(l) { return 150 * l; } // bei 15 Rennen am Tag: Stufe 10 nach etwa einer Woche, 20 nach einem Monat, 50 nach einem halben Jahr
+// Talente, die Werte geben, gehen Schritt für Schritt: Stufe 1 sofort, jede weitere fünf Pferdestufen später
+const talentLv = (n, r) => n.fx.st ? 1 + (r - 1) * 5 : 1;
+function xpNeed(l) { return Math.round(150 * l + 2.5 * l * l); } // bei 15 Rennen am Tag: Stufe 10 nach etwa einer Woche, 20 nach gut einem Monat, 50 nach über einem halben Jahr
 
 // ---------- Heldenstufe (Schwierigkeit) ----------
 const HERO_MAX = 10;

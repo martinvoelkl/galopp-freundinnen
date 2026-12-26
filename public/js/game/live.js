@@ -20,7 +20,7 @@ function liveSpec(o) {
 // Beide bekommen dieselben Werte. Pferd, Kleidung und Hufspuren sieht man, sie bringen hier aber keinen Vorteil.
 function livePar(mode, D, P0) {
   return {
-    spd: 1.04 + .22 * D, stMax: 150, drain: .8, regen: 1.15, jumpH: 94 + 30 * D, coin: 1, hearts: mode === 'duell' ? 0 : 3, stumble: .6, gemC: 1, airJ: 1,
+    spd: 1.04 + .22 * D, stMax: 130, drain: 1, regen: 1.15, jumpH: 94 + 30 * D, coin: 1, hearts: mode === 'duell' ? 0 : 3, stumble: .6, gemC: 1, airJ: 1,
     startTurbo: 0, startShield: false, startMagnet: false, draft: mode === 'duell' ? .06 : 0, bossB: 1, hero: 0, friendCoin: 0, carrotHelp: false, magR: 0, goldhuf: 0, hopCoins: 0, starTrail: 0,
     turboSpd: 0, turboSave: 0, exhRec: 0, phoenix: 0, pumul: 1, pud: 0, shieldPlus: 0, quelle: 1, legs: {}, md: { k: 'happy', n: '', m: 1 }, trail: P0.trail, aura: P0.aura, setFx: P0.setFx, s: P0.s, gs: P0.gs
   };

@@ -57,6 +57,8 @@ badgeSet('letters', 'Freundschaft', 'letters', [1, 10, 50], v => v === 1 ? 'Erst
 for (let i = 1; i <= 10; i++) BADGES.push({ id: 'friend_' + i, cat: 'Freundschaft', key: 'flevel', v: i, n: `Freundschaft Stufe ${i}`, ico: 'heart', rw: { coins: 150 * i } });
 badgeSet('brush', 'Pflege', 'brush', [10, 50, 200], v => `${v}-mal blitzsauber gestriegelt`, 'brush');
 badgeSet('feed', 'Pflege', 'feed', [10, 50, 200], v => `${v}-mal gefüttert`, 'hay');
+badgeSet('ruest', 'Große Rüstungen', 'bigParts', [1, 6, 12, 24, 48], v => v === 1 ? 'Erstes Teil einer großen Rüstung' : `${v} Teile der großen Rüstungen`, 'shield', i => ({ gems: 2 + i * 2 }));
+badgeSet('ruestv', 'Große Rüstungen', 'bigFull', [1, 2, 3, 4], v => v === 1 ? 'Eine ganze große Rüstung' : `${v} ganze große Rüstungen`, 'crown', i => ({ gems: 10 + i * 5 }));
 badgeSet('items', 'Shop', 'items', [10, 25, 50, 100], v => `${v} Sachen gesammelt`, 'bag');
 badgeSet('built', 'Park', 'built', [3, 7, 14], v => `${v} Gebäude gebaut`, 'park');
 badgeSet('maxed', 'Park', 'maxed', [1, 5, 14], v => `${v} Gebäude voll ausgebaut`, 'park');

@@ -12,7 +12,7 @@ const DREAM_HOW = [
 ];
 const LEG_DAYS = 10; // so viele Tage, bis legendäre Funde wieder voll wahrscheinlich sind
 const TOP_PRICE = 30000; // ab hier ist ein Shop-Teil ein Spitzenstück: nicht in Truhen, nur kaufen, geschenkt bekommen oder als Traumstück
-const DREAM_NEED = { klein: 15, gross: 22, einzel: 28 }, SHARD_PRICE = 300;
+const DREAM_NEED = { klein: 30, gross: 44, einzel: 56 }, SHARD_PRICE = 300;
 
 // Freundschaftsstücke: kann man nicht selbst kaufen, nur geschenkt bekommen. Jeden Monat zwei andere, jedes Jahr wieder.
 // [Platz, id, Name, Werte, Farbe 1, Farbe 2, Muster, legendärer Effekt] – erstes Teil episch, zweites legendär

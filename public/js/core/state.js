@@ -2,7 +2,7 @@
 // ===================== Spielstand & Spiellogik =====================
 let S = null;
 function newHorseState(id, def, name) {
-  return { id, name: name || (def.market && HORSE[def.market] ? HORSE[def.market].n : 'Fohlen'), def, care: { futter: 85, wasser: 85, sauber: 70, hufe: 80, liebe: 75 }, saddled: false, tr: { tempo: 0, ausdauer: 0, sprung: 0, glueck: 0 }, t: now(), dirt: null, bond: 0, lvl: 1, xp: 0, tal: {}, asc: 0 };
+  return { id, name: name || (def.market && HORSE[def.market] ? HORSE[def.market].n : 'Fohlen'), def, care: { futter: 85, wasser: 85, sauber: 70, hufe: 80, liebe: 75 }, saddled: false, tr: { tempo: 0, ausdauer: 0, sprung: 0, glueck: 0 }, t: now(), dirt: null, bond: 0, lvl: 1, xp: 0, tal: {}, asc: 0, trip: {}, sch: 0, gab: [] };
 }
 function newSave(name, girl, avatar, hname) {
   const s = {
@@ -20,20 +20,20 @@ function newSave(name, girl, avatar, hname) {
     seen: { stories: {}, events: {} }, tut: {}, set: { sound: true, music: true }
   };
   s.horses.h1 = newHorseState('h1', defFromMarket(HORSE.hafi), hname || 'Honig');
-  return rpgNormalize(s);
+  return gear3Normalize(rpgNormalize(s));
 }
 function normalizeSave(o) {
   const d = newSave(o.player ? o.player.name : 'Leni', o.player ? o.player.girl : 'leni', (o.player && o.player.avatar) || Object.assign({}, GIRLS.leni));
-  for (const k in d) if (o[k] == null) o[k] = d[k];
+  const g3 = o.g3; for (const k in d) if (o[k] == null) o[k] = d[k]; o.g3 = g3; // 3.1 rechnet alte Spielstände genau einmal um
   for (const k of ['st', 'mis', 'wk', 'league', 'streak', 'advent', 'seen', 'fr', 'pu', 'set']) o[k] = Object.assign({}, d[k], o[k]);
   for (const k in START_EQ) if (!ITEMS[o.eq[k]]) o.eq[k] = START_EQ[k];
   if (!o.horses[o.active]) o.active = Object.keys(o.horses)[0];
-  return rpgNormalize(o);
+  return gear3Normalize(rpgNormalize(o));
 }
 function save() { if (!S) return; S.updated = now(); lsSet('gf-save', S); queueSync(); }
 const horseState = id => S.horses[id || S.active];
 const horseDef = id => S.horses[id || S.active].def;
-function meLook() { const j = ITEMS[S.eq.jacke] || ITEMS.j1; return Object.assign({ n: S.player.name }, S.player.avatar, { top: j.c1, jfx: j.fx }); }
+function meLook() { const j = ITEMS[lookEq().jacke] || ITEMS.j1; return Object.assign({ n: S.player.name }, S.player.avatar, { top: j.c1, jfx: j.fx }); }
 function lookFromPublic(p) { const a = (p && p.avatar) || GIRLS.lucie; return Object.assign({ n: p ? p.name : 'Freundin' }, a, { top: p && p.eq && ITEMS[p.eq.jacke] ? ITEMS[p.eq.jacke].c1 : a.top || '#22a596', jfx: p && p.eq && ITEMS[p.eq.jacke] ? ITEMS[p.eq.jacke].fx : '' }); }
 function capacity() { return (S.park.stall || 1) + 1; }
 function ownedCount() { return Object.values(S.horses).filter(h => !h.gift).length; }
@@ -42,15 +42,15 @@ function adultIds() { return Object.keys(S.horses).filter(id => !S.horses[id].fo
 // ---------- Ausrüstung ----------
 function itemFor(id, custom) { const it = ITEMS[id]; if (id === 'dC') { const c = custom || S.custom || { c1: '#ff6fa8', c2: '#ffffff', pat: 'dots' }; return Object.assign({}, it, { c1: c.c1, c2: c.c2, custom: c }); } return it; }
 // rar: Seltenheit je Platz (bei der Freundin aus dem öffentlichen Profil), sonst die eigene
-function rarFor(id, k, rar) { return rar ? (rar[k] || 1) : ((S && S.owned[id]) || 1); }
+function rarFor(id, k, rar) { return rar ? (rar[k] || 1) : lookR(id); }
 function gearFrom(eq, custom, rar) { const o = {}; ['sattel', 'trense', 'pad', 'wraps', 'shoe', 'mane'].forEach(k => { const id = ITEMS[eq[k]] ? eq[k] : START_EQ[k]; o[k] = itemR(id, rarFor(id, k, rar), custom); }); return o; }
 function clothFrom(eq, rar) { const o = {}; ['helm', 'jacke', 'hose', 'stiefel', 'hand', 'acc'].forEach(k => { const id = ITEMS[eq[k]] ? eq[k] : START_EQ[k]; o[k] = itemR(id, rarFor(id, k, rar)); }); return o; }
-const gearEq = () => gearFrom(S.eq), clothEq = () => clothFrom(S.eq);
+const gearEq = () => gearFrom(lookEq()), clothEq = () => clothFrom(lookEq());
 function activeSets(eq) {
-  const worn = new Set(Object.values(eq || S.eq));
+  const worn = new Set(Object.values(eq || eqOn(S.eq, horseState())));
   return SETS.map(s => ({ s, n: s.items.filter(i => worn.has(i)).length })).filter(x => x.n >= 3 || (x.n === x.s.items.length && x.n >= 3)).map(x => Object.assign(x, { full: x.n === x.s.items.length }));
 }
-function setsOwnedFull() { return SETS.filter(s => s.items.every(i => S.owned[i])).length; }
+function setsOwnedFull() { return SETS.filter(s => s.items.every(i => S.looks[i])).length; }
 
 // ---------- Pflege ----------
 function decayAll() {
@@ -69,39 +69,43 @@ function decayAll() {
 function careAvg(h) { const c = h.care; return (c.futter + c.wasser + c.sauber + c.hufe + c.liebe) / 5; }
 function moodOf(h) {
   const a = careAvg(h), mn = Math.min(...Object.values(h.care));
-  if (a >= 78 && mn >= 45) return { k: 'happy', n: 'Super glücklich', m: 1.15, col: '#22a596', d: '+15 % auf alle Werte' };
-  if (a >= 50 && mn >= 18) return { k: 'ok', n: 'Zufrieden', m: 1, col: '#d99400', d: 'normale Leistung' };
-  if (a >= 28) return { k: 'grumpy', n: 'Mürrisch', m: .85, col: '#e8457a', d: '−15 % auf alle Werte' };
-  return { k: 'angry', n: 'Richtig sauer', m: .7, col: '#b92d5c', d: '−30 % auf alle Werte' };
+  if (a >= 78 && mn >= 45) return { k: 'happy', n: 'Super glücklich', m: 1.05, col: '#22a596', d: '+5 % auf alle Werte' };
+  if ((a >= 50 && mn >= 18) || hasGabe(h, 'froh')) return { k: 'ok', n: 'Zufrieden', m: 1, col: '#d99400', d: 'normale Leistung' };
+  if (a >= 28) return { k: 'grumpy', n: 'Mürrisch', m: .95, col: '#e8457a', d: '−5 % auf alle Werte' };
+  return { k: 'angry', n: 'Richtig sauer', m: .88, col: '#b92d5c', d: '−12 % auf alle Werte' };
 }
 function careBoost(h) { return h.def.perk === 'care' ? 1.2 : 1; }
 function addCare(h, k, v) { const b = h.care[k]; h.care[k] = clamp(h.care[k] + v * careBoost(h) * blitzCareMul(v), 0, 100); return h.care[k] - b; }
 function bondLevel(h) { let l = 0; while (l < 10 && h.bond >= BOND[l + 1]) l++; return l; }
-function addBond(h, n) { const b = bondLevel(h); h.bond = (h.bond || 0) + n; const a = bondLevel(h); if (a > b) { const tr = TRICKS.find(t => t.lvl === a); toast(tr ? `${h.name} hat einen neuen Trick gelernt: ${tr.n}!` : `Eure Bindung ist gewachsen: Stufe ${a}!`); } }
+function addBond(h, n) { const b = bondLevel(h); h.bond = (h.bond || 0) + n * (hasGabe(h, 'kuschel') ? 1.25 : 1); const a = bondLevel(h); if (a > b) { const tr = TRICKS.find(t => t.lvl === a); toast(tr ? `${h.name} hat einen neuen Trick gelernt: ${tr.n}!` : `Eure Bindung ist gewachsen: Stufe ${a}!`); } }
 function tricksOf(h) { return TRICKS.filter(t => t.lvl <= bondLevel(h)); }
 
 // ---------- Werte ----------
 function statsFor(hid, eqo) {
-  const def = horseDef(hid), hs = S.horses[hid], eq = eqo || S.eq, pk = S.park, o = {};
-  STATS.forEach(k => o[k] = def.st[k] || 0);
-  for (const k in hs.tr) o[k] += hs.tr[k] * 2;
-  const gm = 1 + (pk.sattelk || 0) * .08;
-  for (const sl in eq) { if (!ITEMS[eq[sl]]) continue; const ist = itemStats(eq[sl]), mul = SLOTS[sl].g === 'p' ? gm : 1; for (const k in ist) o[k] += ist[k] * mul; }
-  activeSets(eq).forEach(x => { const b = st(x.full ? x.s.bf : x.s.b3); for (const k in b) o[k] += b[k]; });
-  o.sprung += (pk.spring || 0) * 2; o.tempo += (pk.bahn || 0) * 2; o.ausdauer += (pk.halle || 0) * 2; o.schutz += (pk.schmied || 0) * 2; o.glueck += (pk.brunnen || 0) * 2;
-  const bl = Math.floor(bondLevel(hs) / 2); STATS.forEach(k => o[k] += bl);
-  const tf = talentFx(hs); for (const k in tf.st) o[k] += tf.st[k];
-  const lb = ((hs.lvl || 1) - 1) * .25, am = 1 + (hs.asc || 0) * .08; STATS.forEach(k => o[k] = (o[k] + lb) * am);
-  const md = moodOf(hs), v = {}; STATS.forEach(k => v[k] = Math.round(o[k] * md.m));
+  const def = horseDef(hid), hs = S.horses[hid], eq = eqOn(eqo || S.eq, hs), pk = S.park, o = {}, seen = {};
+  const add = (b, m) => { for (const k in b) o[k] += b[k] * (m || 1); };
+  STATS.forEach(k => o[k] = (def.st[k] || 0) * SCALE.horse);
+  add(hs.tr, SCALE.train);
+  const gm = 1 + (pk.sattelk || 0) * .03;
+  for (const sl in eq) { add(itemStats(eq[sl], 0, true), SLOTS[sl].g === 'p' ? gm : 1); const e = S.ench[eq[sl]]; if (e && !seen[e]) { seen[e] = 1; if (ENCHANT[e] && ENCHANT[e].b.st) add(st(ENCHANT[e].b.st)); } } // jeder Zauber zählt einmal
+  activeSets(eq).forEach(x => add(st(x.full ? x.s.bf : x.s.b3), SCALE.set));
+  add(bigBonus(eq).st);
+  add({ sprung: pk.spring || 0, tempo: pk.bahn || 0, ausdauer: pk.halle || 0, schutz: pk.schmied || 0, glueck: pk.brunnen || 0 }, SCALE.park);
+  add(talentFx(hs).st);
+  const lb = bondLevel(hs) * SCALE.bond + ((hs.lvl || 1) - 1) * SCALE.level, am = 1 + (hs.asc || 0) * SCALE.asc; STATS.forEach(k => o[k] = (o[k] + lb) * am);
+  const md = moodOf(hs), v = {}; STATS.forEach(k => v[k] = Math.round(o[k] * md.m * 10) / 10);
   return { base: o, v, md };
 }
+// Von Werten (0 bis 100) zu dem, was auf der Bahn passiert. Am Anfang wirkt jeder Punkt etwas stärker als am Ende.
+const curve = (v, e, b, c) => { v = Math.max(0, v); return Math.pow(v / GOAL, e) - (b ? b * Math.exp(-v / c) - b * (v ? 0 : 1) : 0); }; // b, c: ganz am Anfang etwas sanfter
+// Turbo ist etwas Besonderes: am Stück 6 Sekunden am Anfang und knapp 13 mit Ausdauer 100, danach muss sich das Pferd erholen
+const paceStats = (tempo, ausdauer) => { const a = Math.max(0, curve(ausdauer, .5, .1, 8)); return { spd: 1 + .98 * Math.max(.04, curve(tempo, .35, .3, 8)), stMax: 100 + 50 * a, drain: Math.max(.8, 1.3 - .45 * a), regen: 1 }; };
 function raceParams(hid, w, X) {
   const S0 = statsFor(hid), s = S0.v, def = horseDef(hid);
-  const p = {
-    spd: 1 + softcap(s.tempo, 60, 45) * .0085, stMax: 100 + s.ausdauer * 2.5, drain: Math.max(.36, 1 - s.ausdauer * .008), jumpH: 72 + softcap(s.sprung, 50, 18) * 1.6,
-    coin: 1 + s.glueck * .012, hearts: Math.min(8, 3 + Math.floor(s.schutz / 10)), stumble: Math.max(.22, .75 - s.schutz * .007),
-    gemC: 1, regen: 1, airJ: 0, startTurbo: 0, startShield: false, startMagnet: false, teamMul: 1, s, md: S0.md
-  };
+  const p = Object.assign(paceStats(s.tempo, s.ausdauer), {
+    jumpH: 72 + 115 * Math.max(0, curve(s.sprung, .5, .1, 8)), coin: 1 + s.glueck * .016, hearts: Math.min(8, 3 + Math.floor(10 * curve(s.schutz, .7))), stumble: Math.max(.22, .75 - .53 * curve(s.schutz, .6)),
+    gemC: 1, airJ: 0, startTurbo: 0, startShield: false, startMagnet: false, teamMul: 1, s, md: S0.md
+  });
   switch (def.perk) {
     case 'coin15': p.coin *= 1.15; break;
     case 'tolt': p.regen = 2; if (w.snow) p.spd *= 1.1; break;
@@ -116,13 +120,13 @@ function raceParams(hid, w, X) {
     case 'magic': p.startShield = true; p.startMagnet = true; break;
     case 'team': p.teamMul = 2; break;
   }
-  if (S.eq.pad === 'd6') p.airJ = Math.max(p.airJ, 1);
+  if (S.eq.pad === 'd6' && canWear('d6', S.horses[hid])) p.airJ = Math.max(p.airJ, 1);
   activeSets().forEach(x => { if (x.full) p.coin *= 1 + x.s.coin; });
   const bf = bestFriend(), fl = bf ? friendLevel(bf.xp) : 0; // die engste Freundschaft zählt
   p.friendCoin = fl * .03 * p.teamMul; p.carrotHelp = fl >= 2; if (fl >= 5) p.startShield = true; if (fl >= 8) p.startMagnet = true;
   if (S.buff) p.coin *= 1 + S.buff.v;
   if (S.boost) { p.startShield = true; p.startMagnet = true; }
-  return blitzParams(rpgParams(p, hid, w, X), X);
+  return blitzParams(gabenParams(rpgParams(p, hid, w, X), S.horses[hid], w, X), X);
 }
 
 // ---------- Fohlenzucht ----------
@@ -130,11 +134,11 @@ function foalDuration() { return CFG.foalHours * 3600e3 / (1 + (S.park.paddock |
 function foalProgress(h) { if (!h.foal) return 1; return clamp((now() - h.born + (h.boost || 0)) / foalDuration(), 0, 1); }
 function foalStage(h) { const p = foalProgress(h); let n = FOAL_STAGES[0][1]; FOAL_STAGES.forEach(([v, name]) => { if (p >= v) n = name; }); return n; }
 function growFoals() {
-  for (const id in S.horses) { const h = S.horses[id]; if (h.foal && foalProgress(h) >= 1) { h.foal = 0; h.saddled = false; chron(null, `${h.name} ist erwachsen geworden`, 'foal'); modal(`<div class="center"><canvas class="hc" width="300" height="200" style="width:240px;height:160px"></canvas><h2>${esc(h.name)} ist erwachsen!</h2><p>Dein Fohlen ist groß geworden und kann jetzt geritten werden.</p><div class="acts"><button class="btn" data-m="ok">Wie schön!</button></div></div>`, { open: m => drawHorse(m.querySelector('.hc').getContext('2d'), { x: 150, y: 190, s: 1.5, mode: 'stand', h: h.def, t: 1 }) }); } }
+  for (const id in S.horses) { const h = S.horses[id]; if (h.foal && foalProgress(h) >= 1) { h.foal = 0; h.saddled = false; const gl = foalGrown(h); chron(null, `${h.name} ist erwachsen geworden`, 'foal'); modal(`<div class="center"><canvas class="hc" width="300" height="200" style="width:240px;height:160px"></canvas><h2>${esc(h.name)} ist erwachsen!</h2><p>${['Dein Fohlen ist groß geworden und kann jetzt geritten werden.', 'Dein Fohlen ist groß geworden und freut sich auf den ersten Ausritt mit dir.', 'Es weicht dir nicht von der Seite. Man merkt, wie gut du dich gekümmert hast.', 'Es strotzt vor Kraft und strahlt dich an. So ein Pferd sieht man selten!'][gl]}</p><p class="muted small">Im Stall wartet jetzt die Pferdeschule auf ${esc(h.name)}, danach die eigene Reise um die Welt.</p><div class="acts"><button class="btn" data-m="ok">Wie schön!</button></div></div>`, { open: m => drawHorse(m.querySelector('.hc').getContext('2d'), { x: 150, y: 190, s: 1.5, mode: 'stand', h: h.def, t: 1 }) }); } }
 }
 function foalsGrowing() { return Object.values(S.horses).filter(h => h.foal).length; }
 function breedCost(a, b) { return 400 * (1 + Math.max(a.gen || 0, b.gen || 0)); }
-function mixGenes(A, B) {
+function mixGenes(A, B, o) {
   const r = Math.random, pickP = (a, b, randArr) => { const x = r(); return x < .45 ? a : x < .9 ? b : randArr(); };
   const def = {};
   def.coat = pickP(A.coat, B.coat, () => pick(COATS)[1]);
@@ -142,7 +146,7 @@ function mixGenes(A, B) {
   def.pat = pickP(A.pat, B.pat, () => pick(PATS)[0]); def.pc = A.pc || B.pc || '#2f2f35';
   def.size = clamp(((A.size || 1) + (B.size || 1)) / 2 + (r() - .5) * .08, .8, 1.08);
   def.long = (A.long || B.long) && r() < .6 ? 1 : 0; def.feather = (A.feather || B.feather) && r() < .5 ? 1 : 0; def.socks = (A.socks || B.socks) && r() < .5 ? 1 : 0;
-  def.st = {}; STATS.forEach(k => { const v = ((A.st[k] || 0) + (B.st[k] || 0)) / 2 + Math.floor(r() * 4) - 1 + (r() < .08 ? 2 : 0); def.st[k] = clamp(Math.round(v), k === 'schutz' ? 0 : 1, 16); });
+  def.st = foalStats(A, B, o || {});
   if (r() < .04) { def.perk = 'magic'; def.glitter = 1; def.pd = 'Glitzerfohlen: ' + PERKS.magic; }
   else { const src = r() < .5 ? A : B; def.perk = src.perk; def.pd = (src.pd || PERKS[src.perk] || '').replace(/^[^:]*:\s*/, 'Geerbt: '); def.glitter = (A.glitter && B.glitter) ? 1 : 0; }
   { const src = def.perk === A.perk ? A : B; if (def.perk === 'leg' && src.leg) { def.leg = src.leg; def.pd = `Geerbt: ${LEGFX[src.leg].n} – ${LEGFX[src.leg].d(1)}`; } }
@@ -154,11 +158,45 @@ function mixGenes(A, B) {
   def.breed = ba === bb ? A.breed : `${ba}-${bb}-Mix`; def.gen = Math.max(A.gen || 0, B.gen || 0) + 1;
   return def;
 }
+// Werte eines Fohlens: Es erbt je Wert eher vom stärkeren Elternteil. Wie sehr, hängt von den Eltern ab.
+const FOAL = { cap: 24, capP: 14, sum: 72, sumGen: 4, sumMax: 104 };
+const topStat = d => STATS.reduce((a, k) => (d.st[k] || 0) > (d.st[a] || 0) ? k : a, STATS[0]);
+const statSum = d => STATS.reduce((a, k) => a + (d.st[k] || 0), 0);
+const lineOf = id => ({ id: (NET.id || '') + ':' + id, anc: S.horses[id].def.anc || [] });
+const isKin = (a, b) => a.id === b.id || a.anc.includes(b.id) || b.anc.includes(a.id) || a.anc.slice(0, 2).some(x => b.anc.slice(0, 2).includes(x));
+function parentCare(h) { return clamp(bondLevel(h) / 8, 0, 1) * (moodOf(h).k === 'happy' ? 1 : .6); }
+function pairFit(A, B, kin) { // 0 bis 1: Wie gut ergänzen sich zwei Pferde?
+  if (kin) return 0; let hi = 0, both = 0; STATS.forEach(k => { const a = A.st[k] || 0, b = B.st[k] || 0; hi += Math.max(a, b); both = Math.max(both, a, b); });
+  const gain = hi / Math.max(1, Math.max(statSum(A), statSum(B))) - 1; // was beide zusammen besser können als der bessere allein
+  return clamp((topStat(A) !== topStat(B) ? .5 : 0) + gain * 4, 0, 1);
+}
+function pairOf(aId, B) { // für die Vorschau: B wie von breedPartner
+  const pa = S.horses[aId], pb = B.id ? S.horses[B.id] : null, idb = pb ? lineOf(B.id) : { id: 'f:' + ((S.genes[B.gi] || {}).from || '') + ':' + B.name, anc: B.def.anc || [] }, kin = isKin(lineOf(aId), idb);
+  return { kin, fit: pairFit(pa.def, B.def, kin), love: (parentCare(pa) + (pb ? parentCare(pb) : .6)) / 2 };
+}
+function foalLimit(o, gen) { STATS.forEach(k => o[k] = clamp(Math.round(o[k]), k === 'schutz' ? 0 : 1, k === 'schutz' ? FOAL.capP : FOAL.cap)); const lim = Math.min(FOAL.sumMax, FOAL.sum + FOAL.sumGen * gen); let n = STATS.reduce((a, k) => a + o[k], 0); while (n > lim) { const k = STATS.reduce((a, x) => o[x] > o[a] ? x : a, STATS[0]); o[k]--; n--; } return o; }
+function foalStats(A, B, x) {
+  const love = x.love || 0, fit = pairFit(A, B, x.kin), o = {}, R0 = Math.random, gen = Math.max(A.gen || 0, B.gen || 0) + 1;
+  STATS.forEach(k => { const a = A.st[k] || 0, b = B.st[k] || 0, lo = Math.min(a, b), hi = Math.max(a, b); o[k] = lo + (hi - lo) * clamp(.35 + .35 * love + .25 * fit + (R0() - .5) * .4, 0, 1); });
+  let n = x.kin ? -3 : Math.round(-1 + R0() * 2 + love * 1.5 + fit);
+  const top = STATS.filter(k => k !== 'schutz').sort((p, q) => o[q] - o[p]); while (n !== 0) { const k = R0() < .6 ? top[Math.floor(R0() * 2)] : pick(STATS); o[k] += Math.sign(n); n -= Math.sign(n); }
+  return foalLimit(o, gen);
+}
+// Beim Großwerden zählt, wie es dem Fohlen in dieser Zeit ging
+function foalGrown(h) {
+  const l = clamp((h.love || 0) / 24, 0, 1) * (moodOf(h).k === 'happy' ? 1 : .7), n = Math.round(l * 3), o = Object.assign({}, h.def.st), top = STATS.slice().sort((a, b) => o[b] - o[a]);
+  for (let i = 0; i < n; i++) o[top[i]] += 1; h.def.st = foalLimit(o, h.def.gen || 1); delete h.love; delete h.fcare;
+  if (h.heir) { for (const k in h.heir.tr) h.tr[k] = Math.max(h.tr[k], Math.floor(h.heir.tr[k] * (.25 + .4 * l))); h.lvl = Math.max(h.lvl, 1 + Math.floor((h.heir.lvl - 1) * (.2 + .3 * l))); delete h.heir; }
+  return n;
+}
 function breedFoal(aId, bId, genesIdx, name) {
   const A = horseDef(aId), B = genesIdx != null ? S.genes[genesIdx].def : horseDef(bId);
-  const def = mixGenes(A, B); def.parents = [S.horses[aId].name, genesIdx != null ? S.genes[genesIdx].name : S.horses[bId].name];
+  const pa = S.horses[aId], pb = genesIdx != null ? null : S.horses[bId], G2 = genesIdx != null ? S.genes[genesIdx] : null, ida = lineOf(aId), idb = pb ? lineOf(bId) : { id: 'f:' + (G2.from || '') + ':' + G2.name, anc: B.anc || [] };
+  const def = mixGenes(A, B, { love: (parentCare(pa) + (pb ? parentCare(pb) : .6)) / 2, kin: isKin(ida, idb) }); def.parents = [pa.name, G2 ? G2.name : pb.name];
+  def.anc = [ida.id, idb.id, ...ida.anc.slice(0, 2), ...idb.anc.slice(0, 2)];
   const id = 'h' + (++S.hseq);
-  S.horses[id] = newHorseState(id, def, name); Object.assign(S.horses[id], { foal: 1, born: now(), boost: 0 });
+  S.horses[id] = newHorseState(id, def, name); Object.assign(S.horses[id], { foal: 1, born: now(), boost: 0, love: 0 });
+  { const P = [pa, pb].filter(Boolean), av = f => P.reduce((a, h) => a + f(h), 0) / P.length; S.horses[id].heir = { lvl: Math.round(av(h => horseLvl(h))), tr: Object.fromEntries(Object.keys(pa.tr).map(k => [k, Math.max(...P.map(h => h.tr[k]))])) }; }
   S.horses[aId].cool = now() + 2 * 864e5; if (bId) S.horses[bId].cool = now() + 2 * 864e5;
   if (genesIdx != null) S.genes.splice(genesIdx, 1);
   S.st.foals++; chron(null, `Fohlen ${S.horses[id].name} ist geboren`, 'foal'); checkBadges();
@@ -249,7 +287,7 @@ function badgeValue(b) {
     case 'horses': return Object.keys(S.horses).length;
     case 'stickers': return albumCount();
     case 'flevel': { const f = bestFriend(); return f ? friendLevel(f.xp) : 0; }
-    case 'items': return Object.keys(S.owned).length;
+    case 'items': return Object.keys(S.looks).length;
     case 'built': return Object.values(S.park).filter(l => l > 0).length;
     case 'maxed': return BUILD.filter(b2 => (S.park[b2.id] || 0) >= b2.max).length;
     case 'tier': return S.league.tier || 0;
@@ -315,7 +353,7 @@ function applyInbox(it) {
       if (p.kind === 'luck') { S.buff = { v: .2, n: 1, d: `Glücksbringer von ${f}: +20 % Münzen im nächsten Rennen` }; r.text = 'Dein nächstes Rennen bringt 20 % mehr Münzen.'; r.ico = 'clover'; }
       if (p.kind === 'power') { S.boost = { from: f }; r.text = 'Du startest das nächste Rennen mit Magnet und Schild.'; r.ico = 'shield'; }
       if (p.kind === 'deko') { S.deko.push({ k: p.k, from: f }); r.text = `${(DEKO.find(d => d.id === p.k) || {}).n || 'Deko'} steht jetzt in deinem Pferdepark.`; r.ico = 'flowers'; }
-      if (p.kind === 'egg') { const pool = ITEM_LIST.filter(i => i.price > 0 && i.price <= 3500 && !i.ev && !S.owned[i.id]); if (pool.length) { const i = pick(pool); ownItem(i.id); r.text = `Im Ei steckt: ${i.n}!`; r.item = i.id; } else { S.coins += 500; r.text = 'Im Ei stecken 500 Münzen!'; } r.ico = 'egg'; }
+      if (p.kind === 'egg') { const pool = ITEM_LIST.filter(i => i.price > 0 && i.price <= 3500 && !i.ev && !haveR(i.id)); if (pool.length) { const i = pick(pool); ownItem(i.id); r.text = `Im Ei steckt: ${i.n}!`; r.item = i.id; } else { S.coins += 500; r.text = 'Im Ei stecken 500 Münzen!'; } r.ico = 'egg'; }
       if (p.kind === 'bond' && ITEMS[p.id] && ITEMS[p.id].src === 'bond') { const got = grantItem(p.id, ITEMS[p.id].r0); r.text = got && got.kind === 'dust' ? `${ITEMS[p.id].n} hattest du schon. Dafür gibt es ${got.dust} Sternenstaub.` : `${ITEMS[p.id].n} – so etwas kann man nicht kaufen, nur geschenkt bekommen!`; r.item = p.id; r.ico = 'gift'; chron('bond' + p.id, `Freundschaftsstück von ${f}: ${ITEMS[p.id].n}`, 'heart'); }
       if (p.kind === 'item' && ITEMS[p.id]) { ownItem(p.id); S.fr.wishes = S.fr.wishes.filter(w => w !== p.id); r.text = `${ITEMS[p.id].n} – direkt von deinem Wunschzettel!`; r.item = p.id; }
       break;
@@ -337,15 +375,15 @@ function applyInbox(it) {
 function publicProfile() {
   const hs = horseState();
   return {
-    name: S.player.name, girl: S.player.girl, avatar: S.player.avatar, eq: S.eq, custom: S.custom,
+    name: S.player.name, girl: S.player.girl, avatar: S.player.avatar, eq: lookEq(), custom: S.custom,
     active: { id: S.active, name: hs.name, def: hs.def },
     horses: Object.values(S.horses).slice(0, 40).map(h => ({ id: h.id, name: h.name, def: h.def, care: h.care, t: h.t, foal: h.foal ? foalProgress(h) : 0, bond: bondLevel(h), lvl: h.lvl, asc: h.asc })),
     park: S.park, deko: S.deko.slice(-12), stars: Object.values(S.lv).reduce((a, b) => a + b, 0), maxL: S.maxL, maxC: cityOpen() ? S.maxC : -1, tier: S.league.tier,
     album: Object.keys(S.album), dups: Object.keys(S.album).filter(k => S.album[k] > 1), badges: Object.keys(S.badges).length,
     wishes: S.fr.wishes, league: leagueTotal(), streak: S.streak.n, v: APP_VERSION,
-    rar: Object.fromEntries(Object.keys(S.eq).map(k => [k, rarOf(S.eq[k]) || 1])), gs: gearScore(), hero: S.hero.max, tower: S.tower.best,
+    rar: Object.fromEntries(Object.entries(lookEq()).map(([k, id]) => [k, lookR(id)])), gs: gearScore(), hero: S.hero.max, tower: S.tower.best,
     season: { id: S.season.id, xp: S.season.xp, tier: seasonTier() }, bosses: rpgBadgeValue('bossKinds'), tamed: rpgBadgeValue('tamed'), lvl: hs.lvl, asc: hs.asc,
-    own: Object.fromEntries(Object.keys(S.owned).filter(k => ITEMS[k] && (ITEMS[k].price > 0 || ITEMS[k].uniq) && !ITEMS[k].ev).map(k => [k, S.owned[k]])),
+    own: Object.fromEntries([...new Set([...Object.keys(S.owned), ...Object.keys(S.truhe), ...S.wait.map(x => x.id)])].filter(k => ITEMS[k] && (ITEMS[k].price > 0 || ITEMS[k].uniq) && !ITEMS[k].ev && !ITEMS[k].big).map(k => [k, haveR(k)])),
     ...routinePublic(), ...dreamPublic()
   };
 }

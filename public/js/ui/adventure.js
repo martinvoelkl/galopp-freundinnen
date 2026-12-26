@@ -10,6 +10,7 @@ function itemSrc(it) {
   if (it.src === 'season') return 'Saison-Stufe 40';
   if (it.src === 'craft') return 'Werkstatt';
   if (it.src === 'wurst') return `${WURST_GOAL} fliegende Würstchen in der Wurstwelt fangen (${Math.min(WURST_GOAL, wurstN())} geschafft)`;
+  if (it.src === 'big') return BIG[it.big].n;
   if (it.src === 'bond') return `Nur als Geschenk ${frT('von deiner Freundin', 'von Freunden')}, immer im ${monthName(it.month)}`;
   if (it.price > 0) return it.price < TOP_PRICE ? 'Reitershop und Truhen' : 'Reitershop oder als Traumstück';
   return 'Geschenk';
@@ -86,7 +87,7 @@ function viewRaid() {
     </div>
     <p class="muted small" style="margin:10px 2px">${f ? `Ihr teilt euch das Abenteuer: Jede Punktzahl von dir und ${esc(f.name)} zählt zusammen. Wer mitgeritten ist, bekommt eine Abenteuertruhe mit Einhornhaar und der Chance auf Teile vom ${esc(rd.set[0])}.${NET.friends.length > 1 ? ' Ihr habt zu zweit jeweils ein eigenes Abenteuer. Deine drei Versuche am Tag verteilst du, wie du magst. Die Abenteuertruhe gibt es einmal pro Woche, für jedes weitere geschaffte Abenteuer eine Goldtruhe.' : ''}` : 'Verbinde dich mit jemandem, dann teilt ihr euch das Abenteuer und schafft es doppelt so schnell!'}</p>
     <h3 class="sub">${esc(rd.set[0])}</h3><div class="items">${rd.items.map(id => { const it = ITEMS[id], r = rarOf(id); return `<button class="item ${r ? 'r' + r : ''}" data-a="itemview" data-v="${id}"><span class="ii">${itemIco(it)}</span><b>${esc(it.n)}</b>${r ? rarTag(r) : '<span class="muted small">Abenteuer-Beute</span>'}</button>`; }).join('')}</div>
-    <p class="foot">Mit 3 Teilen: +3 auf alle Werte · Komplett: +6 auf alle Werte, +12 % Münzen und +10 % Beute-Glück</p>`;
+    <p class="foot">Mit 3 Teilen: +1,5 auf alle Werte · Komplett: +3 auf alle Werte, +12 % Münzen und +10 % Beute-Glück</p>`;
   return o;
 }
 // ---------- Schatzkammer & Schmiede ----------
@@ -106,24 +107,27 @@ function viewTreasure() {
   return o;
 }
 function itemModal(id) {
-  const it = ITEMS[id]; if (!it) return;
+  const it = ITEMS[id]; if (!it) return; if (it.big) return bigModal(id);
   const r = rarOf(id), own = r > 0, up = S.up[id] || 0, eq = S.eq[it.slot] === id, sts = itemStats(id, r || baseR(it)), aff = own ? affixesOf(id, r) : [], lg = legOf(id, own ? r : (it.uniq ? baseR(it) : 0)), en = own && S.ench[id] && ENCHANT[S.ench[id]];
   const ucost = own && up < 10 ? upgradeCostOf(r, up) : null, rcost = own && r < 5 ? REFINE[r + 1] : null, xcost = own && r >= 2 ? rerollCostOf(r) : null;
   const grp = slotGroup(id), pl = profLevel(grp), pn = PROFS.find(p => p.id === grp).n;
   modal(`<div class="center"><div class="bigii r${r || baseR(it)}">${itemIco(it)}</div><h2>${esc(it.n)}${up ? ` <span class="upn2">+${up}</span>` : ''}</h2>
-    <p class="muted" style="margin:4px 0">${rarTag(r || baseR(it))} ${SLOTS[it.slot].n}${own ? ` · Wert ${itemPower(id)}` : ''}</p></div>
+    <p class="muted" style="margin:4px 0">${rarTag(r || baseR(it))} ${SLOTS[it.slot].n}${own ? ` · Wert ${itemPower(id)}` : ''} ${lvTag(id)}</p></div>
     <div class="stc">${chips(sts) || '<span class="muted small">ohne Grundwerte</span>'}</div>
     ${aff.length ? `<div class="afl">${aff.map(a => `<div>${ico('sparkle')}<span>${esc(a.t)}</span></div>`).join('')}</div>` : ''}
     ${lg ? `<div class="legbox"><b>${ico('star', '#ffb300')} ${esc(lg.n)}</b><span>${esc(lg.d)}</span></div>` : ''}
     ${en ? `<div class="enbox"><b>${esc(en.n)}</b> ${esc(en.d)}</div>` : ''}
     ${!own ? `<p class="muted center small">Noch nicht in deiner Sammlung. Zu finden: ${esc(itemSrc(it))}.</p>` : `
-    ${up < 10 ? `<div class="fact2"><div class="grow"><b>Aufwerten auf +${up + 1}</b><span class="muted small">+10 % auf die Werte</span><div>${matTxt({ staub: ucost.staub, coins: ucost.coins })}</div></div><button class="btn sm" data-m="up">Aufwerten</button></div>` : '<p class="muted small center">Voll aufgewertet (+10)!</p>'}
+    ${up < 10 ? `<div class="fact2"><div class="grow"><b>Aufwerten auf +${up + 1}</b><span class="muted small">+3 % auf die Werte</span><div>${matTxt({ staub: ucost.staub, coins: ucost.coins })}</div></div><button class="btn sm" data-m="up">Aufwerten</button></div>` : '<p class="muted small center">Voll aufgewertet (+10)!</p>'}
     ${r < 5 ? `<div class="fact2"><div class="grow"><b>Veredeln zu ${RARITY[r + 1].n}</b><span class="muted small">${r + 1 >= 4 ? 'Bekommt einen legendären Effekt und mehr Zusatzwerte' : 'Stärkere Werte und ein Zusatzwert mehr'}</span><div>${matTxt(rcost)}</div></div><button class="btn sm sun" data-m="ref">Veredeln</button></div>` : ''}
     ${r >= 2 ? `<div class="fact2"><div class="grow"><b>Umschmieden</b><span class="muted small">Neue Zusatzwerte${!it.leg && r >= 4 ? ' und ein neuer legendärer Effekt' : ''} – mit Glück bessere!</span><div>${matTxt(xcost)}</div></div><button class="btn sm ghost" data-m="rer">Umschmieden</button></div>` : ''}
     <div class="fact2"><div class="grow"><b>Verzaubern</b><span class="muted small">${pn} Stufe ${pl} · ${en ? 'ersetzt den jetzigen Zauber' : 'ein Zauber pro Teil'}</span></div><button class="btn sm ghost" data-m="ench">Zauber wählen</button></div>`}
-    <div class="acts ${own && !eq ? 'two' : ''}">${own && !eq ? `<button class="btn mint" data-m="eq">Anlegen</button>` : ''}<button class="btn ghost" data-m="x">${eq ? 'Angelegt · Schließen' : 'Schließen'}</button></div>`, {
+    ${canSell(id) ? `<div class="fact2"><div class="grow"><b>Verkaufen</b><span class="muted small">Der Look bleibt dir erhalten</span></div><button class="btn sm ghost" data-m="sell">${coinTxt(sellVal(id))}</button></div>` : ''}
+    <div class="acts ${own && !eq ? 'two' : ''}">${own && !eq ? (S.owned[id] ? `<button class="btn mint" data-m="eq" ${canWear(id) ? '' : 'disabled'}>${canWear(id) ? 'Anziehen' : `Ab Stufe ${itemLv(id)}`}</button>` : `<button class="btn mint" data-m="in" ${closetFree() < 1 ? 'disabled' : ''}>In den Schrank</button>`) : ''}<button class="btn ghost" data-m="x">${eq ? 'Angelegt · Schließen' : 'Schließen'}</button></div>`, {
     cls: 'wide', on: k => {
-      if (k === 'eq') { S.eq[it.slot] = id; SFX.pop(); checkBadges(); save(); refreshView(); return; }
+      if (k === 'eq') { if (wearItem(id)) { SFX.pop(); checkBadges(); save(); } refreshView(); return; }
+      if (k === 'in') { if (moveIn(id)) SFX.pop(); refreshView(); return; }
+      if (k === 'sell') { setTimeout(() => sellDialog(id), 0); return; }
       if (k === 'up' && doUpgrade(id)) { toast(`${it.n} ist jetzt +${S.up[id]}!`); setTimeout(() => itemModal(id), 0); refreshView(); return; }
       if (k === 'ref' && doRefine(id)) { SFX.win(); toast(`${it.n} ist jetzt ${RARITY[rarOf(id)].n}!`); setTimeout(() => itemModal(id), 0); refreshView(); return; }
       if (k === 'rer' && doReroll(id)) { SFX.power(); setTimeout(() => itemModal(id), 0); refreshView(); return; }
@@ -145,13 +149,13 @@ function openStoredChest(i) {
   S.chests.splice(i, 1); const res = openChest(c.k, c.ctx); save(); refreshView(); chestModal(res);
 }
 function lootCards(items) {
-  return `<div class="lootg">${items.filter(Boolean).map((g, i) => { const it = ITEMS[g.id]; return `<div class="loot r${g.r}" style="animation-delay:${i * .18}s"><span class="ii">${itemIco(it)}</span><b>${esc(it.n)}</b>${rarTag(g.r)}<span class="small">${g.kind === 'new' ? 'Neu!' : g.kind === 'up' ? `${RARITY[g.from].n} → ${RARITY[g.r].n}` : `doppelt → +${g.dust} Sternenstaub`}</span></div>`; }).join('')}</div>`;
+  return `<div class="lootg">${items.filter(Boolean).map((g, i) => { const it = ITEMS[g.id]; return `<div class="loot r${g.r}" style="animation-delay:${i * .18}s"><span class="ii">${itemIco(it)}</span><b>${esc(it.n)}</b>${rarTag(g.r)}<span class="small">${g.kind === 'new' ? (g.wait ? 'Neu! Wartet beim Schrank' : 'Neu!') : g.kind === 'up' ? `${RARITY[g.from].n} → ${RARITY[g.r].n}` : `doppelt → +${g.dust} Sternenstaub`}</span></div>`; }).join('')}</div>`;
 }
 function chestModal(res) {
   const best = Math.max(1, ...res.items.map(g => g.r)), C = CHESTS[res.kind];
   SFX.unwrap();
   modal(`<div class="center"><canvas class="chestc" width="320" height="220"></canvas><h2 class="chestt">${esc(C.n)}</h2></div>
-    <div class="chestres">${res.items.length ? lootCards(res.items) : '<p class="center muted" style="margin:4px 0 0">Diesmal war kein Teil dabei.</p>'}<p class="center" style="margin:10px 0 0">${matTxt(Object.assign({ coins: res.coins }, res.mats), 'got')}</p>${res.shard ? shardLine(res.shard, 'für dein Traumstück') : ''}</div>
+    <div class="chestres">${res.items.length ? lootCards(res.items) : '<p class="center muted" style="margin:4px 0 0">Diesmal war kein Teil dabei.</p>'}<p class="center" style="margin:10px 0 0">${matTxt(Object.assign({ coins: res.coins }, res.mats), 'got')}</p>${res.shard ? shardLine(res.shard, 'für dein Traumstück') : ''}${coinLine('fuchs', res.fox)}${coinLine('baer', res.bear)}</div>
     <div class="acts"><button class="btn" data-m="ok">${res.items.length ? 'Super!' : 'Weiter'}</button></div>`, {
     cls: 'chestm r' + best, open: m => {
       const cvs = m.querySelector('.chestc'), c = cvs.getContext('2d'), t0 = performance.now(); let shown = false;
@@ -193,7 +197,7 @@ function viewWorkshop() {
     o += `<h3 class="sub">${title}</h3>` + RECIPES.filter(rc => rc.prof === pid).map(rc => {
       const lock = profLevel(pid) < rc.lvl, it = rc.kind === 'item' ? ITEMS[rc.v] : null, cost = Object.assign({}, rc.cost, rc.coins ? { coins: rc.coins } : {}), has = hasMats(cost);
       const nm = it ? it.n : rc.n, ds = it ? `${RARITY[it.r0].n} · ${SLOTS[it.slot].n}${it.leg ? ' · ' + LEGFX[it.leg].n : ''}` : rc.d;
-      return `<div class="rc ${lock ? 'lockr' : ''}"><span class="ic ${it ? 'r' + it.r0 : ''}">${it ? itemIco(it) : ico(rc.kind === 'chest' ? 'chest' : 'treats')}</span><div class="grow"><b>${esc(nm)}</b><p>${esc(ds)}${it && S.owned[it.id] ? ' · schon in deiner Sammlung' : ''}</p><div>${lock ? `<span class="muted small">ab Stufe ${rc.lvl}</span>` : matTxt(cost)}</div></div><button class="btn sm" data-a="craft" data-v="${rc.id}" ${lock || !has ? 'disabled' : ''}>Herstellen</button></div>`;
+      return `<div class="rc ${lock ? 'lockr' : ''}"><span class="ic ${it ? 'r' + it.r0 : ''}">${it ? itemIco(it) : ico(rc.kind === 'chest' ? 'chest' : 'treats')}</span><div class="grow"><b>${esc(nm)}</b><p>${esc(ds)}${it && haveR(it.id) ? ' · schon in deiner Sammlung' : ''}</p><div>${lock ? `<span class="muted small">ab Stufe ${rc.lvl}</span>` : matTxt(cost)}</div></div><button class="btn sm" data-a="craft" data-v="${rc.id}" ${lock || !has ? 'disabled' : ''}>Herstellen</button></div>`;
     }).join('');
   });
   return o;
@@ -302,7 +306,7 @@ Object.assign(ACT_EXTRA, {
     const res = openChest('raid', { uniq: RAID[rs.boss].items, uniqP: Math.min(.3, .15 + rs.tier * .02), myth: rs.tier >= 2, luck: Math.min(.6, .2 + rs.tier * .05) });
     addShard(DREAM_SRC.raid);
     if (rs.tier >= 2 && Math.random() < .3) res.mats.phoenix = (res.mats.phoenix || 0) + addMat('phoenix', 1);
-    res.kind = 'raid'; res.shard = DREAM_SRC.raid; checkBadges(); save(); rerender(); chestModal(res);
+    res.kind = 'raid'; res.shard = DREAM_SRC.raid; res.bear = coinRaid(); checkBadges(); save(); rerender(); chestModal(res);
   },
   chestopen: v => openStoredChest(+v),
   forgef: v => { SUB.forge = v; rerender(); },

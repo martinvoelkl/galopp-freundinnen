@@ -1,7 +1,7 @@
 'use strict';
 // ===================== Grundwerte =====================
 const CFG = Object.assign({ version: '0.0.0', needPin: false, seasonStart: '', dropDays: 14, foalHours: 168, reminderMin: 45, sleeping: false }, window.APP_CONFIG || {});
-const APP_VERSION = '2.8.0'; // Version der Spieldateien, die wirklich laufen (setzt scripts/bump.js). CFG.version ist die des Servers.
+const APP_VERSION = '3.1.0'; // Version der Spieldateien, die wirklich laufen (setzt scripts/bump.js). CFG.version ist die des Servers.
 const updWaiting = () => CFG.version && CFG.version !== '0.0.0' && CFG.version !== APP_VERSION;
 const STATS = ['tempo', 'ausdauer', 'sprung', 'glueck', 'schutz'];
 const STAT_N = { tempo: 'Tempo', ausdauer: 'Ausdauer', sprung: 'Sprungkraft', glueck: 'Glück', schutz: 'Schutz' };
@@ -17,7 +17,6 @@ function st(str) {
 }
 // Tempo-Stufen: v = Grundtempo, d = Ausdauerverbrauch/s (negativ = Erholung), m = Münz-Multiplikator
 const COIN_V = .7; // Grundwert einer Münze auf der Strecke (2.3: Shop und Park sollen über Monate reichen)
-const FULL_RACES = 10; // so viele Rennen am Tag bringen volle Münzen, danach die Hälfte
 const TIERS = [
   { n: 'Schritt', v: 105, d: -12, m: 1 },
   { n: 'Trab', v: 158, d: -6, m: 1.2 },

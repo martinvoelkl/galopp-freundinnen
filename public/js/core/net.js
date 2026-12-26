@@ -79,8 +79,8 @@ async function sendToFriend(type, payload, fid) {
   setXp(id, r.friendship); if (NET.limits && NET.friend && NET.friend.id === id) NET.limits[type] = r.left;
   checkFriendMilestones(); return r;
 }
-async function uploadGhost(L, time, data) { if (!NET.token) return; try { await api('PUT', '/api/ghost', { L, time, data }); } catch (e) { } }
-async function fetchGhost(L, fid) { const f = friendBy(fid); if (!NET.token || !f || f.gh[L] == null) return null; try { const r = await api('GET', `/api/ghost?L=${L}&f=${encodeURIComponent(fid)}`); return r.ghost ? Object.assign(r.ghost, { f: fid }) : null; } catch (e) { return null; } }
+async function uploadGhost(L, time, data) { if (!NET.token) return; try { await api('PUT', '/api/ghost', { L, time, data, g: 3 }); } catch (e) { } }
+async function fetchGhost(L, fid) { const f = friendBy(fid); if (!NET.token || !f || f.gh[L] == null) return null; try { const r = await api('GET', `/api/ghost?L=${L}&g=3&f=${encodeURIComponent(fid)}`); return r.ghost ? Object.assign(r.ghost, { f: fid }) : null; } catch (e) { return null; } }
 function onLoggedOut() { toast('Dieses Gerät ist nicht mehr angemeldet.'); NET.token = null; lsDel('gf-token'); }
 
 // ---------- Anrede ----------

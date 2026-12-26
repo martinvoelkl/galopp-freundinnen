@@ -49,6 +49,7 @@ function drawLeg(c, key, a, col, wrap, far, socks, feather, shoe, t) {
     if (!far && wrap.fx === 'glitter') sparkles(c, (x1 + x2) / 2, (y1 + y2) / 2, 3, 5, 2, t, '#fff', key.length);
     if (!far) pieceGlow(c, wrap, (x1 + x2) / 2, (y1 + y2) / 2, 9, 12, t, key === 'fn' ? 1 : 2);
     if (wrap.fx === 'zebra' || wrap.fx === 'scales' || wrap.fx === 'lightning') legendWrap(c, wrap, x1, y1, x2, y2, far, t);
+    bigWrap(c, wrap, x1, y1, x2, y2, far);
   }
   // Huf
   c.save(); c.translate(x3, y3); c.rotate(a.p ? a.rot : -a3 * .4);
@@ -224,7 +225,7 @@ function drawHorse(c, o) {
     c.strokeStyle = tr.c2; c.lineWidth = 1.6; seg(c, -5.5, -6, -1.5, -8.5);
     if (tr.fx === 'glitter' || tr.fx === 'stars') sparkles(c, 4, -3, 7, 5, 2, t, '#fff', 4);
     c.fillStyle = '#c9ced6'; circ(c, 24, 6.2, 1.5);
-    legendBridle(c, tr, t); pieceGlow(c, tr, 11, 1, 19, 11, t, 5);
+    legendBridle(c, tr, t); bigBridle(c, tr, t); pieceGlow(c, tr, 11, 1, 19, 11, t, 5);
   }
   c.restore();
   // Ohr vorne & Stirnschopf
@@ -271,6 +272,7 @@ function patternCoat(c, H, x, y, w, h) {
 function drawManeDeco(c, md, t, H) {
   if (!md || md.fx === 'none' || md.fx === 'rainbow') return;
   if (LEGMANE[md.fx]) return legendMane(c, md, t);
+  if (big(md)) return bigMane(c, md, t);
   for (let i = 1; i <= 9; i += 2) {
     const [mx, my] = bez(CREST[0], CREST[1], CREST[2], CREST[3], i / 10);
     if (md.fx === 'ribbons') { c.fillStyle = md.c1; c.beginPath(); c.moveTo(mx - 3, my); c.lineTo(mx - 8, my - 3); c.lineTo(mx - 8, my + 3); c.fill(); c.beginPath(); c.moveTo(mx - 3, my); c.lineTo(mx + 2, my - 3); c.lineTo(mx + 2, my + 3); c.fill(); c.fillStyle = md.c2; circ(c, mx - 3, my, 1.3); }
@@ -291,6 +293,7 @@ function drawTack(c, E, t, withRider) {
   if (pd.fx === 'pegasus') { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-9, -48); c.quadraticCurveTo(-2, -59, 9, -57); c.quadraticCurveTo(3, -53, 5, -50); c.quadraticCurveTo(-1, -49, -9, -48); c.fill(); }
   else if (pd.custom) drawCustomPad(c, pd, t);
   else if (LEGPAD[pd.fx]) legendPad(c, pd, t);
+  else if (big(pd)) bigPad(c, pd, t);
   else patternDots(c, pd, -16, -60, 26, 18, t, 5);
   c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(-20, -44, 36, 6);
   c.restore();
@@ -306,7 +309,7 @@ function drawTack(c, E, t, withRider) {
   if (sd.c2 && sd.fx !== 'dots') { c.strokeStyle = sd.c2; c.lineWidth = 1.1; seg(c, -13, -61, 12, -61); }
   if (sd.fx === 'dots') { c.fillStyle = sd.c2; for (let i = 0; i < 5; i++) circ(c, -11 + i * 5, -63, 1.1); }
   if (sd.fx === 'glitter') sparkles(c, 0, -66, 12, 4, 3, t, '#bfefff', 2);
-  legendSaddle(c, sd, t); pieceGlow(c, pd, -3, -50, 23, 16, t, 9); pieceGlow(c, sd, -1, -66, 19, 10, t, 10);
+  legendSaddle(c, sd, t); bigSaddle(c, sd, t); pieceGlow(c, pd, -3, -50, 23, 16, t, 9); pieceGlow(c, sd, -1, -66, 19, 10, t, 10);
   if (!withRider) { c.strokeStyle = '#3a2a22'; c.lineWidth = 1.2; seg(c, 0, -60, 1, -42); c.strokeStyle = '#b8bec8'; c.lineWidth = 2; seg(c, -2.5, -41, 4.5, -41); }
 }
 function drawCustomPad(c, pd, t) {
@@ -339,6 +342,7 @@ function drawRider(c, R, mode, ph, t, rp, mv) {
     c.fillStyle = E.acc.c2; c.beginPath(); c.moveTo(sx - 3, sy + 7); c.quadraticCurveTo(sx - 19, sy + 19, sx - 8, sy + 17); c.fill(); c.restore();
   }
   if (acc === 'starcape') drawStarCape(c, E.acc, sx, sy, hx, hy, flow, t);
+  bigCape(c, E.acc, sx, sy, hx, hy, flow, t);
   if (acc === 'cape') { c.fillStyle = E.acc.c1; c.beginPath(); c.moveTo(sx - 2, sy); c.quadraticCurveTo(sx - 18 - 6 * flow, sy + 10 + Math.sin(t * 8) * 2 * flow, hx - 14 - 8 * flow, hy + 4 - 6 * flow); c.lineTo(hx - 2, hy); c.fill(); }
   drawHairBack(c, A.style, hdx, hdy, hair, hair2, flow, t, E);
   // Bein
@@ -346,11 +350,11 @@ function drawRider(c, R, mode, ph, t, rp, mv) {
   c.fillStyle = pants; tube(c, hx, hy, 9, kx, ky, 7.2);
   const fx = kx - 5, fy = ky + 15;
   tube(c, kx, ky, 7, fx, fy, 6);
-  patternDots(c, E.hose, hx, hy - 3, 14, 12, t, 31);
+  patternDots(c, E.hose, hx, hy - 3, 14, 12, t, 31); bigLeg(c, E.hose, hx, hy, kx, ky);
   const bt = E.stiefel; c.fillStyle = itemPaint(c, bt, kx, ky, fx, fy);
   tube(c, kx - 2, ky + 6, 7.2, fx, fy, 6.6);
   c.fillStyle = bt.fx === 'rainbow' ? '#6bd3ff' : bt.c1; ell(c, fx + 2.8, fy + 2.4, 5.4, 2.7);
-  c.fillStyle = 'rgba(255,255,255,.25)'; ell(c, kx - 1.5, ky + 9, 1, 3, -.3);
+  c.fillStyle = 'rgba(255,255,255,.25)'; ell(c, kx - 1.5, ky + 9, 1, 3, -.3); bigBoot(c, bt, kx, ky, fx, fy);
   if (bt.fx === 'stars' || bt.fx === 'glitter') sparkles(c, kx - 3, ky + 10, 3, 4, 2, t, bt.c2 || '#fff', 11);
   c.strokeStyle = '#3a2a22'; c.lineWidth = 1.2; seg(c, -1, -60, fx + 1, fy + 3); c.strokeStyle = '#b8bec8'; c.lineWidth = 2; seg(c, fx - 2, fy + 4.4, fx + 5.4, fy + 4.4);
   // Oberkörper
@@ -358,19 +362,20 @@ function drawRider(c, R, mode, ph, t, rp, mv) {
   c.fillStyle = itemPaint(c, jk, hx, hy, sx, sy);
   c.save(); c.translate(hx, hy); c.rotate(lean);
   c.beginPath(); c.moveTo(-6.5, 2); c.quadraticCurveTo(-8, -10, -6, -21); c.quadraticCurveTo(0, -25, 6, -21); c.quadraticCurveTo(7.5, -10, 6.5, 2); c.closePath(); c.fill();
-  c.save(); c.clip(); if (jk.fx === 'wurst') pulliRider(c); patternDots(c, jk, -7, -22, 14, 22, t, 21); c.fillStyle = 'rgba(0,0,0,.1)'; c.fillRect(-7, -22, 3.5, 24); c.restore();
+  c.save(); c.clip(); if (jk.fx === 'wurst') pulliRider(c); patternDots(c, jk, -7, -22, 14, 22, t, 21); bigJacket(c, jk, t); c.fillStyle = 'rgba(0,0,0,.1)'; c.fillRect(-7, -22, 3.5, 24); c.restore();
   if (jk.fx === 'wurst') { c.strokeStyle = jk.c2; c.lineWidth = 2.4; c.lineCap = 'round'; seg(c, -4, -21, 5, -21); }
-  else { c.strokeStyle = jk.c2; c.lineWidth = 1.6; seg(c, 3.5, -20, 4.5, -4); c.fillStyle = jk.c2; c.beginPath(); c.moveTo(-2, -22); c.lineTo(3, -16); c.lineTo(5.5, -21.5); c.fill(); }
+  else if (!big(jk)) { c.strokeStyle = jk.c2; c.lineWidth = 1.6; seg(c, 3.5, -20, 4.5, -4); c.fillStyle = jk.c2; c.beginPath(); c.moveTo(-2, -22); c.lineTo(3, -16); c.lineTo(5.5, -21.5); c.fill(); }
   c.restore();
   if (acc === 'clover') { c.fillStyle = '#3cc46b'; for (const [a2, b2] of [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]]) circ(c, sx + 2 + a2, sy + 9 + b2, 1.5); c.fillStyle = '#ffd23f'; circ(c, sx + 2, sy + 9, .8); }
   if (acc === 'scarf') { c.fillStyle = E.acc.c1; ell(c, sx + 1, sy + 1, 5.5, 2.8, lean); c.fillStyle = E.acc.c2; c.beginPath(); c.moveTo(sx - 3, sy); c.quadraticCurveTo(sx - 12 - 4 * flow, sy + 2 + Math.sin(t * 9) * 2, sx - 16 - 6 * flow, sy + 8 - 4 * flow); c.lineTo(sx - 9, sy + 6); c.fill(); }
   // Arm
   const hdX = mv ? mv.hx : mode === 'stand' ? 15 : 25, hdY = mv ? mv.hy : mode === 'stand' ? -73 : -75;
   const ex = (sx + hdX) / 2 + 1, ey = (sy + hdY) / 2 + 6;
-  c.fillStyle = itemPaint(c, jk, sx, sy, ex, ey); tube(c, sx + 1, sy + 3, 5.8, ex, ey, 5); tube(c, ex, ey, 5, hdX - 2.5, hdY, 4.4);
+  c.fillStyle = itemPaint(c, jk, sx, sy, ex, ey); tube(c, sx + 1, sy + 3, 5.8, ex, ey, 5); tube(c, ex, ey, 5, hdX - 2.5, hdY, 4.4); bigShoulder(c, jk, sx, sy); if (E.acc) bigCollar(c, E.acc, sx, sy, lean);
   const gl = E.hand; if (gl.fx === 'glow') { const gg = c.createRadialGradient(hdX, hdY, 1, hdX, hdY, 9); gg.addColorStop(0, rgba(gl.c1, .7)); gg.addColorStop(1, rgba(gl.c1, 0)); c.fillStyle = gg; circ(c, hdX, hdY, 9); }
   c.fillStyle = gl.fx === 'rainbow' ? '#ffb34d' : gl.c1; circ(c, hdX, hdY, 3.2);
   if (gl.fx === 'glitter' || gl.fx === 'hearts') sparkles(c, hdX, hdY, 3, 3, 1, t, '#fff', 13);
+  bigGlove(c, gl, hdX, hdY);
   if (acc === 'bracelet') { c.fillStyle = E.acc.c1; circ(c, hdX - 4, hdY, 1.8); c.fillStyle = E.acc.c2; circ(c, hdX - 5.6, hdY + .4, 1.2); }
   // Kopf
   c.fillStyle = skin; tube(c, sx + 1, sy, 4, hdx - 1, hdy + 5, 3.6);
@@ -441,7 +446,7 @@ function drawHelmet(c, hm, hdx, hdy, t) {
   if (fx === 'antlers') { c.strokeStyle = '#8a5a2b'; c.lineWidth = 1.8; c.lineCap = 'round'; seg(c, hdx - 3, hdy - 9, hdx - 7, hdy - 17); seg(c, hdx - 5.5, hdy - 14, hdx - 9, hdy - 14.5); seg(c, hdx + 3, hdy - 9, hdx + 5, hdy - 17); seg(c, hdx + 4.3, hdy - 14, hdx + 8, hdy - 15); c.fillStyle = '#e63946'; circ(c, hdx + 9.5, hdy - 1, 1.4); }
   if (fx === 'flowers') { for (let i = 0; i < 5; i++) { c.fillStyle = i % 2 ? hm.c2 : '#fff3b0'; circ(c, hdx - 7 + i * 3.6, hdy - 9 + Math.abs(i - 2) * 1.1, 1.9); } }
   if (fx === 'snow') { c.fillStyle = '#fff'; starPath(c, hdx - 2, hdy - 6, 2.6, .3); starPath(c, hdx + 3.5, hdy - 7.5, 1.8, .3); }
-  legendHelm(c, hm, hdx, hdy, t);
+  legendHelm(c, hm, hdx, hdy, t); bigHelm(c, hm, hdx, hdy, t);
   if (fx === 'lantern') { const a = (Math.sin(t * 3) + 1) / 2; c.fillStyle = `rgba(255,214,120,${.5 + a * .5})`; circ(c, hdx - 2, hdy - 12, 2.8); c.strokeStyle = '#5a3a22'; c.lineWidth = .8; seg(c, hdx - 2, hdy - 9.5, hdx - 2, hdy - 8); }
 }
 function drawAccHead(c, a, hdx, hdy, t) {

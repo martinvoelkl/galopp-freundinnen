@@ -56,9 +56,12 @@ function createApi(db, cfg) {
     inboxClean: db.prepare('DELETE FROM inbox WHERE read = 1 AND created < ?'),
     fsGet: db.prepare('SELECT xp FROM friendship WHERE a = ? AND b = ?'),
     fsAdd: db.prepare('INSERT INTO friendship (a, b, xp) VALUES (?, ?, ?) ON CONFLICT(a, b) DO UPDATE SET xp = xp + excluded.xp'),
-    ghostGet: db.prepare('SELECT level, time, data FROM ghosts WHERE player_id = ? AND level = ?'),
-    ghostList: db.prepare('SELECT level, time FROM ghosts WHERE player_id = ?'),
-    ghostPut: db.prepare('INSERT INTO ghosts (player_id, level, time, data, updated) VALUES (?, ?, ?, ?, ?) ON CONFLICT(player_id, level) DO UPDATE SET time = excluded.time, data = excluded.data, updated = excluded.updated WHERE excluded.time < ghosts.time'),
+    // Bestzeiten: ghosts3 seit 3.1, ghosts davor (für Handys, auf denen noch eine alte Version offen ist, und als Weihnachts-Rekorde)
+    ...Object.fromEntries(['ghosts', 'ghosts3'].flatMap(t => [
+      [t + 'Get', db.prepare(`SELECT level, time, data FROM ${t} WHERE player_id = ? AND level = ?`)],
+      [t + 'List', db.prepare(`SELECT level, time FROM ${t} WHERE player_id = ?`)],
+      [t + 'Put', db.prepare(`INSERT INTO ${t} (player_id, level, time, data, updated) VALUES (?, ?, ?, ?, ?) ON CONFLICT(player_id, level) DO UPDATE SET time = excluded.time, data = excluded.data, updated = excluded.updated WHERE excluded.time < ${t}.time`)]
+    ])),
     weekGet: db.prepare('SELECT counters FROM weekly WHERE player_id = ? AND week = ?'),
     weekPut: db.prepare('INSERT INTO weekly (player_id, week, counters) VALUES (?, ?, ?) ON CONFLICT(player_id, week) DO UPDATE SET counters = excluded.counters'),
     sendGet: db.prepare('SELECT n FROM sendlog WHERE player_id = ? AND day = ? AND kind = ?'),
@@ -188,7 +191,7 @@ function createApi(db, cfg) {
     const wk = weekKey(), week = id => json((st.weekGet.get(id, wk) || {}).counters, {});
     const list = st.frList.all(p.id, p.id, p.id).map(f => {
       const r = st.raidGet.get(pairOf(p, f), wk);
-      return Object.assign(pubOf(f), { xp: fsXp(p.id, f.id), chatN: chatUnread(p, f.id), ghosts: st.ghostList.all(f.id).map(g => ({ L: g.level, time: g.time })), week: week(f.id), raid: r ? raidOut(p, f, r) : null });
+      return Object.assign(pubOf(f), { xp: fsXp(p.id, f.id), chatN: chatUnread(p, f.id), ghosts: st.ghosts3List.all(f.id).map(g => ({ L: g.level, time: g.time })), week: week(f.id), raid: r ? raidOut(p, f, r) : null });
     });
     return { friends: list, week: { key: wk, me: week(p.id) }, req: requests(p), max: MAXF };
   }
@@ -287,7 +290,7 @@ function createApi(db, cfg) {
       const wk = weekKey();
       return {
         friend: pubOf(f), friendship: { xp: fsXp(p.id, f.id) },
-        ghosts: st.ghostList.all(f.id).map(g => ({ L: g.level, time: g.time })),
+        ghosts: st.ghostsList.all(f.id).map(g => ({ L: g.level, time: g.time })),
         week: { key: wk, friend: json((st.weekGet.get(f.id, wk) || {}).counters, {}), me: json((st.weekGet.get(p.id, wk) || {}).counters, {}) }
       };
     },
@@ -329,16 +332,19 @@ function createApi(db, cfg) {
       const p = auth(req);
       const L = +body.L, time = +body.time, data = String(body.data || '');
       if (!(L >= 0 && L < 5000) || !(time > 1 && time < 3600) || data.length > MAX_GHOST) throw new HttpError(400, 'Ungültiges Geisterrennen');
-      st.ghostPut.run(p.id, L, time, data, Date.now());
+      st[body.g === 3 ? 'ghosts3Put' : 'ghostsPut'].run(p.id, L, time, data, Date.now());
       return { ok: true };
     },
 
     'GET /api/ghost': (req, body, raw, url) => {
       const p = auth(req), f = friendOf(p, url.searchParams.get('f'));
       if (!f) return { ghost: null };
-      const g = st.ghostGet.get(f.id, +url.searchParams.get('L'));
+      const g = st[url.searchParams.get('g') === '3' ? 'ghosts3Get' : 'ghostsGet'].get(f.id, +url.searchParams.get('L'));
       return { ghost: g ? { L: g.level, time: g.time, data: g.data } : null };
     },
+
+    // Bestzeiten der Freunde aus der Zeit vor 3.1
+    'GET /api/xmas': (req) => { const p = auth(req); return { rows: friendIds(p.id).flatMap(f => st.ghostsList.all(f).map(g => ({ f, L: g.level, time: g.time }))) }; },
 
     'GET /api/raid': (req, body, raw, url) => { const p = auth(req), f = friendOf(p, url.searchParams.get('f')); return { raid: raidOut(p, f, raidRow(p, f)), left: Math.max(0, RAID_TRIES - used(p, 'raid')) }; },
 

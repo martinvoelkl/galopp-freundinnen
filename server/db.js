@@ -52,7 +52,9 @@ const MIGRATIONS = [
   CREATE TABLE friend_req (from_id TEXT NOT NULL, to_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', created INTEGER NOT NULL, PRIMARY KEY (from_id, to_id));
   CREATE INDEX friend_req_to ON friend_req (to_id, status);
   INSERT INTO friends (a, b, created) SELECT p.id, q.id, 0 FROM players p JOIN players q ON q.id = p.friend_id AND q.friend_id = p.id WHERE p.id < q.id;
-  `
+  `,
+  // 5 (Version 3.1): neue Werteskala, also neue Bestzeiten. Die alten bleiben in ghosts und sind die Weihnachts-Rekorde.
+  `CREATE TABLE ghosts3 (player_id TEXT NOT NULL, level INTEGER NOT NULL, time REAL NOT NULL, data TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (player_id, level));`
 ];
 
 function openDb(dir) {

@@ -20,10 +20,10 @@ function rpgNormalize(o) {
   if (wasOld) { o.seen = o.seen || { stories: {}, events: {} }; if (!o.seen.v2) o.seen.v2 = 'pending'; }
   return dreamNormalize(routineNormalize(o));
 }
-function ownItem(id, r) { S.owned[id] = Math.max(S.owned[id] || 0, r || 1); }
+function ownItem(id, r) { if (haveR(id)) raiseItem(id, r || 1); else placeItem(id, r || 1); }
 
 // ---------- Seltenheit, Zusatzwerte, Werte ----------
-function rarOf(id, map) { const v = (map || (S && S.owned) || {})[id]; return v ? clamp(v | 0, 1, 5) : 0; }
+function rarOf(id, map) { const v = map ? map[id] : S ? haveR(id) : 0; return v ? clamp(v | 0, 1, 5) : 0; }
 const ITEMR = {};
 function itemR(id, r, custom) {
   r = clamp(r || 1, 1, 5);
@@ -33,45 +33,47 @@ function itemR(id, r, custom) {
 }
 function affSeed(id) { return (S && S.aff && S.aff[id]) || 0; }
 function affixesOf(id, r) {
-  r = r || rarOf(id); const n = RARITY[r] ? RARITY[r].aff : 0; if (!n || !ITEMS[id]) return [];
+  r = r || rarOf(id); const n = RARITY[r] ? RARITY[r].aff : 0; if (!n || !ITEMS[id] || ITEMS[id].big) return [];
   const rr = rng(seedOf(id + '#' + affSeed(id))), pool = AFFIX.slice(), out = [];
   for (let i = 0; i < n && pool.length; i++) {
     const a = pool.splice(Math.floor(rr() * pool.length), 1)[0], q = .75 + rr() * .5, base = a.v[r - 1];
-    const v = a.k === 'pud' ? Math.max(.5, Math.round(base * q * 2) / 2) : Math.max(1, Math.round(base * q));
+    const v = a.k === 'st' ? Math.round(base * q * 10) / 10 : a.k === 'pud' ? Math.max(.5, Math.round(base * q * 2) / 2) : Math.max(1, Math.round(base * q));
     const o = { k: a.k, v, q }; if (a.k === 'st') o.s = STATS[Math.floor(rr() * STATS.length)];
     o.t = a.k === 'st' ? a.n(v, o.s) : a.n(v); out.push(o);
   }
   return out;
 }
 function legOf(id, r) {
-  r = r || rarOf(id); const it = ITEMS[id]; if (!it || r < 4) return null;
+  r = r || rarOf(id); const it = ITEMS[id]; if (!it || r < 4 || it.big) return null;
   const k = it.leg || LEGKEYS[Math.floor(rng(seedOf(id + '#leg' + affSeed(id)))() * LEGKEYS.length)];
   const m = RARITY[r].leg; return { k, m, n: LEGFX[k].n, d: LEGFX[k].d(m) };
 }
-function itemStats(id, r) {
-  const it = ITEMS[id]; if (!it) return {}; r = r || rarOf(id) || 1;
-  const m = RARITY[r].m * (1 + .1 * ((S && S.up[id]) || 0)), o = {};
-  for (const k in it.st) o[k] = Math.round(it.st[k] * m * 10) / 10;
+// bare = ohne Zauber (statsFor rechnet Zauber selbst dazu, weil jeder nur einmal zählt)
+function itemStats(id, r, bare) {
+  const it = ITEMS[id]; if (!it) return {}; r = r || haveR(id) || 1;
+  const o = {}, m = it.big ? 1 + MASTER.step * ((S && S.mei[id]) || 0) : RAR_M[r] * (1 + UP_STEP * ((S && S.up[id]) || 0));
+  for (const k in it.st) o[k] = Math.round((it.big ? it.st[k] : packStat(it.st[k])) * m * 10) / 10;
   affixesOf(id, r).forEach(a => { if (a.k === 'st') o[a.s] = (o[a.s] || 0) + a.v; });
-  const e = S && S.ench[id] && ENCHANT[S.ench[id]]; if (e && e.b.st) { const es = st(e.b.st); for (const k in es) o[k] = (o[k] || 0) + es[k]; }
+  const e = !bare && S && S.ench[id] && ENCHANT[S.ench[id]]; if (e && e.b.st) { const es = st(e.b.st); for (const k in es) o[k] = (o[k] || 0) + es[k]; }
   return o;
 }
 function itemPower(id, r) {
-  if (!ITEMS[id]) return 0; r = r || rarOf(id) || 1; const s = itemStats(id, r); let p = 0;
+  if (!ITEMS[id]) return 0; r = r || haveR(id) || 1; const s = itemStats(id, r); let p = 0;
   for (const k in s) p += s[k];
-  return Math.round(p * 2 + RARITY[r].aff * 4 + (r >= 4 ? 15 * RARITY[r].leg : 0) + (S && S.ench[id] ? 5 : 0));
+  return Math.round(p * 8 + RARITY[r].aff * 4 + (r >= 4 ? 15 * RARITY[r].leg : 0) + (S && S.ench[id] ? 5 : 0));
 }
-function gearScore(eq) { eq = eq || S.eq; let g = 0; for (const sl in eq) g += itemPower(eq[sl]); return g; }
-function maxRarEq(eq) { eq = eq || S.eq; let m = 1; for (const sl in eq) m = Math.max(m, rarOf(eq[sl])); return m; }
+function gearScore(eq) { eq = eq || eqOn(S.eq, horseState()); let g = 0; for (const sl in eq) g += itemPower(eq[sl]); return g; }
+function maxRarEq(eq) { eq = eq || lookEq(); let m = 1; for (const sl in eq) m = Math.max(m, lookR(eq[sl])); return m; }
 function gearBonus(eq) {
-  eq = eq || S.eq; const b = { coin: 0, loot: 0, xp: 0, boss: 0, regen: 0, pud: 0, gem: 0, mat: 0, season: 0, legs: {} };
+  eq = eq || eqOn(S.eq, horseState()); const seen = {}, b = { coin: 0, loot: 0, xp: 0, boss: 0, regen: 0, pud: 0, gem: 0, mat: 0, season: 0, legs: {} };
   for (const sl in eq) {
     const id = eq[sl], r = rarOf(id); if (!r) continue;
     affixesOf(id, r).forEach(a => { if (a.k !== 'st') b[a.k] += a.v; });
-    const e = S.ench[id] && ENCHANT[S.ench[id]]; if (e) for (const k in e.b) if (k !== 'st') b[k] += e.b[k];
+    const ek = S.ench[id], e = ek && !seen[ek] && ENCHANT[ek]; if (e) seen[ek] = 1; if (e) for (const k in e.b) if (k !== 'st') b[k] += e.b[k];
     const L = legOf(id, r); if (L) b.legs[L.k] = Math.max(b.legs[L.k] || 0, L.m);
   }
   activeSets(eq).forEach(x => { if (x.full && x.s.raid) b.loot += 10; });
+  const bg = bigBonus(eq).legs; for (const k in bg) b.legs[k] = Math.max(b.legs[k] || 0, bg[k]);
   return b;
 }
 function slotGroup(id) { const it = ITEMS[id]; return it && SLOTS[it.slot].g === 'k' ? 'schneid' : 'sattl'; }
@@ -111,14 +113,14 @@ function rollRarity(w, luck, maxR, lb) {
 }
 function lootPool(ctx) {
   const cap = ctx.cap || (1500 + S.maxL * 560) * (1 + (S.hero.sel || 0) * .3);
-  return ITEM_LIST.filter(i => i.price > 0 && !i.ev && i.price <= cap && (i.price < TOP_PRICE || S.owned[i.id])); // die Spitzenstücke gibt es nur im Shop oder als Traumstück
+  const lv = bestLvl() + 12; return ITEM_LIST.filter(i => i.price > 0 && !i.ev && i.price <= cap && itemLv(i.id) <= lv && (i.price < TOP_PRICE || haveR(i.id))); // die Spitzenstücke gibt es nur im Shop oder als Traumstück
 }
 function pickLoot(ctx, r) {
   if (ctx.uniq && ctx.uniq.length && Math.random() < (ctx.uniqP || 0) * (ctx.uniqP >= 1 ? 1 : legBrake())) {
-    const miss = ctx.uniq.filter(id => !S.owned[id]), pool = miss.length ? miss : ctx.uniq;
+    const miss = ctx.uniq.filter(id => !haveR(id)), pool = miss.length ? miss : ctx.uniq;
     return { id: pick(pool), r: Math.max(4, r) };
   }
-  const pool = lootPool(ctx), wts = pool.map(i => { const o = S.owned[i.id] || 0; return o === 0 ? 3 : o < r ? 2 : 1; });
+  const pool = lootPool(ctx), wts = pool.map(i => { const o = haveR(i.id); return o === 0 ? 3 : o < r ? 2 : 1; });
   let v = Math.random() * wts.reduce((a, b) => a + b, 0);
   for (let i = 0; i < pool.length; i++) { v -= wts[i]; if (v <= 0) return { id: pool[i].id, r }; }
   return { id: pool[0].id, r };
@@ -126,10 +128,10 @@ function pickLoot(ctx, r) {
 function grantItem(id, r) {
   const it = ITEMS[id]; if (!it) return null;
   r = clamp(Math.max(r || 1, it.r0 || 1, it.uniq && !it.r0 ? 4 : 1), 1, 5);
-  const cur = S.owned[id] || 0;
+  const cur = haveR(id);
   if (r >= 4 && r > cur) chron('it' + id + r, `${RARITY[r].n}: ${it.n}`, 'sparkle');
-  if (!cur) { S.owned[id] = r; checkBadges(); return { id, r, kind: 'new' }; }
-  if (r > cur) { S.owned[id] = r; checkBadges(); return { id, r, from: cur, kind: 'up' }; }
+  if (!cur) { const in3 = placeItem(id, r); checkBadges(); return { id, r, kind: 'new', wait: !in3 }; }
+  if (r > cur) { raiseItem(id, r); checkBadges(); return { id, r, from: cur, kind: 'up' }; }
   const dust = [0, 6, 12, 24, 45, 90][r]; addMat('staub', dust); if (r >= 3) addMat('perle', r - 2);
   return { id, r, kind: 'dust', dust, perle: r >= 3 ? r - 2 : 0 };
 }
@@ -149,17 +151,17 @@ function storeChest(k, ctx) { S.chests.push({ k, ctx: ctx || {} }); if (S.chests
 
 // ---------- Schmiede ----------
 function doUpgrade(id) {
-  const r = rarOf(id), up = S.up[id] || 0; if (!r || up >= 10) return false;
+  const r = rarOf(id), up = S.up[id] || 0; if (!r || up >= 10 || ITEMS[id].big) return false;
   const c = upgradeCostOf(r, up); if (!payMats({ staub: c.staub, coins: c.coins })) return false;
   S.up[id] = up + 1; profXp(slotGroup(id), 4 + r * 2); track('upgrades'); checkBadges(); save(); return true;
 }
 function doRefine(id) {
-  const r = rarOf(id); if (!r || r >= 5) return false;
+  const r = rarOf(id); if (!r || r >= 5 || ITEMS[id].big) return false;
   if (!payMats(REFINE[r + 1])) return false;
-  S.owned[id] = r + 1; profXp(slotGroup(id), 12 * r); track('upgrades'); checkBadges(); save(); return true;
+  raiseItem(id, r + 1); profXp(slotGroup(id), 12 * r); track('upgrades'); checkBadges(); save(); return true;
 }
 function doReroll(id) {
-  const r = rarOf(id); if (r < 2) return false; if (!payMats(rerollCostOf(r))) return false;
+  const r = rarOf(id); if (r < 2 || ITEMS[id].big) return false; if (!payMats(rerollCostOf(r))) return false;
   S.aff[id] = (S.aff[id] || 0) + 1; profXp(slotGroup(id), 6 + r * 2); save(); return true;
 }
 // Jeder weitere gleiche Zauber wird teurer: Wer ihn schon auf zwei Teilen hat, zahlt fürs dritte dreimal so viel
@@ -190,8 +192,9 @@ function craft(rid) {
 }
 
 // ---------- Pferde: Stufe, Talente, Sternenpferd ----------
+const horseXpMul = hs => hs.lvl < bestLvl() - 1 ? HERD.xp : 1; // junge Pferde lernen von den älteren schneller
 function addHorseXp(hs, n) {
-  if (!hs || hs.foal) return 0; let ups = 0;
+  if (!hs || hs.foal) return 0; let ups = 0; n *= horseXpMul(hs);
   if (hs.lvl >= HORSE_MAX_LVL) { hs.xp = 0; return 0; }
   hs.xp += Math.max(0, Math.round(n));
   while (hs.lvl < HORSE_MAX_LVL && hs.xp >= xpNeed(hs.lvl)) { hs.xp -= xpNeed(hs.lvl); hs.lvl++; ups++; }
@@ -202,7 +205,7 @@ function talentPts(hs) { return (hs.lvl || 1) - 1 + (hs.asc || 0) * 2; }
 function talentSpent(hs, tree) { let n = 0; for (const k in hs.tal || {}) if (TNODE[k] && (!tree || TNODE[k].tree === tree)) n += hs.tal[k]; return n; }
 function talentFree(hs) { return talentPts(hs) - talentSpent(hs); }
 function talentOpen(hs, id) { const n = TNODE[id]; return n && talentSpent(hs, n.tree) >= n.tier * 5; }
-function canLearn(hs, id) { const n = TNODE[id]; return !!n && !hs.foal && (hs.tal[id] || 0) < n.max && talentFree(hs) > 0 && talentOpen(hs, id); }
+function canLearn(hs, id) { const n = TNODE[id]; return !!n && !hs.foal && (hs.tal[id] || 0) < n.max && horseLvl(hs) >= talentLv(n, (hs.tal[id] || 0) + 1) && talentFree(hs) > 0 && talentOpen(hs, id); }
 function learnTalent(hs, id) { if (!canLearn(hs, id)) return false; hs.tal[id] = (hs.tal[id] || 0) + 1; save(); return true; }
 function resetCost(hs) { return talentSpent(hs) ? 150 * (hs.lvl || 1) : 0; }
 function talentFx(hs) {
@@ -233,13 +236,13 @@ function rpgParams(p, hid, w, X) {
   p.legs = legs;
   p.coin *= 1 + B('coin') / 100;
   p.lootB = B('loot') / 100 + (legs.schatzsucher ? .3 * legs.schatzsucher : 0);
-  p.xpB = B('xp') / 100; p.seasonB = B('season') / 100;
+  p.xpB = Math.min(.6, B('xp') / 100); p.seasonB = B('season') / 100;
   p.matB = B('mat') / 100 + (profLevel('sammel') - 1) * .05;
   p.bossB = 1 + B('boss') / 100 + (legs.funkenregen ? .25 * legs.funkenregen : 0);
-  p.regen *= 1 + B('regen') / 100;
+  p.regen = Math.min(2.2, p.regen * (1 + B('regen') / 100));
   p.pud = B('pud'); p.pumul = 1 + (legs.zeitfee ? .5 * legs.zeitfee : 0);
   p.gemC *= 1 + B('gem') / 100; if (legs.kristall) p.gemC *= legs.kristall > 1 ? 3 : 2;
-  p.turboSave = Math.min(.6, (tf.turboSave || 0) + (legs.sturm ? .3 * legs.sturm : 0));
+  p.turboSave = Math.min(.35, (tf.turboSave || 0) + (legs.sturm ? .15 * legs.sturm : 0));
   p.turboSpd = tf.turboSpd || 0; p.draft = tf.draft || 0; p.exhRec = tf.exhRec || 0;
   p.stumble *= Math.max(.35, 1 - (tf.stumble || 0)); p.jumpH *= 1 + (tf.jumpH || 0);
   p.hearts = Math.min(10, p.hearts + (tf.heart || 0) + (legs.herzschlag ? (legs.herzschlag > 1 ? 2 : 1) : 0));
@@ -250,13 +253,13 @@ function rpgParams(p, hid, w, X) {
   p.goldhuf = legs.goldhuf ? (legs.goldhuf > 1 ? 5 : 3) : 0;
   p.magR = legs.magnetherz ? Math.round(70 * legs.magnetherz) : 0;
   p.starTrail = legs.sternschweif ? .15 * legs.sternschweif : 0;
-  p.quelle = legs.quelle ? (legs.quelle > 1 ? 3 : 2) : 1;
+  p.quelle = legs.quelle ? Math.min(legs.quelle > 1 ? 2 : 1.5, 3 / p.regen) : 1;
   p.hopCoins = legs.regenbogen ? Math.round(3 * legs.regenbogen) : 0;
   p.coin = coinCap(p.coin);
   if (legs.freundschaft) p.friendCoin *= legs.freundschaft > 1 ? 3 : 2;
   p.friendCoin = Math.min(.4, p.friendCoin);
-  p.trail = (ITEMS[S.eq.shoe] || {}).fx || ''; p.aura = maxRarEq(); p.setFx = setFxOf(S.eq); p.gs = gearScore();
-  p.hero = X && X.kind === 'tower' ? 0 : (S.hero.sel || 0);
+  p.trail = (ITEMS[lookEq().shoe] || {}).fx || ''; p.aura = maxRarEq(); p.setFx = setFxOf(lookEq()); p.gs = gearScore();
+  p.hero = X && (X.kind === 'tower' || X.kind === 'schule') ? 0 : (S.hero.sel || 0);
   return p;
 }
 // Heldenstufe macht Rennen schwerer und lohnender
@@ -347,12 +350,14 @@ function rpgBadgeValue(key) {
     case 'bossKinds': return Object.values(S.boss).filter(b => b.w > 0).length;
     case 'tamed': return Object.values(S.boss).filter(b => b.tamed).length;
     case 'towerBest': return S.tower.best || 0;
-    case 'legendItems': return Object.values(S.owned).filter(r => r >= 4).length;
-    case 'mythicItems': return Object.values(S.owned).filter(r => r >= 5).length;
+    case 'legendItems': return Object.values(S.looks).filter(r => r >= 4).length;
+    case 'mythicItems': return Object.values(S.looks).filter(r => r >= 5).length;
     case 'horseLvl': return Math.max(1, ...Object.values(S.horses).map(h => (h.asc ? HORSE_MAX_LVL : h.lvl || 1)));
     case 'ascTotal': return Object.values(S.horses).reduce((a, h) => a + (h.asc || 0), 0);
     case 'heroMax': return S.hero.max || 0;
-    default: return null;
+    case 'bigParts': return BIG_SETS.reduce((a, b) => a + bigOwned(b.id), 0);
+    case 'bigFull': return BIG_SETS.filter(b => bigOwned(b.id) === 12).length;
+    default: return tripBadge(key);
   }
 }
 
@@ -360,14 +365,14 @@ function rpgBadgeValue(key) {
 function rpgReward(o) {
   const P = R.P, hs = horseState(), h = o.kind === 'tower' ? 0 : (S.hero.sel || 0), out = { mats: {}, chest: null };
   let xp = { world: 25 + (o.L || 0) * .6, event: 45, boss: 120 + (o.wi || 0) * 6, tower: 60 + (o.f || 0) * 2, raid: 150 }[o.kind] || 30;
-  xp *= !o.ok ? .4 : o.place === 1 ? 1.3 : 1;
+  const dm = dayMul(); xp *= (!o.ok ? .4 : o.place === 1 ? 1.3 : 1) * dm;
   out.xp = Math.round(xp * (1 + .2 * h) * (1 + (P.xpB || 0)));
-  const lv0 = hs.lvl; out.ups = addHorseXp(hs, out.xp); out.lvl = hs.lvl; out.lv0 = lv0;
-  const mb = (1 + (P.matB || 0)) * (1 + .2 * h);
+  const lv0 = hs.lvl, xm = horseXpMul(hs); out.ups = addHorseXp(hs, out.xp); out.xp *= xm; out.lvl = hs.lvl; out.lv0 = lv0;
+  const mb = (1 + (P.matB || 0)) * (1 + .2 * h) * dm;
   const am = (k, n) => { const v = addMat(k, n * mb); if (v) out.mats[k] = (out.mats[k] || 0) + v; };
   am('staub', 2 + Math.floor(R.coinN / 25));
   for (const k in R.mpick || {}) am(k, R.mpick[k]);
-  if (Math.random() < .15) am('perle', 1);
+  if (Math.random() < .15 * dm) am('perle', 1);
   if (o.kind === 'boss' && o.ok) { am('faden', 1 + (Math.random() < .5 ? 1 : 0)); if (h >= 3 && Math.random() < .1 + (P.lootB || 0) * .05) am('phoenix', 1); }
   const got = Object.values(out.mats).reduce((a, b) => a + b, 0); profXp('sammel', got * .6);
   const sx = ({ world: 40, event: 50, boss: 100, tower: 70, raid: 120 }[o.kind] || 30) * (o.ok ? 1 : .5) * (o.place === 1 ? 1.25 : 1);
@@ -375,7 +380,7 @@ function rpgReward(o) {
   if (o.kind === 'world' || o.kind === 'event') {
     if (o.worldFinal) out.chest = 'silber';
     else if (o.first3) out.chest = 'holz';
-    else if (o.ok && o.place === 1 && Math.random() < .15 + (P.lootB || 0) * .05 + h * .02) out.chest = 'holz';
+    else if (o.ok && o.place === 1 && Math.random() < (.15 + (P.lootB || 0) * .05 + h * .02) * dm) out.chest = 'holz';
     if (out.chest) storeChest(out.chest, { luck: P.lootB, matB: P.matB });
   }
   useBuffs();
@@ -391,13 +396,13 @@ function tradeTake(x) { // x = { mats, item } von der anderen Seite – zu mir
 }
 function tradeCan(x) { // habe ich das, was abgegeben werden soll?
   for (const k in (x && x.mats) || {}) if ((S.mat[k] || 0) < (x.mats[k] | 0)) return false;
-  if (x && x.item) { const id = x.item.id; if (!S.owned[id] || Object.values(S.eq).includes(id) || (x.item.r && rarOf(id) < x.item.r)) return false; }
+  if (x && x.item) { const id = x.item.id; if (!haveR(id) || Object.values(S.eq).includes(id) || (x.item.r && haveR(id) < x.item.r)) return false; }
   return true;
 }
 function tradePay(x) {
   if (!tradeCan(x)) return false;
   for (const k in (x && x.mats) || {}) S.mat[k] -= x.mats[k] | 0;
-  if (x && x.item) { const id = x.item.id; delete S.owned[id]; delete S.up[id]; delete S.ench[id]; delete S.aff[id]; S.fr.wishes = S.fr.wishes.filter(w => w !== id); }
+  if (x && x.item) { const id = x.item.id; delete S.owned[id]; delete S.truhe[id]; S.wait = S.wait.filter(w => w.id !== id); delete S.up[id]; delete S.ench[id]; delete S.aff[id]; S.fr.wishes = S.fr.wishes.filter(w => w !== id); }
   return true;
 }
 function tradeTxt(x) {

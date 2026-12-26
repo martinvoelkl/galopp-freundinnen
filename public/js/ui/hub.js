@@ -64,8 +64,8 @@ async function preRace(L, fid) {
     <div class="info"><div>Strecke<b>${fmt(I.len / 20)} m</b></div><div>Münzwert<b>×${(Math.round(I.cv * 100) / 100).toLocaleString('de-DE')}</b></div><div>Ziel-Bonus<b>+${fmt(I.finish)}</b></div><div>1. Platz<b>+${fmt(I.finish)}</b></div></div>
     ${timeDuel(L, myBest, undefined, gid)}
     <div class="card" style="padding:10px 12px"><div class="row"><div class="grow"><b class="f" style="font-size:20px">${esc(hs.name)}</b> <span class="muted">${esc(hs.def.breed)}</span></div><span class="sc" style="background:${md.col}">${esc(md.n)}</span></div>
-    <div class="stc" style="justify-content:flex-start;margin-top:6px">${STATS.map(k => `<span class="sc" style="background:${STAT_C[k]}">${STAT_N[k]} ${sv[k]}</span>`).join('')}</div></div>
-    ${bad ? `<div class="warn">${esc(hs.name)} ist ${esc(md.n.toLowerCase())} (${esc(md.d)}). Im Stall pflegen macht das Pferd wieder fit!</div>` : ''}
+    <div class="stc" style="justify-content:flex-start;margin-top:6px">${STATS.map(k => `<span class="sc" style="background:${STAT_C[k]}">${STAT_N[k]} ${Math.round(sv[k])}</span>`).join('')}</div></div>${!I.ev && falkeOpen(L) && coinLeft('falke') > 0 ? `<div class="shardl coinl">${coinIco('falke')}<span><b>Falken-Strecke der Woche:</b> Drei Sterne bringen eine Falkenmünze.</span></div>` : ''}
+    ${tripPre(L)}${bad ? `<div class="warn">${esc(hs.name)} ist ${esc(md.n.toLowerCase())} (${esc(md.d)}). Im Stall pflegen macht das Pferd wieder fit!</div>` : ''}
     ${S.buff ? `<div class="warn ok">${esc(S.buff.d)}</div>` : ''}${S.boost ? `<div class="warn ok">Power-Paket von ${esc(S.boost.from)}: Start mit Magnet und Schild!</div>` : ''}
     ${raceDayTxt()}
     <div class="acts">${hs.saddled ? `<button class="btn" data-m="go">Los geht's!</button>` : `<button class="btn sun" data-m="saddle">Aufsatteln</button><button class="btn" data-m="go" disabled id="b-go">Los geht's!</button>`}

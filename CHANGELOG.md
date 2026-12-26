@@ -6,6 +6,53 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [3.1.0] – 2026-12-26
+
+Ausrüstung und Fortschritt neu gebaut: Werte wachsen viel langsamer, der Schrank hat begrenzte Plätze, und vier große Rüstungen sind das Ziel für viele Monate. Die Städtereise ist offen. Alles, was Leni, Lucie und ihre Freunde schon haben, bleibt ihnen. Eine eigene Version 3.0 gab es nicht.
+
+### Neu: Vier große Rüstungen
+- **Falke** (Tempo), **Luchs** (Sprungkraft), **Bär** (Ausdauer und Schutz) und **Fuchs** (Glück), je zwölf Teile für Reiterin und Pferd, eigens gezeichnet. Bonus bei 3, 6, 9 und 12 Teilen, besondere Effekte bei 6 und 12.
+- Jede Rüstung hat **eigene, seltene Münzen**, höchstens fünf pro Woche: Falke für drei Sterne auf fünf Strecken der Woche in den Städten, Luchs im Sternenturm, Bär für Bosspferde und gemeinsame Abenteuer, Fuchs für Wochenziele und Ziele mit Freunden. Man kann sie weder kaufen noch tauschen.
+- Das erste Teil gibt es nach etwa einer Woche, eine ganze Rüstung frühestens nach gut fünf Monaten. Danach kommen Meisterstufen.
+- Die **Vitrine** zeigt alle vier ab dem ersten Tag, angezogen am eigenen Pferd.
+
+### Neu: Schrank und Verkaufen
+- Sechs Plätze, ausbaubar auf 18. Angezogenes, Geschenke und die großen Rüstungen brauchen keinen Platz.
+- Alles andere lässt sich **verkaufen**. Neue Funde warten bei vollem Schrank auf einen Platz (höchstens fünf, dann wird der älteste verkauft).
+- **Aussehen:** Jedes Teil, das man einmal hatte, bleibt als Look tragbar, auch wenn es verkauft ist.
+- **Pferdestufe:** Bessere Ausrüstung passt erst ab einer bestimmten Stufe. Kaufen und einlagern geht schon vorher.
+- Weniger und teurere Pferdeboxen. Wer Platz braucht, kann ein Pferd in gute Hände geben. Niemand muss eines abgeben.
+
+### Neu: Jedes Pferd hat seine eigene Reise
+- **Pferdeschule:** Fünf kurze Lektionen nur für junge Pferde, jede mit eigenem Ziel: Äpfel im Sprung fangen, über Pfützen springen, sechs saubere Sprünge am Stück, ein Fohlen dreimal einholen und zum Schluss ein Wettritt gegen das frechste Pony der Schule. Rempler kosten dort keine Herzen. Damit steigt ein neues Pferd schnell die ersten Stufen auf.
+- **Reisebuch:** Der erste Sieg eines Pferdes in einem Land oder Ort bringt einen Stempel mit Datum, Siege in allen fünf Rennen einen goldenen. Auf der Karte steht jedes Pferd dort, wo seine eigene Reise weitergeht, Hufeisen zeigen seine gewonnenen Rennen.
+- **Gaben:** Bei 4, 8 und 12 Stempeln sucht man eine von drei Eigenschaften aus, die das Pferd behält, zum Beispiel Nachteule, Wasserratte oder Zielrakete. Es gibt 17, jedes Pferd bekommt andere Vorschläge.
+- **Wer reist heute?** Neue Auswahl aller Pferde mit Stufe, Stempeln und Schulstand.
+- 12 neue Abzeichen rund um Schule und Reisebuch.
+
+### Neu: Jeden Tag andere Angebote
+- Im Shop liegen täglich sechs Teile, passend zu den eigenen Pferden, statt immer alles auf einmal. Ausverkauft ist er damit nicht mehr nach einer Woche.
+
+### Langsamer
+Ein Testreiter, der nur auf Tempo spielt, hatte in 2.7.2 nach 30 Rennen den Stand von „Tempo 80“. Mit 60 Rennen am Tag braucht er jetzt rund 370 Rennen dafür, mit 15 Rennen am Tag rund 220, also zwei Wochen statt eines Nachmittags.
+- **Neue Werteskala:** 100 ist das Endziel. Jede Quelle hat ihren festen Anteil, jeder Zauber zählt nur einmal. Die Zahlen sind dadurch bei allen kleiner. Das Grundtempo der Pferde liegt 5 bis 10 % unter dem bisherigen, die Gegnerinnen richten sich danach.
+- **Ausdauer deutlich schwächer:** Bisher hielt der Turbo mit Ausdauer 39 gut 20 Sekunden am Stück, und viele Strecken ließen sich komplett durchsprinten. Jetzt sind es am Anfang 6 Sekunden und mit Ausdauer 100 knapp 13, danach muss sich das Pferd erholen. Karotten füllen weniger auf (20 bis 40 %), Sturmlauf und Quellwasser wirken schwächer. Im Live-Modus gilt das für beide gleich.
+- **Rennen am Tag:** Die ersten 12 bringen die volle Belohnung, die nächsten 12 die Hälfte, danach ein Viertel, jetzt auch bei Erfahrung und Material. Sterne, Sticker, Bestzeiten und die seltenen Münzen zählen immer voll.
+- Training, Zauber, Aufwertungen, Traumstücke, die Gebäude mit Werten und neue Pferde kosten mehr, Pferdestufen dauern länger. Talente, die Werte geben, brauchen für jeden weiteren Punkt fünf Pferdestufen mehr.
+- Hat ein anderes eigenes Pferd eine Trainingsstufe schon, lernt das neue sie günstiger und sammelt doppelt Erfahrung. So lohnt sich ein Wechsel weiterhin.
+
+### Städtereise offen
+- Alle 18 Orte mit 90 Rennen, sobald „Paris bei Nacht“ geschafft ist.
+
+### Umstieg
+- **Dankeschön:** Wer schon vor 3.1.0 gespielt hat, bekommt von jeder großen Rüstung die erste Münze und das Abzeichen „Von Anfang an dabei“.
+- **Direkt von 2.7.2 oder von 2.8.0.** Beides ist mit echten Datenbanken geprüft. Beim ersten Öffnen rechnet das Handy den Spielstand einmal um. Pferde, Stufen, Talente, Münzen, Sticker und Freundschaften bleiben unverändert.
+- Angezogenes und die vier besten Teile kommen in den Schrank, alles andere in die **Erinnerungstruhe**. Von dort kann man es einräumen oder verkaufen. Was man schon hatte, darf man unabhängig von der Pferdestufe weiter tragen.
+- Die bisherigen Siege stehen im Reisebuch des Pferdes mit der höchsten Stufe, samt den Gaben dafür. Alle anderen beginnen ihre eigene Reise und dürfen in die Pferdeschule.
+- Traumsplitter zählen doppelt, weil Traumstücke jetzt doppelt so viele brauchen.
+- **Bestzeiten beginnen neu**, die alten stehen als „Weihnachts-Rekorde“ in der Rangliste.
+- Die Datenbank bekommt eine neue Tabelle. **Vorher eine Sicherung anlegen** (`npm run admin -- backup`): Zurück auf 2.8.0 oder 2.7.2 geht nur mit ihr ganz ohne Verluste, sonst fehlen dort die Sachen aus der Erinnerungstruhe.
+
 ## [2.8.0] – 2026-12-25
 
 Bis zu zehn Freunde statt nur einer Freundin, ein Figuren-Editor mit viel mehr Auswahl und eine Bremse für die Ausrüstung: Nach wenigen Stunden war Tempo 80 schon erreicht, das ging zu schnell. Weggenommen wird nichts, wer schon verbunden ist, bleibt es.

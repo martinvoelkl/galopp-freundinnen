@@ -15,7 +15,7 @@ function renderTitle(dt) {
   const frH = fp && fp.active ? fp.active.def : { coat: '#e6b45a', mane: '#fff4d6', pat: 'blaze', size: .97 }, frEq = fp && fp.eq ? fp.eq : Object.assign({}, DEMO_EQ, { jacke: 'j2', pad: 'd2' });
   const run = (x, y, s, o) => { c.fillStyle = ink; ell(c, x - 6 * s, y + 1, 40 * s, 4.6 * s); litSprite(c, S2, k, x, y, HB(s), q => drawHorse(q, Object.assign({ x: 0, y: 0, s, mode: 'run', hq: 1, noShadow: 1, gait: 2.8, saddled: true, t }, o)), { rim: 1.6, main: 1 }); };
   run(vw * .4 + Math.sin(t * .7) * 9, gy - 25, .92, { ph: ph + 1.3, h: frH, eq: gearFrom(frEq, fp && fp.custom, fp && fp.rar), rider: { girl: frLook, eq: clothFrom(frEq, fp && fp.rar), face: 'laugh' }, aura: fp && fp.rar ? Math.max(1, ...Object.values(fp.rar)) : 0, glow: frH.glow });
-  const meH = S ? horseDef(adultIds()[0] && !horseState().foal ? S.active : adultIds()[0]) : HORSE.hafi, meEq = S ? S.eq : DEMO_EQ;
+  const meH = S ? horseDef(adultIds()[0] && !horseState().foal ? S.active : adultIds()[0]) : HORSE.hafi, meEq = S ? lookEq() : DEMO_EQ;
   run(vw * .6 + Math.sin(t * .5 + 1) * 11, gy + 4, 1.02, { ph, h: meH, eq: gearFrom(meEq, S && S.custom), rider: { girl: S ? meLook() : GIRLS.leni, eq: clothFrom(meEq), face: 'smile' }, aura: S ? maxRarEq() : 0, glow: meH.glow });
   blit2(c, S2.L.rail, cam, 1.06, vw, gy + 49); drawFront2(c, S2, cam, vw, vh, gy, t);
 }
@@ -116,12 +116,12 @@ function enterGame(first) {
   decayAll(); ensureDaily();
   goHub(first ? 'race' : TAB);
   if (first) {
-    S.seen.v21 = 1; S.seen.v22 = 1; S.seen.v23 = 1; S.seen.v28 = 1; dailyLogin();
+    S.seen.v21 = 1; S.seen.v22 = 1; S.seen.v23 = 1; S.seen.v28 = 1; S.seen.v31 = 1; dailyLogin();
     modal(`<div class="center"><canvas class="hc" width="300" height="200" style="width:240px;height:160px"></canvas><h2>Hallo ${esc(S.player.name)}!</h2>
       <p>Das ist <b>${esc(horseState().name)}</b>, dein erstes Pferd. Pflege es im Stall, reite um die Welt und sammle Münzen für tolle Sachen.</p>
       <div class="card" style="text-align:left"><b>${frT('Deine Freundin', 'Deine Freunde')}</b><p class="small" style="margin:4px 0 0">${frT('Ihr spielt jede auf eurem eigenen Handy. Damit ihr euch Geschenke und Briefe schicken könnt, gibt eine von euch im Tab „Freundin“ den Code der anderen ein.', 'Alle spielen auf dem eigenen Handy. Damit ihr euch Geschenke und Briefe schicken könnt, tippt einer von euch im Tab „Freunde“ den Code des anderen ein.')} Dein Code:</p><div class="code">${esc(NET.code)}</div></div></div>
       <div class="acts"><button class="btn" data-m="ok">Los geht's!</button></div>`, { open: m => drawHorse(m.querySelector('.hc').getContext('2d'), { x: 150, y: 190, s: 1.4, mode: 'stand', h: horseDef(), t: 1 }) });
-  } else { welcomeBack(); if (S.seen.v2 === 'pending') v2Welcome(); if (S.seen.v21 === 'pending') v21Welcome(); if (S.seen.v22 === 'pending') v22Welcome(); if (S.seen.v23 === 'pending') v23Welcome(); if (S.seen.v28 === 'pending') v28Welcome(); }
+  } else { welcomeBack(); if (S.seen.v2 === 'pending') v2Welcome(); if (S.seen.v21 === 'pending') v21Welcome(); if (S.seen.v22 === 'pending') v22Welcome(); if (S.seen.v23 === 'pending') v23Welcome(); if (S.seen.v31 === 'pending') v31Welcome(S.seen.v28 === 'pending'); else if (S.seen.v28 === 'pending') v28Welcome(); }
   if (CFG.sleeping) sleepScreen();
   checkBadges(); save();
   if (NET.token) { pollInbox(); refreshFriend().then(() => { if (G.mode === 'hub' && !ST.mode) rerender(); }); refreshLimits(); refreshRaid().then(() => updTop()); if (CFG.tourney) refreshTourney().then(() => updTop()); }
@@ -154,10 +154,9 @@ const ACT = {
   care: v => careAct(v), trick: v => doTrick(v),
   // Shop
   sub: v => { SUB.shop = v; SUB.sel = null; if (v === 'design') SUB.draft = null; rerender(); },
-  slot: v => { SUB.slot[SUB.shop] = v; SUB.sel = null; rerender(); },
   item: v => { SUB.sel = v; SFX.pop(); rerender(); },
-  buy: v => { const it = ITEMS[v]; if (!it || S.owned[v] || it.price < 0 || !pay(it.price, it.gems)) return; S.owned[v] = 1; S.eq[it.slot] = v; S.fr.wishes = S.fr.wishes.filter(w => w !== v); track('buy'); checkBadges(); save(); toast(`${it.n} gekauft und angezogen!`); rerender(); },
-  equip: v => { const it = ITEMS[v]; if (!it || !S.owned[v]) return; S.eq[it.slot] = v; SFX.pop(); checkBadges(); save(); rerender(); },
+  buy: v => { if (buyItem(v)) rerender(); },
+  equip: v => { if (!wearItem(v)) return; SFX.pop(); checkBadges(); save(); rerender(); },
   wish: v => {
     const w = S.fr.wishes, i = w.indexOf(v);
     if (i >= 0) { w.splice(i, 1); toast('Vom Wunschzettel genommen.'); }
@@ -168,10 +167,10 @@ const ACT = {
   dset: (v, b) => { const g = $('dglit'); if (g) SUB.draft.glitter = g.checked ? 1 : 0; SUB.draft[b.dataset.k] = v; SFX.pop(); rerender(); },
   dsave: () => {
     const g = $('dglit'); if (g) SUB.draft.glitter = g.checked ? 1 : 0;
-    if (!S.owned.dC) { if (!pay(2500)) return; S.owned.dC = 1; }
-    S.custom = Object.assign({}, SUB.draft); S.eq.pad = 'dC'; checkBadges(); save(); SFX.win(); toast('Deine eigene Schabracke ist fertig!'); rerender();
+    if (!S.owned.dC) { if (!pay(2500)) return; S.owned.dC = 1; seeLook('dC', 1); }
+    S.custom = Object.assign({}, SUB.draft); wearItem('dC'); delete S.look.pad; checkBadges(); save(); SFX.win(); toast('Deine eigene Schabracke ist fertig!'); rerender();
   },
-  train: v => { const hs = horseState(), l = hs.tr[v]; if (hs.foal || l >= 10) return; if (!pay(trainCost(hs.def, l))) return; hs.tr[v]++; addBond(hs, 2); track('train'); checkBadges(); save(); toast(`${hs.name}: ${STAT_N[v]} Stufe ${l + 1}!`); rerender(); },
+  train: v => { const hs = horseState(), l = hs.tr[v]; if (hs.foal || l >= 10) return; if (!pay(trainPrice(hs, v))) return; hs.tr[v]++; addBond(hs, 2); track('train'); checkBadges(); save(); toast(`${hs.name}: ${STAT_N[v]} Stufe ${l + 1}!`); rerender(); },
   pup: v => { const l = S.pu[v]; if (l >= 5 || !pay(PUP_COST[l])) return; S.pu[v]++; checkBadges(); save(); toast('Power-Up verbessert!'); rerender(); },
   // Park
   psub: v => { SUB.park = v; rerender(); },
@@ -181,7 +180,7 @@ const ACT = {
     if (ownedCount() >= capacity()) { toast('Alle Boxen sind belegt – baue zuerst den Stall aus.'); return; }
     if (!pay(H.price, H.gems)) return;
     const id = 'h' + (++S.hseq); S.horses[id] = newHorseState(id, defFromMarket(H)); chron(null, `${H.n} ist in den Stall eingezogen`, 'horseshoe'); checkBadges(); save();
-    modal(`<div class="center"><canvas class="hc" width="300" height="200" style="width:240px;height:160px"></canvas><h2>${esc(H.n)} ist da!</h2><p>${esc(H.breed)} · ${esc(H.pd)}</p></div><div class="acts two"><button class="btn ghost" data-m="ok">Super!</button><button class="btn" data-m="ride">Gleich reiten</button></div>`,
+    modal(`<div class="center"><canvas class="hc" width="300" height="200" style="width:240px;height:160px"></canvas><h2>${esc(H.n)} ist da!</h2><p>${esc(H.breed)} · ${esc(H.pd)}</p><p class="muted small">In der Pferdeschule lernt ${esc(H.n)} schnell das Wichtigste. Danach beginnt die eigene Reise um die Welt.</p></div><div class="acts two"><button class="btn ghost" data-m="ok">Super!</button><button class="btn" data-m="ride">Gleich reiten</button></div>`,
       { open: m => drawHorse(m.querySelector('.hc').getContext('2d'), { x: 150, y: 190, s: 1.4, mode: 'stand', h: S.horses[id].def, t: 1 }), on: k => { if (k === 'ride') { S.active = id; save(); setTab('stall'); } } });
     rerender();
   },
@@ -217,7 +216,7 @@ const ACT = {
   gsub: v => { SUB.goals = v; rerender(); },
   asub: v => { SUB.album = v; rerender(); },
   mclaim: v => { const txt = claimMission(+v); if (txt) { SFX.win(); toast(txt); checkBadges(); save(); rerender(); } },
-  wclaim: () => { const wm = weeklyMission(); if (S.wk.claimed || (S.wk.prog[wm.k] || 0) < wm.n) return; S.wk.claimed = true; S.gems += 2; S.coins += 300; addSeasonXp(200); addHuf(HUF_SRC.weekly); SFX.win(); toast(`Wochenmission geschafft: +2 Edelsteine, +300 Münzen, +${HUF_SRC.weekly} Hufeisen!`); checkBadges(); save(); rerender(); },
+  wclaim: () => { const wm = weeklyMission(); if (S.wk.claimed || (S.wk.prog[wm.k] || 0) < wm.n) return; S.wk.claimed = true; S.gems += 2; S.coins += 300; addSeasonXp(200); addHuf(HUF_SRC.weekly); const fx3 = coinFox('weekly'); SFX.win(); toast(`Wochenmission geschafft: +2 Edelsteine, +300 Münzen, +${HUF_SRC.weekly} Hufeisen${fx3 ? `, +${fx3} Fuchsmünzen` : ''}!`); checkBadges(); save(); rerender(); },
   advent: v => openAdvent(+v),
   sview: v => {
     const s = STICKER[v]; if (!s) return; const n = S.album[v] || 0, canGive = n > 1 && NET.friend;

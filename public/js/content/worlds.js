@@ -128,7 +128,7 @@ const LPW = 5;
 const BASE_WORLDS = WORLDS.filter(w => !w.exp).length;
 const NLEV = WORLDS.length * LPW; // Rennen der Weltreise. Alle Schwierigkeits-Rechnungen beziehen sich auf diese Zahl.
 // Die Städtereise ist eingebaut, bleibt aber bis Version 3.0 zu: Sie startet erst mit dem neuen Ausrüstungs-System.
-let CITY_SOON = true;
+let CITY_SOON = false;
 // Die Städtereise hängt hinten an: Welt CITY0 und Rennen CL0 sind ihre ersten.
 const CITY0 = WORLDS.length, CL0 = NLEV; WORLDS.push(...CITIES);
 const NCITY = CITIES.length * LPW, NALL = WORLDS.length * LPW, CITY_NEED = BASE_WORLDS * LPW; // ab diesem Fortschritt offen: Paris bei Nacht geschafft

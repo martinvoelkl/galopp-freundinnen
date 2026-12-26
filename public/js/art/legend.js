@@ -95,7 +95,7 @@ function legendWrap(c, wrap, x1, y1, x2, y2, far, t) {
 }
 // Hufe, die leuchten (Spur-Hufeisen)
 const HOOF_GLOW = { fire: '#ff8a2a', frost: '#bfefff', thunder: '#ffe066', sun: '#ffd23f', stardust: '#ffffff' };
-function hoofGlow(c, fx, t) { const col = HOOF_GLOW[fx]; if (!col) return; const a = .35 + (Math.sin(t * 6) + 1) * .15; c.fillStyle = rgba(col === '#ffffff' ? '#fff3b0' : col, a); ell(c, .3, 3.6, 7, 3); }
+function hoofGlow(c, fx, t) { const col = HOOF_GLOW[fx] || BIG_HOOF[fx]; if (!col) return; const a = .35 + (Math.sin(t * 6) + 1) * .15; c.fillStyle = rgba(col === '#ffffff' ? '#fff3b0' : col, a); ell(c, .3, 3.6, 7, 3); }
 // Helme & Kronen (zusätzlich zur Helmschale)
 function legendHelm(c, hm, hdx, hdy, t) {
   const fx = hm.fx;

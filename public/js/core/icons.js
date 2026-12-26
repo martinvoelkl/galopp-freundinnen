@@ -46,6 +46,10 @@ function ico(k, a, b) {
     double: `<path d="M24 4l6 13 14 1.5-10.5 9.5 3 14L24 35l-12.5 7 3-14L4 18.5 18 17z" fill="#ffd23f"/><text x="24" y="29" text-anchor="middle" font-size="13" font-weight="900" fill="#b36b00" font-family="sans-serif">x2</text>`,
     shield: `<path d="M24 4l16 6v12c0 10-7 18-16 22C15 40 8 32 8 22V10z" fill="#7fd4ff"/><path d="M24 9l11 4v9c0 7-5 13-11 16z" fill="#fff" opacity=".55"/>`,
     carrot: `<path d="M30 16L8 42c-2 2 0 3 2 2l26-20z" fill="#ff8a2a"/><path d="M14 36l4 2M19 30l4 2M24 24l4 2" stroke="#d8641a" stroke-width="2"/><path d="M32 16c2-8 8-10 10-10-1 4-3 8-8 10 6 0 8 2 8 4-4 1-8 0-10-4" fill="#3cc46b"/>`,
+    berg: `<path d="M3 41L18 12l8 14 6-9 13 24z" fill="#7f8fb0"/><path d="M18 12l-6 12 4 3 3-3 3 4 3-3.5z" fill="#fff"/><path d="M32 17l-4 6.2 3 3 3-2.2 3 2z" fill="#fff"/>`,
+    sonne: `<g stroke="#f3a51e" stroke-width="4" stroke-linecap="round"><path d="M24 4v5M24 39v5M4 24h5M39 24h5M10 10l3.5 3.5M34.5 34.5L38 38M38 10l-3.5 3.5M13.5 34.5L10 38"/></g><circle cx="24" cy="24" r="11" fill="#ffd23f"/>`,
+    froh: `<circle cx="24" cy="24" r="19" fill="#ffd23f"/><circle cx="17" cy="20" r="2.6" fill="#5b3470"/><circle cx="31" cy="20" r="2.6" fill="#5b3470"/><path d="M14 27c3 8 17 8 20 0z" fill="#5b3470"/><path d="M19 32.5q5 2.5 10 0" stroke="#ff7aa6" stroke-width="3" fill="none"/>`,
+    welle: `<path d="M4 20c6-8 10-8 14 0s8 8 13 0 9-8 13-2v24H4z" fill="#35b6e0"/><path d="M4 31c6-6 10-6 14 0s8 6 13 0 9-6 13-1v12H4z" fill="#1c86bd"/><path d="M5 19c6-8 9-8 13 0s8 8 13 0 8-8 12-3" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`,
     apple: `<path d="M24 14c-10-6-18 2-16 12s8 16 16 14c8 2 14-4 16-14s-6-18-16-12z" fill="#e63946"/><path d="M24 14c0-4 2-8 6-9" stroke="#6b3f22" stroke-width="3" fill="none"/><ellipse cx="30" cy="9" rx="5" ry="3" fill="#3cc46b"/>`,
     hay: `<rect x="6" y="18" width="36" height="22" rx="6" fill="#e9c46a"/><path d="M10 24h28M10 30h28M10 36h28" stroke="#c9a040" stroke-width="2"/><path d="M14 18v22M34 18v22" stroke="#b5651d" stroke-width="3"/>`,
     oats: `<path d="M8 22h32l-4 20H12z" fill="#c58f5a"/><ellipse cx="24" cy="22" rx="16" ry="6" fill="#f1dc9a"/>${[16, 22, 28, 32].map(x => `<ellipse cx="${x}" cy="21" rx="2" ry="1.2" fill="#c9a040"/>`).join('')}`,
@@ -114,6 +118,7 @@ function ico(k, a, b) {
 }
 // Symbol für ein Ausrüstungsteil
 function itemIco(it) {
+  if (it.big) return bigIco(it);
   let k = it.slot;
   if (it.fx === 'none') k = 'none';
   else if (it.slot === 'acc') k = { bow: 'acc', glasses: 'glasses', flowers: 'flowersAcc', clip: 'clip', scarf: 'scarf', wings: 'wings', tiara: 'tiara', bracelet: 'bracelet', cape: 'scarf', catears: 'acc', starcape: 'scarf', halo: 'tiara', moon: 'tiara', clover: 'clover' }[it.fx] || 'acc';

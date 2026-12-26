@@ -49,9 +49,12 @@ async function main() {
   ok(inbox.friendship.xp > 0, `Freundschaftspunkte steigen (${inbox.friendship.xp})`);
   await call('POST', '/api/inbox/ack', { ids: inbox.items.map(i => i.id) }, a.token);
   ok((await call('GET', '/api/inbox', null, a.token)).items.length === 0, 'Post als gelesen markiert');
-  await call('PUT', '/api/ghost', { L: 0, time: 42.5, data: 'AAAA' }, a.token);
-  const g = await call('GET', '/api/ghost?L=0', null, b.token);
+  await call('PUT', '/api/ghost', { L: 0, time: 42.5, data: 'AAAA', g: 3 }, a.token);
+  const g = await call('GET', '/api/ghost?L=0&g=3', null, b.token);
   ok(g.ghost && g.ghost.time === 42.5, 'Geisterrennen-Bestzeit wird geteilt');
+  await call('PUT', '/api/ghost', { L: 0, time: 31.5, data: 'CCCC' }, a.token);
+  const xm = await call('GET', '/api/xmas', null, b.token);
+  ok((await call('GET', '/api/ghost?L=0&g=3', null, b.token)).ghost.time === 42.5 && xm.rows.length === 1 && xm.rows[0].time === 31.5, 'Zeiten aus älteren Versionen bleiben getrennt (Weihnachts-Rekorde)');
   // 2.0: gemeinsames Abenteuer, Tausch, Rangliste
   const ra = await call('GET', '/api/raid', null, a.token);
   ok(ra.raid && ra.raid.hp === ra.raid.max && ra.left === 3, `Gemeinsames Abenteuer: ${ra.raid.boss}, ${ra.raid.max} Punkte`);
@@ -111,7 +114,7 @@ async function main() {
     const mia = await call('POST', '/api/register', { pin: PIN, name: 'Mia', girl: 'leni' });
     const q = await call('POST', '/api/link', { code: a.code }, mia.token);
     ok(q.pending && !q.friend && q.friends.length === 0 && q.req.out[0].name === 'Leni', 'Zweite Freundschaft: der Code allein genügt nicht, es entsteht eine Anfrage');
-    ok(await no('409', () => call('POST', '/api/chat', { f: a.id, text: 'Hallo?' }, mia.token)) && (await call('GET', '/api/ghost?L=0&f=' + b.id, null, a.token)).ghost === null && await no('409', () => call('GET', '/api/chat?f=' + b.id, null, mia.token)), 'Ohne Zusage gibt es weder Nachrichten noch Einblick');
+    ok(await no('409', () => call('POST', '/api/chat', { f: a.id, text: 'Hallo?' }, mia.token)) && (await call('GET', '/api/ghost?L=0&g=3&f=' + b.id, null, a.token)).ghost === null && await no('409', () => call('GET', '/api/chat?f=' + b.id, null, mia.token)), 'Ohne Zusage gibt es weder Nachrichten noch Einblick');
     const ri = await call('GET', '/api/inbox', null, a.token); ok(ri.req.length === 1 && ri.req[0].name === 'Mia', 'Leni sieht die Anfrage');
     ok(await no('404', () => call('POST', '/api/friend/answer', { id: mia.id, accept: true }, b.token)), 'Nur Leni selbst kann sie beantworten');
     const ac = await call('POST', '/api/friend/answer', { id: mia.id, accept: true }, a.token);
@@ -129,8 +132,8 @@ async function main() {
     ok(await no('429', () => call('POST', '/api/send', { f: b.id, type: 'shard', payload: {} }, a.token)), 'Ein Traumsplitter am Tag, egal an wen');
     const r1 = await call('GET', '/api/raid?f=' + b.id, null, a.token), r2 = await call('GET', '/api/raid?f=' + mia.id, null, a.token);
     ok(r1.raid.hp === r1.raid.max - 700 && r2.raid.hp === r2.raid.max && r1.left === r2.left, 'Eigenes Abenteuer mit jeder Freundin, die Versuche am Tag zählen zusammen');
-    await call('PUT', '/api/ghost', { L: 0, time: 40.1, data: 'BBBB' }, mia.token);
-    const fr = await call('GET', '/api/friends', null, a.token); ok(fr.friends[1].ghosts[0].time === 40.1 && (await call('GET', '/api/ghost?L=0&f=' + mia.id, null, a.token)).ghost.data === 'BBBB', 'Bestzeiten und Geister pro Freundin');
+    await call('PUT', '/api/ghost', { L: 0, time: 40.1, data: 'BBBB', g: 3 }, mia.token);
+    const fr = await call('GET', '/api/friends', null, a.token); ok(fr.friends[1].ghosts[0].time === 40.1 && (await call('GET', '/api/ghost?L=0&g=3&f=' + mia.id, null, a.token)).ghost.data === 'BBBB', 'Bestzeiten und Geister pro Freundin');
     // Absage, gegenseitige Codes, Obergrenze
     const anna = await call('POST', '/api/register', { pin: PIN, name: 'Anna', girl: 'lucie' });
     await call('POST', '/api/link', { code: anna.code }, b.token); await call('POST', '/api/friend/answer', { id: b.id, accept: false }, anna.token);

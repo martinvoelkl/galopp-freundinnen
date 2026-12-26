@@ -11,17 +11,18 @@ Ein Pferderennspiel fürs Handy für beste Freundinnen: reiten, springen, Münze
 | | |
 |---|---|
 | Länder | 24 (12 sofort, 12 Expeditionen – alle 14 Tage kommt eins dazu) |
-| Städtereise | 18 weitere Orte für das Endgame, von München bis Schloss Funkelstein. Schon eingebaut, noch verschlossen, öffnet mit 3.0 |
-| Rennen | 120 auf der Weltreise + 3 Event-Rennen pro Monat, dazu 90 auf der Städtereise ab 3.0 |
+| Städtereise | 18 weitere Orte für das Endgame, von München bis Schloss Funkelstein. Offen, sobald „Paris bei Nacht“ geschafft ist |
+| Rennen | 120 auf der Weltreise + 3 Event-Rennen pro Monat, dazu 90 auf der Städtereise |
 | Figuren | Mädchen, Junge oder weder noch, 23 Frisuren und 22 weitere Merkmale zum Einstellen |
 | Events | 12 (eins pro Monat, kommen jedes Jahr wieder) + Adventskalender |
-| Kleidung & Pferdezubehör | 237 Teile in 12 Kategorien, 32 Sets mit eigenen Effekten, 5 Seltenheiten (bis Legendär und Mythisch), Traumstück mit Splittern |
+| Große Rüstungen | Falke, Luchs, Bär und Fuchs mit je 12 Teilen, eigenen seltenen Münzen und Meisterstufen |
+| Kleidung & Pferdezubehör | 237 weitere Teile in 12 Kategorien, 32 Sets mit eigenen Effekten, 5 Seltenheiten (bis Legendär und Mythisch), Traumstück mit Splittern, Schrank mit 6 bis 18 Plätzen, täglich wechselnder Shop |
 | Pferde | 14 Rassen, 24 zähmbare Bosspferde, 6 Abenteuer-Pferde + unbegrenzt viele selbst gezüchtete Fohlen; Stufe 1–50, 21 Talente, 5 Sternenpferd-Stufen |
-| Upgrades | über 250 (Kleidung, 14 Gebäude mit 77 Ausbaustufen, Training, Power-Ups) |
+| Upgrades | über 250 (Kleidung, 14 Gebäude mit 72 Ausbaustufen, Training, Power-Ups) |
 | Abenteuer | 24 Bosse, Heldenstufen 0–10, endloser Sternenturm, wöchentliches gemeinsames Abenteuer, Monats-Saison mit 40 Stufen |
 | Handwerk | Truhen, Schmiede (+10, Veredeln, 12 Verzauberungen), 3 Berufe, 18 Rezepte, 6 Materialien, Tauschen |
 | Klang | 42 Musikstücke für Länder und Städte im Stil der jeweiligen Tradition mit echten Instrumenten und Chorgesang, dazu Musik für Stall, Turm und Bosspferde, Hufschläge im Takt der Beine, 10 Umgebungen |
-| Sammeln | Sticker-Album, 197 Abzeichen, 8 Tricks, 5 Liga-Stufen |
+| Sammeln | Sticker-Album, 244 Abzeichen, 8 Tricks, 5 Liga-Stufen |
 | Live zusammen | Wettrennen, Bosspferd zu zweit und Teamlauf in Echtzeit, alle am eigenen Handy |
 | Freundschaft | 10 Stufen, 8 Geschenkarten, 24 Freundschaftsstücke (jeden Monat 2, nur zum Verschenken), Traumsplitter, Briefe aus 28 Bausteinen, Geisterrennen, Team-Ziele |
 
@@ -48,7 +49,7 @@ Weil das Repository privat ist, ist auch das Image zunächst privat. Zwei Mögli
    - Pfad: `/docker/galopp-freundinnen`
    - Quelle: *docker-compose.yml erstellen* und den Inhalt von [`docker-compose.yml`](docker-compose.yml) einfügen.
 3. **Unbedingt** `GAME_PIN` auf einen eigenen Familien-Code ändern – ohne ihn kann sich niemand neu anmelden.
-4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v2.8.0 läuft auf Port 8080` (mit der Nummer deiner Version).
+4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v3.1.0 läuft auf Port 8080` (mit der Nummer deiner Version).
 
 Im Heimnetz ist das Spiel jetzt unter `http://<NAS-IP>:8095` erreichbar.
 
@@ -184,14 +185,16 @@ Fehlt die Einstellung, steht im Spiel „Live geht gerade nicht“. Alles andere
 
 | Tag | Inhalt |
 |---|---|
-| `2.8.0` | genau diese Version – **für die Synology empfohlen** |
-| `2.2` / `2` | jeweils neueste Version innerhalb von 2.2.x bzw. 2.x |
+| `3.1.0` | genau diese Version – **für die Synology empfohlen** |
+| `3.1` / `3` | jeweils neueste Version innerhalb von 3.1.x bzw. 3.x |
 | `1.0.0` | die erste Version ohne Abenteuer-Tab |
 | `latest` | neueste veröffentlichte Version |
 | `edge` | aktueller Stand von `main` (zum Testen) |
 | `sha-abc1234` | ein bestimmter Commit |
 
 **Update auf der Synology:** In `docker-compose.yml` die Versionsnummer beim `image:` ändern, dann *Container Manager → Projekt → galopp-freundinnen → Aktion → Erstellen* (zieht das neue Image und startet neu). Spielstände bleiben im `data`-Ordner erhalten. Die Handys laden die neue Version beim nächsten Öffnen.
+
+**Von 2.7.2 oder 2.8.0 auf 3.1:** erst `npm run admin -- backup`, dann wie gewohnt auf `3.1.0` umstellen. 2.8.0 darf man überspringen. Die Datenbank bekommt eine neue Tabelle für die Bestzeiten, die Spielstände rechnet jedes Handy beim ersten Öffnen einmal um, nichts geht verloren. Zurück geht es am besten mit der Sicherung (siehe oben). Alle Handys einmal ganz schließen und neu öffnen.
 
 **Von 2.2 auf 2.3:** wie gewohnt `git pull` und neu bauen (bzw. Image auf `2.3.0`). An der Datenbank ändert sich nichts. Münzen und Ausrüstung bleiben erhalten; wer mit dem neuen Tempo von vorn beginnen will, löscht den Spielstand mit `npm run admin -- delete`. Beide Handys sollten auf 2.3 sein, damit Traumsplitter und Freundschaftsstücke ankommen.
 
@@ -227,6 +230,7 @@ public/          Web-App (wird so ausgeliefert, kein Build-Schritt)
   js/art/        Zeichnungen (Pferde, Reiterinnen, Landschaften, Hindernisse)
   js/content/loot.js  Seltenheiten, Bosse, Abenteuer, Turm, Truhen, Rezepte, Talente
   js/art/gait.js      Gangarten: Beine, Rumpf und Hals in Bewegung
+  js/content/gear3.js Werteskala, Schrank, große Rüstungen, Tagesangebot, Preise (alles zum Spieltempo ab 3.1)
   js/content/bond.js  Traumstück (Splitter-Preise), Freundschaftsstücke, Set-Effekte
   js/core/rpg.js      Beute, Schmiede, Talente, Saison (Spiellogik ab 2.0)
   js/game/       Rennen, Bosse und Spezialrennen

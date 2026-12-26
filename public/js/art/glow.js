@@ -6,7 +6,7 @@ function glowCall(c, fn) { if (GLOWQ) GLOWQ.push([c.getTransform(), fn]); else {
 function glowFlush(c, list) { for (const [m, fn] of list) { c.save(); c.setTransform(m); fn(c); c.restore(); } }
 // Schimmer und Funkeln an einem Teil. it.r: 4 = legendär (gold), 5 = mythisch (Regenbogen)
 function pieceGlow(c, it, x, y, rx, ry, t, seed) {
-  if (!it || !(it.r >= 4)) return;
+  if (!it || !(it.r >= 4) || (it.big && it.r < 5)) return; // die großen Sets leuchten erst mit der letzten Meisterstufe
   const my = it.r >= 5, hue = (t * 70 + seed * 40) % 360;
   glowCall(c, q => {
     const p = .62 + .38 * Math.sin(t * 2.3 + seed), ga = q.globalAlpha;

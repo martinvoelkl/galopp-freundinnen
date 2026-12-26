@@ -2,7 +2,7 @@
 # Projektordner z. B. /volume1/docker/galopp-freundinnen – dort landet auch der Ordner "data".
 services:
   galopp:
-    image: ghcr.io/martinvoelkl/galopp-freundinnen:2.8.0   # feste Version; für Updates hier die Nummer erhöhen
+    image: ghcr.io/martinvoelkl/galopp-freundinnen:3.1.0   # feste Version; für Updates hier die Nummer erhöhen
     container_name: galopp-freundinnen
     restart: unless-stopped
     ports:

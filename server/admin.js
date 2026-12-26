@@ -68,7 +68,7 @@ switch (cmd) {
     const p = db.prepare('SELECT id, name FROM players WHERE id = ?').get(arg || '');
     if (!p) { console.log('Unbekannte ID.'); process.exit(1); }
     db.prepare('UPDATE players SET friend_id = NULL WHERE friend_id = ?').run(p.id);
-    ['DELETE FROM inbox WHERE to_id = ? OR from_id = ?', 'DELETE FROM chat_read WHERE player_id = ? OR player_id = ?', 'DELETE FROM tourney_scores WHERE player_id = ? OR player_id = ?', 'DELETE FROM ghosts WHERE player_id = ? OR player_id = ?', 'DELETE FROM weekly WHERE player_id = ? OR player_id = ?', 'DELETE FROM friendship WHERE a = ? OR b = ?', 'DELETE FROM friends WHERE a = ? OR b = ?', 'DELETE FROM friend_req WHERE from_id = ? OR to_id = ?', 'DELETE FROM trades WHERE from_id = ? OR to_id = ?', 'DELETE FROM players WHERE id = ? OR id = ?'].forEach(q => db.prepare(q).run(p.id, p.id));
+    ['DELETE FROM inbox WHERE to_id = ? OR from_id = ?', 'DELETE FROM chat_read WHERE player_id = ? OR player_id = ?', 'DELETE FROM tourney_scores WHERE player_id = ? OR player_id = ?', 'DELETE FROM ghosts WHERE player_id = ? OR player_id = ?', 'DELETE FROM ghosts3 WHERE player_id = ? OR player_id = ?', 'DELETE FROM weekly WHERE player_id = ? OR player_id = ?', 'DELETE FROM friendship WHERE a = ? OR b = ?', 'DELETE FROM friends WHERE a = ? OR b = ?', 'DELETE FROM friend_req WHERE from_id = ? OR to_id = ?', 'DELETE FROM trades WHERE from_id = ? OR to_id = ?', 'DELETE FROM players WHERE id = ? OR id = ?'].forEach(q => db.prepare(q).run(p.id, p.id));
     db.prepare("DELETE FROM raids WHERE pair = ? OR pair LIKE ? OR pair LIKE ?").run(p.id, p.id + ':%', '%:' + p.id);
     db.prepare("DELETE FROM chat WHERE pair LIKE ? OR pair LIKE ?").run(p.id + ':%', '%:' + p.id);
     console.log(`${p.name} wurde gelöscht.`);

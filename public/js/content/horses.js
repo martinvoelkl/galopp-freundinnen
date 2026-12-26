@@ -16,7 +16,8 @@ const HORSES = [
   { id: 'herz', breed: 'Palomino-Pony', n: 'Herzblatt', price: -1, gems: 0, coat: '#e6b45a', mane: '#ff9ec7', pat: 'blaze', s: 'T10 A10 S10 G12', perk: 'team', pd: 'Freundschaftspferd: Team-Bonus doppelt', size: .95 },
   { id: 'schnee', breed: 'Winterpony', n: 'Schneeflocke', price: -1, gems: 0, coat: '#f4f8ff', mane: '#bfe6ff', pat: 'plain', s: 'T10 A11 S10 G11', perk: 'tolt', pd: 'Adventszauber: erholt sich doppelt so schnell, liebt Schnee', size: .92, glitter: 1, feather: 1 }
 ];
-HORSES.forEach(h => h.st = st(h.s));
+const HORSE_MUL = 2; // 3.1: ein neues Pferd ist ein großer Sprung, dafür spart man länger
+HORSES.forEach(h => { h.st = st(h.s); if (h.price > 0) h.price *= HORSE_MUL; });
 const HORSE = Object.fromEntries(HORSES.map(h => [h.id, h]));
 const PERKS = { care: 'Pflege wirkt 20 % stärker', coin15: '+15 % Münzen', tolt: 'erholt sich doppelt so schnell', desert: '+15 % Tempo in heißen Ländern', gems: 'Edelsteine doppelt so oft', stamina: '25 % weniger Ausdauerverbrauch', heart: '+1 Herz', tank: 'Zusammenstöße bremsen kaum', double: 'Doppelsprung', coin20: '+20 % Münzen', turbo: 'Turbo-Start', magic: 'startet mit Schild und Magnet', team: 'Team-Bonus doppelt' };
 function defFromMarket(H) { return { breed: H.breed, coat: H.coat, mane: H.mane, pat: H.pat, pc: H.pc, size: H.size, long: H.long || 0, feather: H.feather || 0, socks: H.socks || 0, glitter: H.glitter || 0, st: Object.assign({}, H.st), perk: H.perk, pd: H.pd, market: H.id, gen: 0 }; }
@@ -29,16 +30,16 @@ const FOAL_STAGES = [[0, 'Neugeborenes'], [.25, 'Fohlen'], [.6, 'Jährling']];
 
 // ---------- Pferdepark ----------
 const BUILD = [
-  { id: 'stall', n: 'Stall mit Boxen', max: 14, base: 900, f: 1.55, roof: '#c0392b', d: l => `${l + 1} Pferdeboxen` },
+  { id: 'stall', n: 'Stall mit Boxen', max: 9, base: 2500, f: 1.7, roof: '#c0392b', d: l => `${l + 1} Pferdeboxen` },
   { id: 'weide', n: 'Weide', max: 5, base: 700, f: 2.05, roof: '#5bbf5a', d: l => `Hunger & Liebe sinken ${l * 12} % langsamer` },
   { id: 'futter', n: 'Futterkammer', max: 5, base: 800, f: 2.05, roof: '#e09a00', d: l => `Futter wirkt ${l * 15} % stärker` },
   { id: 'wasch', n: 'Waschplatz', max: 5, base: 850, f: 2.05, roof: '#3d8bd9', d: l => `Sauberkeit hält ${l * 12} % länger, Striegeln +${l * 10} %` },
-  { id: 'sattelk', n: 'Sattelkammer', max: 5, base: 1200, f: 2.1, roof: '#8a5530', d: l => `Pferdezubehör-Boni +${l * 8} %` },
-  { id: 'spring', n: 'Springplatz', max: 5, base: 1500, f: 2.15, roof: '#7b61ff', d: l => `+${l * 2} Sprungkraft für alle Pferde` },
-  { id: 'bahn', n: 'Trainingsbahn', max: 5, base: 1500, f: 2.15, roof: '#e8457a', d: l => `+${l * 2} Tempo für alle Pferde` },
-  { id: 'halle', n: 'Reithalle', max: 5, base: 1500, f: 2.15, roof: '#22a596', d: l => `+${l * 2} Ausdauer für alle Pferde` },
-  { id: 'schmied', n: 'Hufschmiede', max: 5, base: 1300, f: 2.15, roof: '#5b5b68', d: l => `+${l * 2} Schutz, Hufe bleiben ${l * 12} % länger sauber` },
-  { id: 'brunnen', n: 'Glücksbrunnen', max: 5, base: 1600, f: 2.15, roof: '#e59a00', d: l => `+${l * 2} Glück für alle Pferde` },
+  { id: 'sattelk', n: 'Sattelkammer', max: 5, base: 1200, f: 2.1, roof: '#8a5530', d: l => `Pferdezubehör-Boni +${l * 3} %` },
+  { id: 'spring', n: 'Springplatz', max: 5, base: 12000, f: 1.9, roof: '#7b61ff', d: l => `+${l} Sprungkraft für alle Pferde` },
+  { id: 'bahn', n: 'Trainingsbahn', max: 5, base: 12000, f: 1.9, roof: '#e8457a', d: l => `+${l} Tempo für alle Pferde` },
+  { id: 'halle', n: 'Reithalle', max: 5, base: 12000, f: 1.9, roof: '#22a596', d: l => `+${l} Ausdauer für alle Pferde` },
+  { id: 'schmied', n: 'Hufschmiede', max: 5, base: 12000, f: 1.9, roof: '#5b5b68', d: l => `+${l} Schutz, Hufe bleiben ${l * 12} % länger sauber` },
+  { id: 'brunnen', n: 'Glücksbrunnen', max: 5, base: 12000, f: 1.9, roof: '#e59a00', d: l => `+${l} Glück für alle Pferde` },
   { id: 'picknick', n: 'Picknickplatz', max: 5, base: 1000, f: 2.1, roof: '#ff8fbf', d: l => `Freundschafts-Geschenke wirken ${l * 15} % stärker` },
   { id: 'deko', n: 'Blumen & Lichterketten', max: 5, base: 900, f: 2.1, roof: '#c58cff', d: l => `Pferde sind fröhlicher: Liebe sinkt ${l * 15} % langsamer` },
   { id: 'fohlen', n: 'Fohlenstall', max: 3, base: 2500, f: 2.6, roof: '#ff9f43', d: l => `${l} Fohlen gleichzeitig großziehen` },
@@ -46,14 +47,18 @@ const BUILD = [
 ];
 const BUILDING = Object.fromEntries(BUILD.map(b => [b.id, b]));
 function buildCost(b, lvl) { return Math.round(b.base * Math.pow(b.f, lvl - (b.id === 'stall' ? 1 : 0)) / 10) * 10; }
+const carrotFill = l => .2 + .04 * l;
 const PUPS = [
   { id: 'magnet', n: 'Hufeisen-Magnet', d: l => `zieht Münzen ${6 + l * 2} Sekunden lang an` },
   { id: 'double', n: 'Doppel-Stern', d: l => `doppelte Münzen für ${7 + l * 2} Sekunden` },
   { id: 'shield', n: 'Glitzer-Schild', d: l => `fängt ${l >= 3 ? 2 : 1} Zusammenstoß ab, ${8 + l * 3} Sekunden` },
-  { id: 'carrot', n: 'Power-Karotte', d: l => `füllt ${35 + l * 12} % Ausdauer auf` }
+  { id: 'carrot', n: 'Power-Karotte', d: l => `füllt ${Math.round(carrotFill(l) * 100)} % Ausdauer auf` }
 ];
 const PUP_COST = [300, 900, 2500, 6000, 14000];
-function trainCost(def, lvl) { const p = def.market && HORSE[def.market] ? Math.max(0, HORSE[def.market].price) : 12000 + (def.gen || 1) * 6000; return Math.round(150 * Math.pow(1.55, lvl) * (1 + p / 40000) / 10) * 10; }
+function trainCost(def, lvl) { const p = def.market && HORSE[def.market] ? Math.max(0, HORSE[def.market].price) / HORSE_MUL : 12000 + (def.gen || 1) * 6000; return Math.round(3000 * Math.pow(1.6, lvl) * (1 + p / 60000) / 10) * 10; }
+// Hat ein anderes eigenes Pferd diese Stufe schon, lernt das neue schneller. So lohnt sich ein Wechsel auch später noch.
+const HERD = { train: .3, xp: 2 };
+function trainPrice(hs, k) { const l = hs.tr[k], c = trainCost(hs.def, l); return Object.values(S.horses).some(h => h !== hs && !h.foal && h.tr[k] > l) ? Math.round(c * HERD.train / 10) * 10 : c; }
 const FOOD = [
   { id: 'heu', n: 'Heu', p: 0, f: 22, w: 0, l: 2, ico: 'hay' },
   { id: 'karotte', n: 'Karotte', p: 10, f: 14, w: 3, l: 14, ico: 'carrot' },
