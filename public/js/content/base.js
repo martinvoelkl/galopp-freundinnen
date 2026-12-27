@@ -1,7 +1,7 @@
 'use strict';
 // ===================== Grundwerte =====================
 const CFG = Object.assign({ version: '0.0.0', needPin: false, seasonStart: '', dropDays: 14, foalHours: 168, reminderMin: 45, sleeping: false }, window.APP_CONFIG || {});
-const APP_VERSION = '3.3.1'; // Version der Spieldateien, die wirklich laufen (setzt scripts/bump.js). CFG.version ist die des Servers.
+const APP_VERSION = '3.3.2'; // Version der Spieldateien, die wirklich laufen (setzt scripts/bump.js). CFG.version ist die des Servers.
 // Schalter der Spielleitung (server/features.json): Ausgeschaltetes verschwindet, Spielstände bleiben unberührt
 const feat = k => !(CFG.off || []).includes(k);
 const updWaiting = () => CFG.version && CFG.version !== '0.0.0' && CFG.version !== APP_VERSION;

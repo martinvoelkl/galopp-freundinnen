@@ -24,7 +24,7 @@ Ein Pferderennspiel fürs Handy für beste Freundinnen: reiten, springen, Münze
 | Handwerk | Truhen, Schmiede (+10, Veredeln, 12 Verzauberungen), 3 Berufe, 18 Rezepte, 6 Materialien, Tauschen |
 | Klang | 42 Musikstücke für Länder und Städte im Stil der jeweiligen Tradition mit echten Instrumenten und Chorgesang, dazu Musik für Stall, Turm und Bosspferde, Hufschläge im Takt der Beine, 10 Umgebungen |
 | Sammeln | Sticker-Album, 259 Abzeichen, 8 Tricks, 5 Dressurfiguren, 5 Liga-Stufen |
-| Mitentwickeln | Ideenwerkstatt mit Board, Stimmen, Auftragswettbewerb und Tests; Helferaufgaben mit Elternfreigabe |
+| Mitentwickeln | Ideenwerkstatt mit User Storys, monatlicher Abstimmung, festen Fristen, Auftragswettbewerb und Tests; Helferaufgaben mit Elternfreigabe |
 | Live zusammen | Wettrennen, Bosspferd zu zweit und Teamlauf in Echtzeit, alle am eigenen Handy |
 | Freundschaft | 10 Stufen, 8 Geschenkarten, 24 Freundschaftsstücke (jeden Monat 2, nur zum Verschenken), Traumsplitter, Briefe aus 28 Bausteinen, Geisterrennen, Team-Ziele |
 
@@ -51,7 +51,7 @@ Weil das Repository privat ist, ist auch das Image zunächst privat. Zwei Mögli
    - Pfad: `/docker/galopp-freundinnen`
    - Quelle: *docker-compose.yml erstellen* und den Inhalt von [`docker-compose.yml`](docker-compose.yml) einfügen.
 3. **Unbedingt** `GAME_PIN` auf einen eigenen Familien-Code ändern – ohne ihn kann sich niemand neu anmelden.
-4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v3.3.1 läuft auf Port 8080` (mit der Nummer deiner Version).
+4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v3.3.2 läuft auf Port 8080` (mit der Nummer deiner Version).
 
 Im Heimnetz ist das Spiel jetzt unter `http://<NAS-IP>:8095` erreichbar.
 
@@ -133,6 +133,19 @@ sudo docker exec -it galopp-freundinnen npm run admin -- eltern link Martin  # n
 - Weitere Erwachsene legt die Spielleitung direkt auf der Seite unter **Team** an und ordnet ihnen Kinder zu. Jede Person sieht und bestätigt nur ihre Kinder.
 - Jede Aufgabe gehört zu einem Raum. Bestätigte Aufgaben bringen Helfersterne. Sie öffnen die fünf Rennen dieses Raums im Riesenhaus (mit 1, 3, 5, 8 und 12 Sternen) und füllen als Bausteine die Töpfe der Werkstatt. Ohne Erwachsene läuft das Spiel genauso weiter, nur das Riesenhaus bleibt zu.
 - Unter **Werkstatt** gibt die Spielleitung Ideen frei, schätzt den Aufwand, wählt den besten Auftrag und kopiert ihn fertig formuliert für die KI.
+
+**Fester Takt der Werkstatt** (steht auch in der App unter „So geht das: Regeln“):
+
+| Wann | Was passiert |
+|---|---|
+| innerhalb von 7 Tagen | Die Spielleitung gibt eine neue Idee frei oder antwortet mit einem Grund |
+| Monatsende | Abstimmung endet, die Idee mit den meisten Punkten rückt von selbst nach „Vorbereiten“ |
+| 1. bis 14. | Vorbereiten: Einfälle (nimmt die Spielleitung an), Aufträge, Topf |
+| bis 21. | Bauen |
+| bis Monatsende | Testen |
+| 1. des nächsten Monats | Update einspielen |
+
+Die Schritte „In Arbeit“, „Test“ und „Fertig“ stellt die Spielleitung von Hand weiter; überfällige Tickets sind gekennzeichnet. Stimmen: drei für jedes Kind, eine je angenommener neuer Idee und eine pro Monat für angenommene Mitarbeit, jeweils in der folgenden Runde.
 
 ### Versionen, Tickets und Schalter
 
@@ -221,7 +234,7 @@ Fehlt die Einstellung, steht im Spiel „Live geht gerade nicht“. Alles andere
 
 | Tag | Inhalt |
 |---|---|
-| `3.3.1` | genau diese Version – **für die Synology empfohlen** |
+| `3.3.2` | genau diese Version – **für die Synology empfohlen** |
 | `3.3` / `3` | jeweils neueste Version innerhalb von 3.3.x bzw. 3.x |
 | `3.4.0-beta.1` / `beta` | Vorab-Version zum Testen / folgt immer der neuesten davon. Nur für die Beta |
 | `1.0.0` | die erste Version ohne Abenteuer-Tab |
@@ -231,7 +244,7 @@ Fehlt die Einstellung, steht im Spiel „Live geht gerade nicht“. Alles andere
 
 **Update auf der Synology:** In `docker-compose.yml` die Versionsnummer beim `image:` ändern, dann *Container Manager → Projekt → galopp-freundinnen → Aktion → Erstellen* (zieht das neue Image und startet neu). Spielstände bleiben im `data`-Ordner erhalten. Die Handys laden die neue Version beim nächsten Öffnen.
 
-**Von 2.8, 3.1 oder 3.2 auf 3.3:** erst `npm run admin -- backup`, dann auf `3.3.1` umstellen. Die Versionen dazwischen darf man überspringen, dann gelten auch die Hinweise zu 3.1 und 3.2 hier darunter. Nichts, was schon offen oder geschafft ist, geht wieder zu. Ist es zu Hause zu schwer, lässt sich „Profi-Strecken“ (GF-57) im Elternbereich ausschalten.
+**Von 2.8, 3.1 oder 3.2 auf 3.3:** erst `npm run admin -- backup`, dann auf `3.3.2` umstellen. Die Versionen dazwischen darf man überspringen, dann gelten auch die Hinweise zu 3.1 und 3.2 hier darunter. Nichts, was schon offen oder geschafft ist, geht wieder zu. Ist es zu Hause zu schwer, lässt sich „Profi-Strecken“ (GF-57) im Elternbereich ausschalten.
 
 **Von 3.1 auf 3.2:** erst `npm run admin -- backup`, dann auf `3.2.0` umstellen. Die Datenbank bekommt neue Tabellen, an den Spielständen ändert sich nichts. Zurück geht es am besten mit der Sicherung (siehe oben), weil 3.1.0 die Stempel aus dem Riesenhaus nicht kennt. Danach mit `eltern neu <Name>` den eigenen Eltern-Link holen.
 

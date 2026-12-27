@@ -8,6 +8,7 @@ Diese Datei entsteht aus `server/features.json` (`node scripts/versionen.js`). A
 
 | Version | Datum | Was kam dazu |
 |---|---|---|
+| 3.3.2 | 27.12.2026 | Abstimmung zum Monatsende (GF-60), Einfälle zum Ticket und Extrastimmen (GF-61), Feste Fristen und Regeln (GF-62), Ticket als User Story (GF-63) |
 | 3.3.1 | 27.12.2026 | Behoben: Bestzeiten und Geister fehlten (GF-59) |
 | 3.3.0 | 26.12.2026 | Profi-Strecken (GF-57), Profi-Training (GF-58) |
 | 3.2.0 | 26.12.2026 | Ideenwerkstatt (GF-47), Helfersterne und Riesenhaus (GF-48), Elternbereich (GF-49), Beta mit Testkoffer (GF-50), Sterne unabhängig von Freunden (GF-51), Ausgeruht (GF-52), Mitgezogen (GF-53), Tickets und Schalter (GF-54), Haus mit sechs Räumen (GF-55), Dressur auf zwei Beinen (GF-56) |
@@ -40,6 +41,10 @@ Eine Version 3.0 gibt es nicht, der große Umbau kam als 3.1.0. 3.1.1 (27.12.202
 
 | Ticket | Version | Funktion | Worum es geht | Schalter |
 |---|---|---|---|---|
+| GF-63 | 3.3.2 | Ticket als User Story | Neue Ideen: Als … möchte ich …, wenn ich …, damit … Aus geht es zusammen mit GF-47 | – |
+| GF-62 | 3.3.2 | Feste Fristen und Regeln | Monatstakt mit Fahrplan in der App, jedes Ticket zeigt, bis wann es dran ist. Aus geht es zusammen mit GF-47 | – |
+| GF-61 | 3.3.2 | Einfälle zum Ticket und Extrastimmen | Kinder schreiben Einfälle ins Ticket, die Spielleitung nimmt sie an. Stimmen: drei für alle, eine je angenommener neuer Idee, eine fürs Mitarbeiten. Aus geht es zusammen mit GF-47 | – |
+| GF-60 | 3.3.2 | Abstimmung zum Monatsende | Jeden Monat neu: Fortschrittsbalken, Erinnerung in den letzten fünf Tagen, die Idee mit den meisten Punkten rückt von selbst nach Vorbereiten. Aus geht es zusammen mit GF-47 | – |
 | GF-59 | 3.3.1 | Behoben: Bestzeiten und Geister fehlten | Die Zeiten von Weihnachten stehen wieder bei jeder Strecke, und ihr Geist reitet mit. Auch in 3.1.1 | – |
 | GF-58 | 3.3.0 | Profi-Training | Zwanzig weitere Trainingsstufen nach Stufe 10. Aus geht es zusammen mit GF-57 | – |
 | GF-57 | 3.3.0 | Profi-Strecken | Ab der Vulkaninsel, auf der Städtereise und im Riesenhaus hat jede Strecke eine feste Stärke, und nur Platz 1 öffnet das nächste Rennen | `profi` |

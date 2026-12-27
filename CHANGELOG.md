@@ -6,6 +6,18 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [3.3.2] – 2026-12-27
+
+**Die Ideenwerkstatt bekommt einen Monatstakt.**
+
+- **Abstimmung bis zum Monatsende** (GF-60): Ein Balken zeigt, wie lange die Runde noch läuft. In den letzten fünf Tagen gibt es Post und einen Hinweis auf der Karte.
+- Am Monatsende rückt die Idee mit den meisten Punkten (Stimmen geteilt durch Aufwand) von selbst nach „Vorbereiten“, und alle Stimmen sind wieder frei. Ohne Stimmen rückt nichts weiter.
+- **Einfälle ins Ticket** (GF-61): In „Vorbereiten“ schreiben die Kinder ihre Einfälle ins Ticket. Die Spielleitung nimmt sie an oder antwortet mit einem Grund.
+- **Mehr Stimmen fürs Mitmachen:** Drei Stimmen hat jedes Kind. Für jede angenommene neue Idee kommt im nächsten Monat eine dazu, und eine für angenommene Mitarbeit an Tickets in „Vorbereiten“.
+- **Feste Regeln** (GF-62): Am 1. kommt das Update und der neue Gewinner, bis zum 14. wird vorbereitet, bis zum 21. gebaut, bis Monatsende getestet. Neue Ideen bekommen innerhalb von sieben Tagen Antwort. Alles steht in der App, und jedes Ticket zeigt seine Frist.
+- **User Story** (GF-63): Neue Tickets haben die Form „Als … möchte ich …, wenn ich …, damit …“.
+- Die erste Runde nach dem Update endet am letzten Tag des laufenden Monats. Schon vergebene Stimmen bleiben bis dahin.
+
 ## [3.3.1] – 2026-12-27
 
 **Bestzeiten und Geister sind wieder zu sehen** (GF-59). Seit 3.1.0 begannen die Bestzeiten wegen der neuen Werteskala bei null. Bis wieder jemand auf einer Strecke geritten war, fehlten dort die Rangliste und der Geist.

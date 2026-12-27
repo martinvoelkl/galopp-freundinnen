@@ -69,7 +69,14 @@ const MIGRATIONS = [
    CREATE TABLE prompts (id INTEGER PRIMARY KEY AUTOINCREMENT, idea_id INTEGER NOT NULL, player_id TEXT NOT NULL, was TEXT NOT NULL, wie TEXT NOT NULL, fertig TEXT NOT NULL, pick INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL, UNIQUE (idea_id, player_id));
    CREATE TABLE prompt_rates (prompt_id INTEGER NOT NULL, player_id TEXT NOT NULL, a INTEGER NOT NULL, b INTEGER NOT NULL, c INTEGER NOT NULL, PRIMARY KEY (prompt_id, player_id));
    CREATE TABLE testers (player_id TEXT PRIMARY KEY, status TEXT NOT NULL, created INTEGER NOT NULL);
-   CREATE TABLE tests (idea_id INTEGER NOT NULL, round INTEGER NOT NULL, player_id TEXT NOT NULL, steps TEXT NOT NULL, good TEXT NOT NULL, bad TEXT NOT NULL, verdict TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (idea_id, round, player_id));`
+   CREATE TABLE tests (idea_id INTEGER NOT NULL, round INTEGER NOT NULL, player_id TEXT NOT NULL, steps TEXT NOT NULL, good TEXT NOT NULL, bad TEXT NOT NULL, verdict TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (idea_id, round, player_id));`,
+  // 7 (Version 3.3.2): Einfälle der Kinder zu einem Ticket in der Vorbereitung
+  `CREATE TABLE idea_notes (id INTEGER PRIMARY KEY AUTOINCREMENT, idea_id INTEGER NOT NULL, player_id TEXT NOT NULL, text TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'offen', reply TEXT, month TEXT, created INTEGER NOT NULL);
+   CREATE INDEX idea_notes_idea ON idea_notes (idea_id);
+   ALTER TABLE ideas ADD COLUMN who TEXT; ALTER TABLE ideas ADD COLUMN want TEXT; ALTER TABLE ideas ADD COLUMN wenn TEXT;
+   ALTER TABLE ideas ADD COLUMN ok_month TEXT; ALTER TABLE ideas ADD COLUMN cycle TEXT;
+   UPDATE ideas SET ok_month = strftime('%Y-%m', 'now', 'localtime') WHERE status NOT IN ('neu', 'spaeter');
+   UPDATE ideas SET cycle = strftime('%Y-%m', 'now', 'localtime', 'start of month', '+1 month') WHERE status IN ('auftrag', 'bau', 'test');`
 ];
 
 function openDb(dir) {

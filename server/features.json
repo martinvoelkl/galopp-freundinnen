@@ -57,5 +57,9 @@
   {"id": 56, "v": "3.2.0", "n": "Dressur auf zwei Beinen", "d": "Fünf Figuren zum Üben, Kür vor der Jury, Siegestanz und neue Fotoposen"},
   {"id": 57, "v": "3.3.0", "n": "Profi-Strecken", "d": "Ab der Vulkaninsel, auf der Städtereise und im Riesenhaus hat jede Strecke eine feste Stärke, und nur Platz 1 öffnet das nächste Rennen", "key": "profi", "aus": "Die Gegnerinnen richten sich überall nach dem eigenen Pferd, und jedes Ziel öffnet das nächste Rennen."},
   {"id": 58, "v": "3.3.0", "n": "Profi-Training", "d": "Zwanzig weitere Trainingsstufen nach Stufe 10. Aus geht es zusammen mit GF-57"},
-  {"id": 59, "v": "3.3.1", "n": "Behoben: Bestzeiten und Geister fehlten", "d": "Die Zeiten von Weihnachten stehen wieder bei jeder Strecke, und ihr Geist reitet mit. Auch in 3.1.1"}
+  {"id": 59, "v": "3.3.1", "n": "Behoben: Bestzeiten und Geister fehlten", "d": "Die Zeiten von Weihnachten stehen wieder bei jeder Strecke, und ihr Geist reitet mit. Auch in 3.1.1"},
+  {"id": 60, "v": "3.3.2", "n": "Abstimmung zum Monatsende", "d": "Jeden Monat neu: Fortschrittsbalken, Erinnerung in den letzten fünf Tagen, die Idee mit den meisten Punkten rückt von selbst nach Vorbereiten. Aus geht es zusammen mit GF-47"},
+  {"id": 61, "v": "3.3.2", "n": "Einfälle zum Ticket und Extrastimmen", "d": "Kinder schreiben Einfälle ins Ticket, die Spielleitung nimmt sie an. Stimmen: drei für alle, eine je angenommener neuer Idee, eine fürs Mitarbeiten. Aus geht es zusammen mit GF-47"},
+  {"id": 62, "v": "3.3.2", "n": "Feste Fristen und Regeln", "d": "Monatstakt mit Fahrplan in der App, jedes Ticket zeigt, bis wann es dran ist. Aus geht es zusammen mit GF-47"},
+  {"id": 63, "v": "3.3.2", "n": "Ticket als User Story", "d": "Neue Ideen: Als … möchte ich …, wenn ich …, damit … Aus geht es zusammen mit GF-47"}
 ]
