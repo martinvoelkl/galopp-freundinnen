@@ -46,14 +46,15 @@ function addFriendDialog() {
     { on: (k, b, m) => { if (k !== 'send') return; b.disabled = true; linkCode(m.querySelector('#fcode').value).then(ok => { if (ok) { m.close(); rerender(); } else b.disabled = false; }); return false; } });
 }
 // ---------- Bestzeiten ----------
-// Alle Strecken, auf denen mindestens zwei von uns eine Zeit haben (oder bei nur einer Freundin: sie), die neueste zuerst
-function bestLevels() { const s = new Set(); NET.friends.forEach(f => Object.keys(f.gh).forEach(L => { if (+L < NALL && lvOpen(+L)) s.add(+L); })); return [...s].sort((a, b) => b - a); }
+// Alle Strecken, auf denen Freunde eine neue Zeit oder eine von Weihnachten haben, die neueste zuerst
+function bestLevels() { const s = new Set(); (NET.xmas || []).forEach(x => { if (x.L < XMAS_MAX && friendBy(x.f) && lvOpen(x.L)) s.add(x.L); }); NET.friends.forEach(f => Object.keys(f.gh).forEach(L => { if (+L < NALL && lvOpen(+L)) s.add(+L); })); return [...s].sort((a, b) => b - a); }
 function bestCard(L) {
-  const I = levelInfo(L), mine = S.best[L], rows = timeRows(L, mine), i = rows.findIndex(x => x.me), lead = i >= 0 && rows[i].p === 1;
-  return `<div class="card btcard"><div class="row"><div class="grow"><b>${esc(I.name)}</b><br><span class="muted small">${esc(I.w.n)}</span></div><button class="btn sm ${lead ? 'ghost' : ''}" data-a="lvl" data-v="${L}">${lead ? 'Nochmal' : mine ? 'Einholen' : 'Reiten'}</button></div>${timeList(rows)}</div>`;
+  const I = levelInfo(L), mine = S.best[L], rows = timeRows(L, mine), xr = xmasRows(L), i = rows.findIndex(x => x.me), lead = i >= 0 && rows[i].p === 1;
+  return `<div class="card btcard"><div class="row"><div class="grow"><b>${esc(I.name)}</b><br><span class="muted small">${esc(I.w.n)}</span></div><button class="btn sm ${lead ? 'ghost' : ''}" data-a="lvl" data-v="${L}">${lead ? 'Nochmal' : mine ? 'Einholen' : 'Reiten'}</button></div>${rows.length ? timeList(rows) : ''}${xr.length ? `<p class="muted small xhead">Weihnachts-Rekorde</p>${timeList(xr)}` : ''}</div>`;
 }
+const leadRows = L => { const r = timeRows(L, S.best[L]); return r.length ? r : xmasRows(L); }; // solange es keine neue Zeit gibt, gilt die von Weihnachten
 function bestSum(list) { // Wie viele Strecken führt wer an?
-  const n = {}; list.forEach(L => timeRows(L, S.best[L]).filter(x => x.p === 1).forEach(x => { const k = x.me ? 'me' : x.f.id; n[k] = (n[k] || 0) + 1; }));
+  const n = {}; list.forEach(L => leadRows(L).filter(x => x.p === 1).forEach(x => { const k = x.me ? 'me' : x.f.id; n[k] = (n[k] || 0) + 1; }));
   const l = [{ n: 'Du', c: n.me || 0, me: 1 }, ...NET.friends.map(f => ({ n: f.name, c: n[f.id] || 0 }))].sort((a, b) => b.c - a.c);
   return `<div class="bsum">${l.map(x => `<span class="${x.me ? 'me' : ''}">${ico('crown', '#ffc53d')}<b>${x.c}</b>${esc(x.n)}</span>`).join('')}</div>`;
 }
@@ -65,7 +66,7 @@ function bestAllHtml() {
 function bestShort(f) { // Abschnitt im Tab „Freundin“
   const l = bestLevels(), more = `<button class="btn ghost wide sm" style="margin-top:10px" data-a="fbest">Alle Strecken ansehen</button>`;
   if (NET.friends.length > 1) return `<h3 class="sub">Bestzeiten</h3>${l.length ? bestSum(l) + l.slice(0, 3).map(bestCard).join('') + (l.length > 3 ? more : '') : '<div class="card"><p class="muted small" style="margin:0">Sobald die ersten Rennen beendet sind, seht ihr hier, wer auf welcher Strecke vorne liegt.</p></div>'}`;
-  return `<h3 class="sub">Bestzeiten-Duell</h3><div class="card">${l.length ? l.slice(0, 6).map(L => { const I = levelInfo(L), mine = S.best[L], t = f.gh[L]; return `<div class="row" style="padding:6px 0;border-bottom:2px dashed var(--line)"><span class="ic sm">${ico('ghost')}</span><div class="grow"><b>${esc(I.name)}</b><br><span class="muted small">${esc(f.name)}: ${raceT(t)} · du: ${mine ? raceT(mine) : '–'}</span>${mine && Math.abs(mine - t) >= .05 ? `<br><b class="small">${mine < t ? `Du bist ${sec1(t - mine)} schneller` : `${esc(f.name)} ist ${sec1(mine - t)} schneller`}</b>` : ''}</div><button class="btn sm ${mine && mine <= t ? 'ghost' : ''}" data-a="lvl" data-v="${L}">${mine && mine <= t ? 'Nochmal' : 'Herausfordern'}</button></div>`; }).join('') + (l.length > 6 ? more : '') : `<p class="muted small" style="margin:0">Sobald ${esc(f.name)} Rennen beendet, kannst du hier gegen diese Bestzeit reiten. Sie erscheint als Geist auf der Strecke.</p>`}</div>`;
+  return `<h3 class="sub">Bestzeiten-Duell</h3><div class="card">${l.length ? l.slice(0, 6).map(L => { const I = levelInfo(L), xm = f.gh[L] == null, mine = xm ? S.bestAlt[L] : S.best[L], t = xm ? (xmasTimes(L).find(x => x.f === f) || {}).t : f.gh[L]; return `<div class="row" style="padding:6px 0;border-bottom:2px dashed var(--line)"><span class="ic sm">${ico('ghost')}</span><div class="grow"><b>${esc(I.name)}</b><br><span class="muted small">${xm ? 'Weihnachten · ' : ''}${esc(f.name)}: ${raceT(t)} · du: ${mine ? raceT(mine) : '–'}</span>${mine && Math.abs(mine - t) >= .05 ? `<br><b class="small">${mine < t ? `Du ${xm ? 'warst' : 'bist'} ${sec1(t - mine)} schneller` : `${esc(f.name)} ${xm ? 'war' : 'ist'} ${sec1(mine - t)} schneller`}</b>` : ''}</div><button class="btn sm ${!xm && mine && mine <= t ? 'ghost' : ''}" data-a="lvl" data-v="${L}">${xm ? 'Reiten' : mine && mine <= t ? 'Nochmal' : 'Herausfordern'}</button></div>`; }).join('') + (l.length > 6 ? more : '') : `<p class="muted small" style="margin:0">Sobald ${esc(f.name)} Rennen beendet, kannst du hier gegen diese Bestzeit reiten. Sie erscheint als Geist auf der Strecke.</p>`}</div>`;
 }
 // ---------- Neu in 2.8 ----------
 function v28Welcome() {

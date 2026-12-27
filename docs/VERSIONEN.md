@@ -8,6 +8,7 @@ Diese Datei entsteht aus `server/features.json` (`node scripts/versionen.js`). A
 
 | Version | Datum | Was kam dazu |
 |---|---|---|
+| 3.3.1 | 27.12.2026 | Behoben: Bestzeiten und Geister fehlten (GF-59) |
 | 3.3.0 | 26.12.2026 | Profi-Strecken (GF-57), Profi-Training (GF-58) |
 | 3.2.0 | 26.12.2026 | Ideenwerkstatt (GF-47), Helfersterne und Riesenhaus (GF-48), Elternbereich (GF-49), Beta mit Testkoffer (GF-50), Sterne unabhängig von Freunden (GF-51), Ausgeruht (GF-52), Mitgezogen (GF-53), Tickets und Schalter (GF-54), Haus mit sechs Räumen (GF-55), Dressur auf zwei Beinen (GF-56) |
 | 3.1.0 | 26.12.2026 | Vier große Rüstungen (GF-39), Schrank und Verkaufen (GF-40), Tagesangebote (GF-41), Neue Werteskala (GF-42), Volle Belohnung für zwölf Rennen am Tag (GF-43), Pferdeschule (GF-44), Reisebuch und Gaben (GF-45), Städtereise (GF-46) |
@@ -27,7 +28,7 @@ Diese Datei entsteht aus `server/features.json` (`node scripts/versionen.js`). A
 | 2.0.0 | 21.12.2026 | Bosspferde und Heldenstufen (GF-7), Beute, Schmiede, Handwerk (GF-8), Sternenturm (GF-9), Gemeinsames Abenteuer (GF-10), Pferdestufen und Talente (GF-11), Monats-Saison (GF-12), Tauschen (GF-13) |
 | 1.0.0 | 20.12.2026 | Grundspiel (GF-1), Zwei echte Spielerinnen (GF-2), Geisterrennen (GF-3), Fohlenzucht (GF-4), Monats-Events (GF-5), Server für die Synology (GF-6) |
 
-Eine Version 3.0 gibt es nicht, der große Umbau kam als 3.1.0.
+Eine Version 3.0 gibt es nicht, der große Umbau kam als 3.1.0. 3.1.1 (27.12.2026) ist eine Korrektur für alle, die noch auf 3.1 sind, mit GF-51 und GF-59.
 
 ## Etwas bewährt sich nicht?
 
@@ -39,6 +40,7 @@ Eine Version 3.0 gibt es nicht, der große Umbau kam als 3.1.0.
 
 | Ticket | Version | Funktion | Worum es geht | Schalter |
 |---|---|---|---|---|
+| GF-59 | 3.3.1 | Behoben: Bestzeiten und Geister fehlten | Die Zeiten von Weihnachten stehen wieder bei jeder Strecke, und ihr Geist reitet mit. Auch in 3.1.1 | – |
 | GF-58 | 3.3.0 | Profi-Training | Zwanzig weitere Trainingsstufen nach Stufe 10. Aus geht es zusammen mit GF-57 | – |
 | GF-57 | 3.3.0 | Profi-Strecken | Ab der Vulkaninsel, auf der Städtereise und im Riesenhaus hat jede Strecke eine feste Stärke, und nur Platz 1 öffnet das nächste Rennen | `profi` |
 | GF-56 | 3.2.0 | Dressur auf zwei Beinen | Fünf Figuren zum Üben, Kür vor der Jury, Siegestanz und neue Fotoposen | – |

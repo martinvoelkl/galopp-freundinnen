@@ -556,3 +556,6 @@ a.btn{text-decoration:none}
 /* Profi-Strecken */
 .pcard{padding:10px 12px;margin:8px 0;text-align:left}.pcard .f{font-size:18px}.pbar{position:relative;height:12px;border-radius:6px;background:#eadff0;margin:8px 0 5px}.pbar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--mint2)}.pbar b{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;border-radius:2px;background:var(--plum);box-shadow:0 0 0 2px #fff}
 .dots.pro{gap:3px}.dots.pro i{flex:1 1 0;min-width:4px;max-width:12px;background-clip:padding-box}.dots.pro i.on{background:#ffb400}
+
+/* Weihnachts-Rekorde bei jeder Strecke */
+.xbox{background:#fff8ec}.xbox .f{font-size:17px}.xbox .trank{margin-top:6px}.xbox summary{cursor:pointer;list-style:none}.xbox summary::-webkit-details-marker{display:none}.xbox summary::after{content:'▾';margin-left:8px;color:var(--muted)}.xbox[open] summary::after{content:'▴'}.xhead{margin:10px 2px 0!important;font-weight:800}

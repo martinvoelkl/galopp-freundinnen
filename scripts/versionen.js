@@ -16,7 +16,7 @@ Diese Datei entsteht aus \`server/features.json\` (\`node scripts/versionen.js\`
 |---|---|---|
 ${V.map(v => `| ${v} | ${D[v] || ''} | ${of(v).map(f => `${f.n} (GF-${f.id})`).join(', ')} |`).join('\n')}
 
-Eine Version 3.0 gibt es nicht, der große Umbau kam als 3.1.0.
+Eine Version 3.0 gibt es nicht, der große Umbau kam als 3.1.0. 3.1.1 (27.12.2026) ist eine Korrektur für alle, die noch auf 3.1 sind, mit GF-51 und GF-59.
 
 ## Etwas bewährt sich nicht?
 

@@ -6,6 +6,16 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [3.3.1] – 2026-12-27
+
+**Bestzeiten und Geister sind wieder zu sehen** (GF-59). Seit 3.1.0 begannen die Bestzeiten wegen der neuen Werteskala bei null. Bis wieder jemand auf einer Strecke geritten war, fehlten dort die Rangliste und der Geist.
+
+- Die Zeiten von Weihnachten stehen jetzt bei jeder Strecke, vor und nach dem Rennen, im Freunde-Tab und in der Rangliste. Neue Zeiten stehen darüber.
+- Solange es auf einer Strecke keine neue Zeit von Freunden gibt, reitet der Geist von Weihnachten mit. Wer mitreitet, lässt sich antippen.
+- Für Platz, Sterne und Belohnungen zählen weiter nur die drei Gegnerinnen (GF-51).
+
+Dieselbe Korrektur gibt es für alle, die noch auf 3.1 sind, als 3.1.1.
+
 ## [3.3.0] – 2026-12-26
 
 **Ab der Vulkaninsel wird es ernst.** Bis „Paris bei Nacht“ ändert sich nichts. Dahinter, auf der Städtereise und im Riesenhaus warten Profi-Strecken.
@@ -74,6 +84,13 @@ Niemand wird gebremst, es kommt nur etwas dazu.
 ### Technik
 - Handys laden beim Update jetzt immer alle Dateien frisch vom Server. Vorher konnte kurz nach dem Spielen noch eine alte Datei aus dem Zwischenspeicher dazwischenrutschen.
 - Elf neue Tabellen in der Datenbank, die alten bleiben unverändert. Neue Einstellungen `BETA`, `BETA_URL` und `PUBLIC_URL`.
+
+## [3.1.1] – 2026-12-27
+
+Korrektur für die Reihe 3.1, gleichzeitig mit 3.3.1 erschienen.
+
+- Bestzeiten und Geister von Weihnachten sind wieder bei jeder Strecke zu sehen (GF-59, wie in 3.3.1).
+- Der Geist reitet nur noch mit. Für Platz, Sterne und Belohnungen zählen allein die drei Gegnerinnen (GF-51, aus 3.2.0 übernommen).
 
 ## [3.1.0] – 2026-12-26
 

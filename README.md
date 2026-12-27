@@ -51,7 +51,7 @@ Weil das Repository privat ist, ist auch das Image zunächst privat. Zwei Mögli
    - Pfad: `/docker/galopp-freundinnen`
    - Quelle: *docker-compose.yml erstellen* und den Inhalt von [`docker-compose.yml`](docker-compose.yml) einfügen.
 3. **Unbedingt** `GAME_PIN` auf einen eigenen Familien-Code ändern – ohne ihn kann sich niemand neu anmelden.
-4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v3.3.0 läuft auf Port 8080` (mit der Nummer deiner Version).
+4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v3.3.1 läuft auf Port 8080` (mit der Nummer deiner Version).
 
 Im Heimnetz ist das Spiel jetzt unter `http://<NAS-IP>:8095` erreichbar.
 
@@ -221,7 +221,7 @@ Fehlt die Einstellung, steht im Spiel „Live geht gerade nicht“. Alles andere
 
 | Tag | Inhalt |
 |---|---|
-| `3.3.0` | genau diese Version – **für die Synology empfohlen** |
+| `3.3.1` | genau diese Version – **für die Synology empfohlen** |
 | `3.3` / `3` | jeweils neueste Version innerhalb von 3.3.x bzw. 3.x |
 | `3.4.0-beta.1` / `beta` | Vorab-Version zum Testen / folgt immer der neuesten davon. Nur für die Beta |
 | `1.0.0` | die erste Version ohne Abenteuer-Tab |
@@ -231,7 +231,7 @@ Fehlt die Einstellung, steht im Spiel „Live geht gerade nicht“. Alles andere
 
 **Update auf der Synology:** In `docker-compose.yml` die Versionsnummer beim `image:` ändern, dann *Container Manager → Projekt → galopp-freundinnen → Aktion → Erstellen* (zieht das neue Image und startet neu). Spielstände bleiben im `data`-Ordner erhalten. Die Handys laden die neue Version beim nächsten Öffnen.
 
-**Von 2.8 oder 3.2 auf 3.3:** erst `npm run admin -- backup`, dann auf `3.3.0` umstellen. Die Versionen dazwischen darf man überspringen, dann gelten auch die Hinweise zu 3.1 und 3.2 hier darunter. Nichts, was schon offen oder geschafft ist, geht wieder zu. Ist es zu Hause zu schwer, lässt sich „Profi-Strecken“ (GF-57) im Elternbereich ausschalten.
+**Von 2.8, 3.1 oder 3.2 auf 3.3:** erst `npm run admin -- backup`, dann auf `3.3.1` umstellen. Die Versionen dazwischen darf man überspringen, dann gelten auch die Hinweise zu 3.1 und 3.2 hier darunter. Nichts, was schon offen oder geschafft ist, geht wieder zu. Ist es zu Hause zu schwer, lässt sich „Profi-Strecken“ (GF-57) im Elternbereich ausschalten.
 
 **Von 3.1 auf 3.2:** erst `npm run admin -- backup`, dann auf `3.2.0` umstellen. Die Datenbank bekommt neue Tabellen, an den Spielständen ändert sich nichts. Zurück geht es am besten mit der Sicherung (siehe oben), weil 3.1.0 die Stempel aus dem Riesenhaus nicht kennt. Danach mit `eltern neu <Name>` den eigenen Eltern-Link holen.
 
