@@ -131,8 +131,6 @@ function giveHorseDialog(id) {
 }
 
 // ---------- Weihnachts-Rekorde ----------
-let xmasT = 0;
-async function loadXmas() { if (!NET.token || xmasT) return; xmasT = 1; try { NET.xmas = (await api('GET', '/api/xmas')).rows; if (G.mode === 'hub' && TAB === 'adv') rerender(); } catch (e) { xmasT = 0; } }
 function xmasHtml() {
   loadXmas(); const fr = NET.xmas || [], ls = new Set(Object.keys(S.bestAlt).map(Number)); fr.forEach(x => ls.add(x.L));
   const L2 = [...ls].filter(L => L < NLEV && L <= Math.max(S.maxL, 0)).sort((a, b) => a - b); if (!L2.length) return '';

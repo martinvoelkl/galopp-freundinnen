@@ -68,8 +68,6 @@ jobs:
           tags: |
             type=raw,value=${{ steps.v.outputs.version }},enable=${{ steps.v.outputs.release == 'true' }}
             type=raw,value=${{ steps.v.outputs.minor }},enable=${{ steps.v.outputs.release == 'true' && steps.v.outputs.stable == 'true' }}
-            type=raw,value=${{ steps.v.outputs.major }},enable=${{ steps.v.outputs.release == 'true' && steps.v.outputs.stable == 'true' }}
-            type=raw,value=latest,enable=${{ steps.v.outputs.release == 'true' && steps.v.outputs.stable == 'true' }}
             type=edge,branch=main
             type=sha,format=short
           labels: |
@@ -108,4 +106,5 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: Galopp-Freundinnen ${{ steps.v.outputs.version }}
           body_path: release-notes.md
+          make_latest: 'false'
           prerelease: ${{ steps.v.outputs.stable != 'true' }}

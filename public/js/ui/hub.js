@@ -55,14 +55,14 @@ async function preRace(L, fid) {
   if (!I.ev && I.li === 0 && !S.seen.stories[I.w.id]) { S.seen.stories[I.w.id] = 1; save(); return storyModal(I.w, I.wi, () => preRace(L, fid)); }
   if (hs.foal) { toast('Ein Fohlen kann noch nicht geritten werden – wähle im Stall ein anderes Pferd.'); return goHub('stall'); }
   const bad = md.k === 'grumpy' || md.k === 'angry';
-  const myBest = S.best[L], gt = friendTimes(L); let gid = gt.some(x => x.f.id === fid) ? fid : ghostPick(L, myBest);
+  const myBest = S.best[L], gt = friendTimes(L); let gid = gt.some(x => x.f.id === fid) ? fid : ghostPick(L, myBest); loadXmas();
   const close = () => { if (G.mode === 'race' && R.done) goHub(I.ev ? 'goals' : 'race'); };
   warmLand(I.w);
   modal(`${stillImg(I.w, I.li, 'pthumb')}
     <h2 style="margin-top:12px">${esc(I.name)}</h2><p class="muted center" style="margin:4px 0 0">${I.ev ? `Event · ${esc(I.ev.n)}` : `${I.w.city ? 'Städtereise' : I.w.exp ? 'Expedition' : 'Welt ' + (I.wi + 1)} · ${esc(I.w.n)} (${esc(I.w.land)}) · Rennen ${I.li + 1}`}</p>
     ${tuneTxt(I)}
     <div class="info"><div>Strecke<b>${fmt(I.len / 20)} m</b></div><div>Münzwert<b>×${(Math.round(I.cv * 100) / 100).toLocaleString('de-DE')}</b></div><div>Ziel-Bonus<b>+${fmt(I.finish)}</b></div><div>1. Platz<b>+${fmt(I.finish)}</b></div></div>
-    ${timeDuel(L, myBest, undefined, gid)}
+    ${timeDuel(L, myBest, undefined, gid)}${xmasTimeBox(L, gid)}
     <div class="card" style="padding:10px 12px"><div class="row"><div class="grow"><b class="f" style="font-size:20px">${esc(hs.name)}</b> <span class="muted">${esc(hs.def.breed)}</span></div><span class="sc" style="background:${md.col}">${esc(md.n)}</span></div>
     <div class="stc" style="justify-content:flex-start;margin-top:6px">${STATS.map(k => `<span class="sc" style="background:${STAT_C[k]}">${STAT_N[k]} ${Math.round(sv[k])}</span>`).join('')}</div></div>${!I.ev && falkeOpen(L) && coinLeft('falke') > 0 ? `<div class="shardl coinl">${coinIco('falke')}<span><b>Falken-Strecke der Woche:</b> Drei Sterne bringen eine Falkenmünze.</span></div>` : ''}
     ${tripPre(L)}${bad ? `<div class="warn">${esc(hs.name)} ist ${esc(md.n.toLowerCase())} (${esc(md.d)}). Im Stall pflegen macht das Pferd wieder fit!</div>` : ''}

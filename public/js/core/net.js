@@ -22,6 +22,14 @@ const friendBy = id => NET.friends.find(f => f.id === id) || null;
 const bestFriend = () => NET.friends.reduce((a, f) => !a || f.xp > a.xp ? f : a, null);
 const friendWk = (f, k) => f && NET.wk && S && NET.wk.key === S.wk.week ? (f.week || {})[k] || 0 : 0;
 const friendTimes = L => NET.friends.filter(f => f.gh[L] != null).map(f => ({ f, t: f.gh[L] })).sort((a, b) => a.t - b.t);
+// Zeiten von Weihnachten 2026, also vor der neuen Werteskala. Sie stehen bei jeder Strecke unter den neuen Zeiten, und ihr Geist
+// (Kennung „x:“ und Spielerin) kann weiter mitreiten. Für Platz und Sterne zählt beides nicht.
+const XMAS_MAX = BASE_WORLDS * LPW, isX = gid => String(gid || '').startsWith('x:');
+const xmasTimes = L => L < XMAS_MAX && NET.xmas ? NET.xmas.filter(x => x.L === L && friendBy(x.f)).map(x => ({ f: friendBy(x.f), t: x.time, g: 'x:' + x.f })).sort((a, b) => a.t - b.t) : [];
+async function loadXmas() {
+  const k = NET.friends.map(f => f.id).sort().join(); if (!NET.token || !k || NET.xmasK === k) return; NET.xmasK = k;
+  try { NET.xmas = (await api('GET', '/api/xmas')).rows; if (G.mode === 'hub' && ['adv', 'friend'].includes(TAB) && !document.querySelector('.modal')) rerender(); } catch (e) { NET.xmasK = null; }
+}
 const friendNames = l => { const n = l.map(f => f.name); return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' und ' + n[n.length - 1]; };
 function setXp(id, x) { const f = friendBy(id); if (f && x && x.xp != null) f.xp = x.xp; }
 function setChats(c) { if (c) NET.friends.forEach(f => { f.chatN = c[f.id] || 0; }); NET.chatN = NET.friends.reduce((a, f) => a + (f.chatN || 0), 0); }
@@ -31,6 +39,7 @@ function takeFriends(r) {
   NET.wk = r.week || null; NET.req = r.req || { in: [], out: [] }; NET.max = r.max || 10; setChats();
   const old = NET.friend && NET.friend.id; NET.friend = friendBy(old) || friendBy(NET.sel) || NET.friends[0] || null;
   if (NET.friend && (NET.friend.raid || NET.friend.id !== old)) NET.raid = NET.friend.raid;
+  loadXmas();
 }
 function selectFriend(id) {
   const f = friendBy(id); if (!f || f === NET.friend) return false;
@@ -80,7 +89,7 @@ async function sendToFriend(type, payload, fid) {
   checkFriendMilestones(); return r;
 }
 async function uploadGhost(L, time, data) { if (!NET.token) return; try { await api('PUT', '/api/ghost', { L, time, data, g: 3 }); } catch (e) { } }
-async function fetchGhost(L, fid) { const f = friendBy(fid); if (!NET.token || !f || f.gh[L] == null) return null; try { const r = await api('GET', `/api/ghost?L=${L}&g=3&f=${encodeURIComponent(fid)}`); return r.ghost ? Object.assign(r.ghost, { f: fid }) : null; } catch (e) { return null; } }
+async function fetchGhost(L, gid) { const xm = isX(gid), fid = xm ? gid.slice(2) : gid, f = friendBy(fid); if (!NET.token || !f || (!xm && f.gh[L] == null)) return null; try { const r = await api('GET', `/api/ghost?L=${L}${xm ? '' : '&g=3'}&f=${encodeURIComponent(fid)}`); return r.ghost ? Object.assign(r.ghost, { f: fid, xm }) : null; } catch (e) { return null; } }
 function onLoggedOut() { toast('Dieses Gerät ist nicht mehr angemeldet.'); NET.token = null; lsDel('gf-token'); }
 
 // ---------- Anrede ----------

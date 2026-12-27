@@ -61,34 +61,43 @@ const secD = (a, b) => sec1(Math.abs(Math.round(a * 10) - Math.round(b * 10)) / 
 const raceT = t => (t = Math.round(t * 10) / 10) < 60 ? sec1(t) : `${Math.floor(t / 60)}:${(t % 60).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1, minimumIntegerDigits: 2 })} min`;
 // Bestzeiten: bei einer Freundin das Duell, bei mehreren die Rangliste der Strecke
 function timeDuel(L, mine, prev, gid) {
-  const all = friendTimes(L); if (all.length > 1) return timeRank(L, mine, prev, gid);
+  const all = friendTimes(L); if (all.length > 1 || (all.length && gid && xmasTimes(L).length)) return timeRank(L, mine, prev, gid);
   const fr = all.length ? all[0].t : null, row = (n, t, win) => `<div class="tdu ${win ? 'win' : ''}"><span>${esc(n)}</span><b>${t ? raceT(t) : '–'}</b></div>`; if (!mine && fr == null) return '';
   const d = fr != null && mine ? Math.abs(Math.round(mine * 10) - Math.round(fr * 10)) / 10 : 0, now2 = prev !== undefined, name = all.length ? all[0].f.name : '';
   const txt = fr != null ? (!mine ? `Schaffst du es schneller als ${esc(name)}?` : d < .05 ? 'Genau gleich schnell!' : mine < fr ? `Du ${now2 ? 'warst' : 'bist'} ${sec1(d)} schneller als ${esc(name)}!` : `${esc(name)} ${now2 ? 'war' : 'ist'} ${sec1(d)} schneller. ${now2 ? 'Gleich nochmal?' : 'Holst du ' + pf(all[0].f, 'sie', 'ihn') + ' ein?'}`) : '';
-  return `<div class="tduel"><div class="tdus">${row(now2 ? 'Deine Zeit' : 'Deine Bestzeit', mine, fr != null && mine && d > 0 && mine < fr)}${fr != null ? row(`Bestzeit von ${name}`, fr, !mine || (d > 0 && fr < mine)) : ''}</div>${txt ? `<p>${txt}</p>` : ''}${bestTxt(mine, prev)}</div>`;
+  return `<div class="tduel"><div class="tdus">${row(now2 ? 'Deine Zeit' : 'Deine Bestzeit', mine, fr != null && mine && d > 0 && mine < fr)}${fr != null ? row(`Bestzeit von ${name}`, fr, !mine || (d > 0 && fr < mine)) : ''}</div>${txt ? `<p>${txt}</p>` : ''}${fr != null && !now2 ? `<p class="muted small">${esc(name)} reitet als Geist mit. Für Platz und Sterne zählen nur die Gegnerinnen.</p>` : ''}${bestTxt(mine, prev)}</div>`;
 }
 function bestTxt(mine, prev) { const t = prev === undefined ? '' : !prev ? 'Deine erste Zeit auf dieser Strecke' : mine < prev - .049 ? `Neue Bestzeit! ${sec1(prev - mine)} schneller als bisher` : `Deine Bestzeit: ${raceT(prev)}`; return t ? `<p class="muted small">${t}</p>` : ''; }
 // Alle Bestzeiten einer Strecke, die schnellste zuerst. Gleiche Zeiten (auf die Zehntelsekunde) teilen sich den Platz.
-function timeRows(L, best) {
-  const l = friendTimes(L).map(x => ({ n: x.f.name, t: x.t, f: x.f })); if (best) l.push({ n: 'Du', t: best, me: 1 });
+const timeRows = (L, best) => placed(friendTimes(L).map(x => ({ n: x.f.name, t: x.t, f: x.f })), best);
+const xmasRows = L => { const l = xmasTimes(L).map(x => ({ n: x.f.name, t: x.t, f: x.f, g: x.g })); return placed(l, L < XMAS_MAX ? S.bestAlt[L] : 0); };
+function placed(l, best) {
+  if (best) l.push({ n: 'Du', t: best, me: 1 });
   l.sort((a, b) => a.t - b.t || (a.me ? -1 : 1)); l.forEach((x, i) => { x.p = i && Math.round(x.t * 10) === Math.round(l[i - 1].t * 10) ? l[i - 1].p : i + 1; }); return l;
 }
 // Mit gid (vor dem Rennen) kann man antippen, wer als Geist mitreitet
 // Bei vielen Freunden stehen die ersten drei, du selbst und wer direkt vor dir liegt oben, der Rest lässt sich aufklappen.
 function timeList(rows, gid) {
-  if (rows.length <= 5) return `<div class="trank">${timeRow(rows, gid)}</div>`; const i = rows.findIndex(x => x.me), top = rows.filter((x, k) => k < 3 || x.me || k === i - 1 || (gid && x.f && x.f.id === gid)), rest = rows.filter(x => !top.includes(x));
+  if (rows.length <= 5) return `<div class="trank">${timeRow(rows, gid)}</div>`; const i = rows.findIndex(x => x.me), top = rows.filter((x, k) => k < 3 || x.me || k === i - 1 || (gid && x.f && gidOf(x) === gid)), rest = rows.filter(x => !top.includes(x));
   return `<div class="trank">${timeRow(top, gid)}</div>${rest.length ? `<details class="tmore"><summary>${rest.length} weitere</summary><div class="trank">${timeRow(rest, gid)}</div></details>` : ''}`;
 }
-const timeRow = (rows, gid) => `${rows.map(x => { const t = gid && x.f ? 'button' : 'div'; return `<${t} class="${x.me ? 'me' : ''}${t === 'button' && x.f.id === gid ? 'on' : ''}" ${t === 'button' ? `data-m="ghost" data-v="${x.f.id}"` : ''}><i class="p${x.p}">${x.p}</i><span>${esc(x.n)}</span>${t === 'button' ? `<em>${ico('ghost')}</em>` : ''}<b>${raceT(x.t)}</b></${t}>`; }).join('')}`;
+const gidOf = x => x.g || x.f.id;
+const timeRow = (rows, gid) => `${rows.map(x => { const t = gid && x.f ? 'button' : 'div'; return `<${t} class="${x.me ? 'me' : ''}${t === 'button' && gidOf(x) === gid ? 'on' : ''}" ${t === 'button' ? `data-m="ghost" data-v="${gidOf(x)}"` : ''}><i class="p${x.p}">${x.p}</i><span>${esc(x.n)}</span>${t === 'button' ? `<em>${ico('ghost')}</em>` : ''}<b>${raceT(x.t)}</b></${t}>`; }).join('')}`;
 function timeRank(L, mine, prev, gid) {
   const now2 = prev !== undefined, best = now2 ? (prev ? Math.min(prev, mine) : mine) : mine, rows = timeRows(L, best), i = rows.findIndex(x => x.me), up = i > 0 ? rows.slice(0, i).reverse().find(x => x.p < rows[i].p) : null; let t;
   if (!best) t = `Du hast hier noch keine Zeit. Wen holst du dir zuerst?`;
   else if (now2 && prev && mine < prev && rows[i].p < timeRows(L, prev).find(x => x.me).p) t = `Von Platz ${timeRows(L, prev).find(x => x.me).p} auf Platz ${rows[i].p}!`;
   else t = up ? `${esc(up.n)} ist ${secD(best, up.t)} schneller. ${now2 ? 'Gleich nochmal?' : `Holst du ${pfE(up.f, 'sie', 'ihn')} ein?`}` : rows.length > 1 && rows[1].p > 1 ? `Du bist ${meSex() === 'm' ? 'der' : 'die'} Schnellste, ${secD(rows[1].t, best)} vor ${esc(rows[1].n)}!` : 'Ihr teilt euch den ersten Platz!';
-  return `<div class="tduel">${now2 ? `<div class="tdus"><div class="tdu ${!prev || mine < prev - .049 ? 'win' : ''}"><span>Deine Zeit</span><b>${raceT(mine)}</b></div></div>` : ''}${timeList(rows, gid)}<p>${t}</p>${gid ? `<p class="muted small">Tippe an, wer als Geist mitreitet ${ico('ghost')}</p>` : bestTxt(mine, prev)}</div>`;
+  return `<div class="tduel">${now2 ? `<div class="tdus"><div class="tdu ${!prev || mine < prev - .049 ? 'win' : ''}"><span>Deine Zeit</span><b>${raceT(mine)}</b></div></div>` : ''}${timeList(rows, gid)}<p>${t}</p>${gid ? `<p class="muted small">Tippe an, wer als Geist mitreitet ${ico('ghost')}<br>Für Platz und Sterne zählen nur die Gegnerinnen.</p>` : bestTxt(mine, prev)}</div>`;
+}
+// Die Zeiten von Weihnachten zu dieser Strecke, vor dem Rennen mit Geist zum Antippen
+function xmasTimeBox(L, gid, now2) {
+  const rows = xmasRows(L); if (!rows.length) return ''; const fresh = !friendTimes(L).length;
+  const list = `${timeList(rows, gid)}${!now2 && fresh && !S.best[L] ? '<p>Wer holt sich hier die erste neue Bestzeit?</p>' : ''}<p class="muted small">So schnell wart ihr mit den alten Werten.${gid && fresh && rows.some(x => x.f) ? ` Tippe an, wer als Geist mitreitet ${ico('ghost')} Für Platz und Sterne zählen nur die Gegnerinnen.` : ''}</p>`;
+  return fresh ? `<div class="tduel xbox"><b class="f">Weihnachts-Rekorde</b>${list}</div>` : `<details class="tduel xbox"><summary><b class="f">Weihnachts-Rekorde</b></summary>${list}</details>`;
 }
 // Wer reitet als Geist mit? Die Nächstschnellere. Bist du vorne, die engste Verfolgerin.
-function ghostPick(L, mine) { const l = friendTimes(L); if (!l.length) return null; if (!mine) return l[l.length - 1].f.id; const up = l.filter(x => x.t < mine); return (up.length ? up[up.length - 1] : l[0]).f.id; }
+function ghostPick(L, mine) { const l = friendTimes(L), x = xmasTimes(L); if (!l.length) return x.length ? x[x.length - 1].g : null; if (!mine) return l[l.length - 1].f.id; const up = l.filter(x => x.t < mine); return (up.length ? up[up.length - 1] : l[0]).f.id; }
 function rivalLook(seed) {
   const hairs = [['#2a1a10', '#1a100a'], ['#c0392b', '#8e2a20'], ['#f2d27a', '#d9b04a'], ['#7a4a2b', '#5a3018'], ['#111111', '#000000']];
   const tops = ['#3d8bd9', '#ff9f43', '#7b61ff', '#3cc46b', '#e63946', '#2bb3a3'];
@@ -174,20 +183,22 @@ async function startRace(L, ghostRaw, X) {
   if (mods.includes('herz')) P.hearts = Math.max(1, P.hearts - 1); if (mods.includes('gold')) P.coin *= 2;
   const r1 = rivalLook(L * 3 + 1), r2 = rivalLook(L * 3 + 2), r3 = rivalLook(L * 3 + 5);
   const rivals = [
+    { name: 'Lotte', x: -40, v: (I.r1 + I.r2) / 2 * .97, look: r3, lane: -14, ph: 1, col: '#ff9f43' },
     { name: I.ev ? 'Mia' : I.w.rivals[0], x: -80, v: I.r1, look: r1, lane: -26, ph: 2, col: '#3d8bd9' },
     { name: I.ev ? 'Emma' : I.w.rivals[1], x: -120, v: I.r2, look: r2, lane: -38, ph: 3, col: '#7b61ff' }
   ];
+  // Der Geist einer Freundin reitet nur mit. Platz, Sterne und Belohnungen hängen allein von den drei Gegnerinnen ab, die es
+  // mit und ohne Freundinnen gibt. So bleibt jede Strecke schaffbar, egal wie stark die anderen schon sind.
   let ghost = null;
   const gf = ghostRaw && friendBy(ghostRaw.f);
   if (gf) {
     const g = decodeGhost(ghostRaw.data), pub = gf.public || {};
     if (g && g.px.length > 3) {
       const fh = pub.active && pub.active.def ? pub.active.def : HORSE.hafi;
-      ghost = { name: gf.name, fid: gf.id, ghost: g, time: ghostRaw.time, x: 0, look: { h: fh, girl: lookFromPublic(pub), eq: clothFrom(pub.eq || START_EQ, pub.rar), gear: gearFrom(pub.eq || START_EQ, pub.custom, pub.rar) }, lane: -14, ph: 1, col: '#ff5fa2', friend: true };
+      ghost = { name: gf.name, fid: gf.id, xm: ghostRaw.xm, ghost: g, time: ghostRaw.time, x: 0, look: { h: fh, girl: lookFromPublic(pub), eq: clothFrom(pub.eq || START_EQ, pub.rar), gear: gearFrom(pub.eq || START_EQ, pub.custom, pub.rar) }, lane: -5, ph: 1, col: '#ff5fa2', friend: true };
       rivals.unshift(ghost);
     }
   }
-  if (!ghost) rivals.unshift({ name: 'Lotte', x: -40, v: (I.r1 + I.r2) / 2 * .97, look: r3, lane: -14, ph: 1, col: '#ff9f43' });
   if (X) { rivals.length = 0; rivals.push(...(X.les ? lessonRivals(X, P) : [specialRival(X, I)])); } else setRivals(rivals, P, I, lv);
   rivals.forEach(r => { r.y = 0; r.vy = 0; r.fin = null; r.x0 = r.x; });
   Object.assign(R, {
@@ -207,7 +218,7 @@ async function startRace(L, ghostRaw, X) {
   G.mode = 'race'; showScreen('racehud');
   if (R.tut) setBanner('Wische nach rechts → schneller!\nJe schneller, desto mehr Münzen.', 99);
   else if (X) setBanner(X.ban ? X.ban : X.kind === 'raid' ? `${X.name}!\nSammle Funkensterne und wirf sie!` : X.kind === 'boss' ? `${X.name}\nSammle Funkensterne – sie bremsen das Bosspferd!` : `Sternenturm · ${I.name}${mods.length ? '\n' + mods.map(m => TOWER_MOD[m].n).join(' · ') : ''}`, 3);
-  else setBanner(ghost ? `Geisterrennen gegen ${ghost.name}!\nZeit zum Schlagen: ${ghost.time.toFixed(1)} s` : `${I.w.land === 'Event' ? 'Event' : I.w.land} · ${I.name}${I.hero ? ' · ' + HERO_N[I.hero] : ''}` + strongTxt(), 3.2);
+  else setBanner(`${I.w.land === 'Event' ? 'Event' : I.w.land} · ${I.name}${I.hero ? ' · ' + HERO_N[I.hero] : ''}` + strongTxt() + (ghost ? `\n${ghost.name} reitet als Geist mit (${ghost.xm ? 'Weihnachten: ' : ''}${raceT(ghost.time)})` : ''), 3.2);
   if (P.md.k === 'grumpy' || P.md.k === 'angry') float(`${horseState().name} ist ${P.md.n.toLowerCase()} …`, '#ffd1e3', 40);
   R.lead = null; if (ghost) track('ghost');
   raceMusic(); SFX.neigh();
@@ -398,9 +409,9 @@ function updRace(dt) {
   rivalNews();
   if (!R.fin && !R.over && R.px >= R.len) {
     R.fin = true; R.finT = R.t;
-    const times = R.rivals.map(r => r.ghost ? r.time : r.fin != null ? r.fin : r.T ? Math.max(R.t, r.T) : R.t + (R.len - r.x) / r.v);
+    const npc = R.rivals.filter(r => !r.ghost), times = npc.map(r => r.fin != null ? r.fin : r.T ? Math.max(R.t, r.T) : R.t + (R.len - r.x) / r.v);
     R.place = 1 + times.filter(t => t < R.t).length;
-    const bi = times.indexOf(Math.min(...times)); if (bi >= 0) { R.gap = times[bi] - R.t; R.gapN = R.rivals[bi].name; } R.three = !R.X && R.place === 1 && R.coinN / Math.max(1, R.nCoins) >= .7;
+    const bi = times.indexOf(Math.min(...times)); if (bi >= 0) { R.gap = times[bi] - R.t; R.gapN = npc[bi].name; } R.three = !R.X && R.place === 1 && R.coinN / Math.max(1, R.nCoins) >= .7;
     R.endT = R.t + 2.3; if (R.place === 1) SFX.fanfare(); else SFX.place();
     for (let i = 0; i < 90; i++) R.fx.push({ x: R.px + 60 + Math.random() * 200, y: 120 + Math.random() * 200, vx: (Math.random() - .5) * 200, vy: Math.random() * 150, t: 2.5, m: 2.5, k: 'conf', c: RAINBOW[i % 6], r: Math.random() * 6 });
     setBanner(R.sch && R.sch.id !== 'ausritt' ? (R.sch.done ? 'Lektion geschafft!' : 'Ziel erreicht!') : R.X ? (R.X.kind === 'raid' ? 'Ziel erreicht!' : R.place === 1 ? 'Gewonnen!' : 'Knapp verloren!') : R.three ? '1. Platz!\nDrei Sterne!' : R.place === 1 ? '1. Platz!' : `${R.place}. Platz`, 3);
@@ -622,7 +633,7 @@ function finishRace() {
     R.prevB = S.best[R.L] || 0; if (!S.best[R.L] || R.finT < S.best[R.L]) { S.best[R.L] = Math.round(R.finT * 100) / 100; uploadGhost(R.L, R.finT, encodeGhost(R.gx, R.gy)); }
     // Post für alle, die ich gerade überholt habe
     const beat = new Set(friendTimes(R.L).filter(x => R.finT < x.t && (!R.prevB || R.prevB >= x.t)).map(x => x.f.id));
-    if (R.ghost && R.finT < R.ghost.time) { ghostWin = true; track('ghostWins'); beat.add(R.ghost.fid); }
+    if (R.ghost && R.finT < R.ghost.time) { ghostWin = true; track('ghostWins'); if (!R.ghost.xm) beat.add(R.ghost.fid); }
     beat.forEach(id => sendToFriend('ghostbeat', { L: R.L, name: I.name }, id).catch(() => { }));
     // Liga
     const lr = leagueRaces(), li = lr.indexOf(R.L);
@@ -654,7 +665,7 @@ function finishRace() {
   const tip = !ok ? 'Tipp: Bessere Ausrüstung und Training im Shop machen die Sprünge leichter.'
     : md.k !== 'happy' ? `${hs.name} ist abgesattelt und freut sich jetzt auf Pflege im Stall.`
       : 'Großartig geritten!';
-  const close2 = ok && !R.ghost && gs < 2.5 ? `<p class="center" style="margin:0 0 6px"><b>${gs < .05 ? `Nur eine Nasenlänge ${R.place === 1 ? 'vor' : 'hinter'} ${esc(R.gapN)}!` : R.place === 1 ? `Nur ${sec1(gs)} vor ${esc(R.gapN)} – war das knapp!` : `Nur ${sec1(gs)} hinter ${esc(R.gapN)} – gleich nochmal?`}</b></p>` : '';
+  const close2 = ok && gs < 2.5 ? `<p class="center" style="margin:0 0 6px"><b>${gs < .05 ? `Nur eine Nasenlänge ${R.place === 1 ? 'vor' : 'hinter'} ${esc(R.gapN)}!` : R.place === 1 ? `Nur ${sec1(gs)} vor ${esc(R.gapN)} – war das knapp!` : `Nur ${sec1(gs)} hinter ${esc(R.gapN)} – gleich nochmal?`}</b></p>` : '';
   const last = isCity(R.L) ? NALL : NLEV, next = ok && !I.ev && R.L + 1 < last && (R.L + 1) % LPW !== 0;
   const nextWorld = ok && !I.ev && R.L + 1 < last && (R.L + 1) % LPW === 0;
   // Ist das Pferd noch auf Reisen, geht es nach dem Stempel direkt ins nächste Land, in dem es noch nicht war
@@ -663,7 +674,7 @@ function finishRace() {
   modal(`<h2>${title}</h2><div class="stars ${stars === 3 ? 'three' : ''}">${stH}${stars === 3 ? `<span class="sburst" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--a:${i * 20}deg;--d:${(i % 3) * .12}s;--c:${['#ffd23f', '#ff5fa2', '#7fdcc4'][i % 3]}"></i>`).join('')}</span>` : ''}</div>
     ${stars === 3 ? `<p class="center" style="margin:0 0 6px"><b>Perfekter Ritt! ${first3 ? 'Dein erster auf dieser Strecke: +2 Edelsteine und eine Truhe.' : 'Das schaffst du nicht jeden Tag.'}</b></p>` : ok ? `<p class="center small" style="margin:0 0 6px">Für alle drei Sterne fehlt noch: <b>${miss}</b></p>` : ''}${close2}
     <p class="muted center">${esc(I.w.n)} · ${esc(I.name)}</p>
-    ${tripLine(trip)}${ok ? timeDuel(R.L, R.finT, R.prevB) : ''}
+    ${tripLine(trip)}${ok ? timeDuel(R.L, R.finT, R.prevB) + xmasTimeBox(R.L, null, true) : ''}
     <ul class="lines">${lines.map(([n, v]) => `<li><span>${esc(n)}</span><b>${v > 0 ? '+' : ''}${fmt(v)}</b></li>`).join('')}<li><span>Gesamt</span><span class="row" style="gap:6px"><span class="ic sm">${ico('coin')}</span>${fmt(total)}</span></li></ul>
     ${gems ? `<p class="row center" style="margin:6px 0 0"><span class="ic sm">${ico('gem')}</span><b>+${gems} Edelstein${gems > 1 ? 'e' : ''}</b></p>` : ''}
     ${sticker ? `<div class="rsticker"><img alt="" src="${stickerImg(sticker)}"><div><b>Neuer Sticker!</b><br><span class="muted">${esc(STICKER[sticker].n)}${S.album[sticker] > 1 ? ' (doppelt – zum Tauschen)' : ''}</span></div></div>` : ''}

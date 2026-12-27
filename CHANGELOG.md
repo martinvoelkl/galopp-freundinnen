@@ -6,6 +6,13 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [3.1.1] – 2026-12-27
+
+Korrektur für die Reihe 3.1, gleichzeitig mit 3.3.1 erschienen.
+
+- **Bestzeiten und Geister sind wieder zu sehen** (GF-59): Seit 3.1.0 begannen die Bestzeiten wegen der neuen Werteskala bei null. Bis wieder jemand auf einer Strecke geritten war, fehlten dort die Rangliste und der Geist. Die Zeiten von Weihnachten stehen jetzt bei jeder Strecke, vor und nach dem Rennen, im Freunde-Tab und in der Rangliste. Solange es keine neue Zeit von Freunden gibt, reitet der Geist von Weihnachten mit.
+- **Sterne unabhängig von Freunden** (GF-51, aus 3.2.0 übernommen): Der Geist reitet nur noch mit. Für Platz, Sterne und Belohnungen zählen allein die drei Gegnerinnen.
+
 ## [3.1.0] – 2026-12-26
 
 Ausrüstung und Fortschritt neu gebaut: Werte wachsen viel langsamer, der Schrank hat begrenzte Plätze, und vier große Rüstungen sind das Ziel für viele Monate. Die Städtereise ist offen. Alles, was Leni, Lucie und ihre Freunde schon haben, bleibt ihnen. Eine eigene Version 3.0 gab es nicht.

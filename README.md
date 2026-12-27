@@ -49,7 +49,7 @@ Weil das Repository privat ist, ist auch das Image zunächst privat. Zwei Mögli
    - Pfad: `/docker/galopp-freundinnen`
    - Quelle: *docker-compose.yml erstellen* und den Inhalt von [`docker-compose.yml`](docker-compose.yml) einfügen.
 3. **Unbedingt** `GAME_PIN` auf einen eigenen Familien-Code ändern – ohne ihn kann sich niemand neu anmelden.
-4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v3.1.0 läuft auf Port 8080` (mit der Nummer deiner Version).
+4. Projekt starten. Im Protokoll erscheint `Galopp-Freundinnen v3.1.1 läuft auf Port 8080` (mit der Nummer deiner Version).
 
 Im Heimnetz ist das Spiel jetzt unter `http://<NAS-IP>:8095` erreichbar.
 
@@ -185,7 +185,7 @@ Fehlt die Einstellung, steht im Spiel „Live geht gerade nicht“. Alles andere
 
 | Tag | Inhalt |
 |---|---|
-| `3.1.0` | genau diese Version – **für die Synology empfohlen** |
+| `3.1.1` | genau diese Version – **für die Synology empfohlen** |
 | `3.1` / `3` | jeweils neueste Version innerhalb von 3.1.x bzw. 3.x |
 | `1.0.0` | die erste Version ohne Abenteuer-Tab |
 | `latest` | neueste veröffentlichte Version |
@@ -194,7 +194,7 @@ Fehlt die Einstellung, steht im Spiel „Live geht gerade nicht“. Alles andere
 
 **Update auf der Synology:** In `docker-compose.yml` die Versionsnummer beim `image:` ändern, dann *Container Manager → Projekt → galopp-freundinnen → Aktion → Erstellen* (zieht das neue Image und startet neu). Spielstände bleiben im `data`-Ordner erhalten. Die Handys laden die neue Version beim nächsten Öffnen.
 
-**Von 2.7.2 oder 2.8.0 auf 3.1:** erst `npm run admin -- backup`, dann wie gewohnt auf `3.1.0` umstellen. 2.8.0 darf man überspringen. Die Datenbank bekommt eine neue Tabelle für die Bestzeiten, die Spielstände rechnet jedes Handy beim ersten Öffnen einmal um, nichts geht verloren. Zurück geht es am besten mit der Sicherung (siehe oben). Alle Handys einmal ganz schließen und neu öffnen.
+**Von 2.7.2 oder 2.8.0 auf 3.1:** erst `npm run admin -- backup`, dann wie gewohnt auf `3.1.1` umstellen. 2.8.0 darf man überspringen. Die Datenbank bekommt eine neue Tabelle für die Bestzeiten, die Spielstände rechnet jedes Handy beim ersten Öffnen einmal um, nichts geht verloren. Zurück geht es am besten mit der Sicherung (siehe oben). Alle Handys einmal ganz schließen und neu öffnen.
 
 **Von 2.2 auf 2.3:** wie gewohnt `git pull` und neu bauen (bzw. Image auf `2.3.0`). An der Datenbank ändert sich nichts. Münzen und Ausrüstung bleiben erhalten; wer mit dem neuen Tempo von vorn beginnen will, löscht den Spielstand mit `npm run admin -- delete`. Beide Handys sollten auf 2.3 sein, damit Traumsplitter und Freundschaftsstücke ankommen.
 
