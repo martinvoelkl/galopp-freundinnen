@@ -58,7 +58,6 @@ function createWerk(db, cfg, x) {
   const isTester = id => (st.tester.get(id) || {}).status === 'ja';
   const ideaOf = (id, ...ok) => { const i = st.idea.get(Math.floor(+id) || 0); if (!i || (ok.length && !ok.includes(i.status))) throw new HttpError(409, 'Das geht bei dieser Idee gerade nicht mehr. Schau noch einmal aufs Board.'); return i; };
   const starsOf = id => st.stars.get(id).n, stonesOf = id => Math.max(0, starsOf(id) - st.spent.get(id).n);
-  const off = () => { if (cfg.beta) throw new HttpError(409, 'Die Ideenwerkstatt gibt es nur im echten Spiel, nicht in der Beta.'); };
 
   // ---------- Monatsrunde ----------
   // Abgestimmt wird immer bis zum Monatsende. Dann rückt die Idee mit den meisten Punkten in die Vorbereitung,
@@ -81,7 +80,7 @@ function createWerk(db, cfg, x) {
   const roundOf = () => { const k = month(), won = json(meta(db, 'werk_won') || 'null', null); return { name: monthName(k), next: monthName(monthAdd(k, 1)), end: `${lastDay(k)}. ${monthName(k)}`, left: daysLeft(), days: lastDay(k), soon: daysLeft() <= REMIND_DAYS, won }; };
   function move(i, to, note, effort) { const goal = to === 'auftrag' ? i.goal || POT[effort] : i.goal; q('UPDATE ideas SET status = ?, effort = ?, note = ?, goal = ?, updated = ? WHERE id = ?').run(to, effort, note, goal, Date.now(), i.id); }
   function roll() {
-    if (cfg.beta || features.getOff(db).includes('werkstatt')) return;
+    if (features.getOff(db).includes('werkstatt')) return;
     const k = month(), last = meta(db, 'werk_month'), everyone = () => st.players.all().map(r => r.id);
     if (!last) return void meta(db, 'werk_month', k);
     if (k > last) {
@@ -148,46 +147,46 @@ function createWerk(db, cfg, x) {
   const setKids = (id, kids) => { db.prepare('DELETE FROM adult_kids WHERE adult_id = ?').run(id); (Array.isArray(kids) ? kids : []).slice(0, 30).forEach(k => { if (st.player.get(String(k))) db.prepare('INSERT OR IGNORE INTO adult_kids (adult_id, kid_id) VALUES (?, ?)').run(id, String(k)); }); };
 
   const routes = {
-    'GET /api/werk': (req) => { const p = auth(req); return cfg.beta ? { off: true } : werk(p); },
+    'GET /api/werk': (req) => werk(auth(req)),
     'POST /api/werk/idee': (req, b) => {
-      const p = auth(req); off(); const title = text(b.title, 60, 'Der Name deiner Idee', true), cut = (v, re) => String(v || '').trim().replace(re, ''), who = text(cut(b.who, /^als\s+/i), 40, 'Wer du bist', true), want = text(cut(b.want, /^(möchte|will) ich\s+/i), 160, 'Was du möchtest', true), wenn = text(cut(b.wenn, /^wenn ich\s+/i), 160, 'Wann du das möchtest', true), why = text(cut(b.why, /^damit\s+/i), 300, 'Das Damit', true), kind = KINDS.includes(b.kind) ? b.kind : 'spiel', t = Date.now();
+      const p = auth(req); const title = text(b.title, 60, 'Der Name deiner Idee', true), cut = (v, re) => String(v || '').trim().replace(re, ''), who = text(cut(b.who, /^als\s+/i), 40, 'Wer du bist', true), want = text(cut(b.want, /^(möchte|will) ich\s+/i), 160, 'Was du möchtest', true), wenn = text(cut(b.wenn, /^wenn ich\s+/i), 160, 'Wann du das möchtest', true), why = text(cut(b.why, /^damit\s+/i), 300, 'Das Damit', true), kind = KINDS.includes(b.kind) ? b.kind : 'spiel', t = Date.now();
       if (st.ideasToday.get(p.id, t - 864e5).n >= IDEAS_DAY) throw new HttpError(429, 'Drei Ideen an einem Tag sind super! Morgen kannst du die nächste einreichen.'); if (st.ideasWait.get(p.id).n >= IDEAS_WAIT) throw new HttpError(429, 'Fünf Ideen von dir warten noch. Warte kurz, bis die Spielleitung sie angeschaut hat.');
       q('INSERT INTO ideas (by_id, title, why, who, want, wenn, kind, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(p.id, title, why, who, want, wenn, kind, t, t); return werk(p);
     },
     'POST /api/werk/stimme': (req, b) => {
-      const p = auth(req); off(); const i = ideaOf(b.id, 'idee'), n = (st.voteGet.get(i.id, p.id) || { n: 0 }).n, up = b.n > 0;
+      const p = auth(req); const i = ideaOf(b.id, 'idee'), n = (st.voteGet.get(i.id, p.id) || { n: 0 }).n, up = b.n > 0;
       if (up && st.votesMine.get(p.id).n >= votesOf(p.id)) throw new HttpError(409, 'Alle deine Stimmen sind vergeben. Nimm erst eine zurück.'); if (!up && !n) throw new HttpError(409, 'Hier liegt keine Stimme von dir.');
       st.votePut.run(i.id, p.id, n + (up ? 1 : -1)); return werk(p);
     },
     'POST /api/werk/einfall': (req, b) => {
-      const p = auth(req); off(); const i = ideaOf(b.id, 'auftrag'), t = text(b.text, 300, 'Dein Einfall', true), c = st.notesOf.get(i.id, p.id);
+      const p = auth(req); const i = ideaOf(b.id, 'auftrag'), t = text(b.text, 300, 'Dein Einfall', true), c = st.notesOf.get(i.id, p.id);
       if (c.open >= NOTES_OPEN) throw new HttpError(429, 'Drei Einfälle von dir warten noch. Warte kurz, bis die Spielleitung sie gelesen hat.'); if (c.n >= NOTES_MAX) throw new HttpError(429, 'Zehn Einfälle zu einem Ticket sind stark. Jetzt sind die anderen dran!');
       st.noteAdd.run(i.id, p.id, t, Date.now()); return werk(p);
     },
     'POST /api/werk/stein': (req, b) => {
-      const p = auth(req); off(); const i = ideaOf(b.id, 'auftrag'), rows = st.potOf.all(i.id), sum = r => r.reduce((a, o) => a + o.stones + o.coins, 0), coin = b.mit === 'muenzen';
+      const p = auth(req); const i = ideaOf(b.id, 'auftrag'), rows = st.potOf.all(i.id), sum = r => r.reduce((a, o) => a + o.stones + o.coins, 0), coin = b.mit === 'muenzen';
       if (sum(rows) >= i.goal) throw new HttpError(409, 'Der Topf ist schon voll!'); if (sum(rows.filter(r => r.player_id === p.id)) >= Math.ceil(i.goal / 2)) throw new HttpError(409, 'Du hast schon die Hälfte geschafft. Jetzt sind die anderen dran!');
       if (!coin && stonesOf(p.id) < 1) throw new HttpError(409, 'Du hast gerade keinen Baustein übrig.'); st.potAdd.run(i.id, p.id, coin ? 0 : 1, coin ? 1 : 0); return Object.assign(werk(p), { paid: coin ? STONE_COINS : 0 });
     },
     'POST /api/werk/auftrag': (req, b) => {
-      const p = auth(req); off(); const i = ideaOf(b.id, 'auftrag'), old = st.prompts.all().find(r => r.idea_id === i.id && r.player_id === p.id), was = text(b.was, 400, 'Was gebaut werden soll', true), wie = text(b.wie, 400, 'Wie es aussieht', false), fertig = text(b.fertig, 300, 'Woran ihr merkt, dass es fertig ist', true);
+      const p = auth(req); const i = ideaOf(b.id, 'auftrag'), old = st.prompts.all().find(r => r.idea_id === i.id && r.player_id === p.id), was = text(b.was, 400, 'Was gebaut werden soll', true), wie = text(b.wie, 400, 'Wie es aussieht', false), fertig = text(b.fertig, 300, 'Woran ihr merkt, dass es fertig ist', true);
       st.promptPut.run(i.id, p.id, was, wie, fertig, Date.now()); if (old && (old.was !== was || old.wie !== wie || old.fertig !== fertig)) st.rateDel.run(old.id); return werk(p); // geänderte Aufträge werden neu bewertet
     },
     'POST /api/werk/bewerten': (req, b) => {
-      const p = auth(req); off(); const pr = st.prompt.get(Math.floor(+b.id) || 0); if (!pr) throw new HttpError(404, 'Diesen Auftrag gibt es nicht mehr.'); ideaOf(pr.idea_id, 'auftrag'); if (pr.player_id === p.id) throw new HttpError(409, 'Deinen eigenen Auftrag bewerten die anderen.');
+      const p = auth(req); const pr = st.prompt.get(Math.floor(+b.id) || 0); if (!pr) throw new HttpError(404, 'Diesen Auftrag gibt es nicht mehr.'); ideaOf(pr.idea_id, 'auftrag'); if (pr.player_id === p.id) throw new HttpError(409, 'Deinen eigenen Auftrag bewerten die anderen.');
       const [a, c, d] = [b.a, b.b, b.c].map(v => int(v, 1, 3, 0)); if (!a || !c || !d) throw new HttpError(400, 'Vergib in allen drei Fragen ein bis drei Sterne.'); st.ratePut.run(pr.id, p.id, a, c, d); return werk(p);
     },
-    'POST /api/werk/tester': (req) => { const p = auth(req); off(); if (!st.tester.get(p.id)) st.testerPut.run(p.id, 'frage', Date.now()); return werk(p); },
+    'POST /api/werk/tester': (req) => { const p = auth(req); if (!st.tester.get(p.id)) st.testerPut.run(p.id, 'frage', Date.now()); return werk(p); },
     'POST /api/werk/test': (req, b) => {
-      const p = auth(req); off(); if (!isTester(p.id)) throw new HttpError(403, 'Testen dürfen alle mit Testausweis.'); const i = ideaOf(b.id, 'test'), n = (json(i.steps, []) || []).length, steps = Array.from({ length: n }, (_, k) => ['ja', 'nein', 'offen'].includes((b.steps || [])[k]) ? b.steps[k] : 'offen'), good = text(b.good, 400, 'Was dir gefallen hat', true), bad = text(b.bad, 400, 'Was noch besser geht', false), v = b.verdict === 'neu' ? 'neu' : 'ok';
+      const p = auth(req); if (!isTester(p.id)) throw new HttpError(403, 'Testen dürfen alle mit Testausweis.'); const i = ideaOf(b.id, 'test'), n = (json(i.steps, []) || []).length, steps = Array.from({ length: n }, (_, k) => ['ja', 'nein', 'offen'].includes((b.steps || [])[k]) ? b.steps[k] : 'offen'), good = text(b.good, 400, 'Was dir gefallen hat', true), bad = text(b.bad, 400, 'Was noch besser geht', false), v = b.verdict === 'neu' ? 'neu' : 'ok';
       if (v === 'neu' && !bad) throw new HttpError(400, 'Schreib dazu, was noch besser werden soll. Sonst weiß niemand, was zu tun ist.'); st.testPut.run(i.id, i.round, p.id, JSON.stringify(steps), good, bad, v, Date.now()); return werk(p);
     },
     'POST /api/helfen': (req, b) => {
-      const p = auth(req); off(); const t = st.task.get(Math.floor(+b.id) || 0); if (!t || t.kid_id !== p.id) throw new HttpError(404, 'Diese Aufgabe gibt es nicht mehr.'); const h = help(p.id).tasks.find(o => o.id === t.id);
+      const p = auth(req); const t = st.task.get(Math.floor(+b.id) || 0); if (!t || t.kid_id !== p.id) throw new HttpError(404, 'Diese Aufgabe gibt es nicht mehr.'); const h = help(p.id).tasks.find(o => o.id === t.id);
       if (h.wait) throw new HttpError(409, 'Das liegt schon zum Bestätigen bereit.'); if (h.done) throw new HttpError(409, t.every === 'woche' ? 'Das hast du diese Woche schon geschafft!' : 'Das hast du heute schon geschafft!');
       q('INSERT INTO task_log (kid_id, task_id, title, stars, room, day, week, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(p.id, t.id, t.title, t.stars, t.room, dayKey(), weekKey(), Date.now()); return werk(p);
     },
-    'POST /api/helfen/zurueck': (req, b) => { const p = auth(req); off(); q("DELETE FROM task_log WHERE id = ? AND kid_id = ? AND status = 'offen'").run(Math.floor(+b.id) || 0, p.id); return werk(p); },
+    'POST /api/helfen/zurueck': (req, b) => { const p = auth(req); q("DELETE FROM task_log WHERE id = ? AND kid_id = ? AND status = 'offen'").run(Math.floor(+b.id) || 0, p.id); return werk(p); },
 
     'GET /api/eltern': (req) => eltern(authAdult(req)),
     'POST /api/eltern/aufgabe': (req, b) => {

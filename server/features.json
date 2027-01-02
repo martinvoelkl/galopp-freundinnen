@@ -61,5 +61,6 @@
   {"id": 60, "v": "3.3.2", "n": "Abstimmung zum Monatsende", "d": "Jeden Monat neu: Fortschrittsbalken, Erinnerung in den letzten fünf Tagen, die Idee mit den meisten Punkten rückt von selbst nach Vorbereiten. Aus geht es zusammen mit GF-47"},
   {"id": 61, "v": "3.3.2", "n": "Einfälle zum Ticket und Extrastimmen", "d": "Kinder schreiben Einfälle ins Ticket, die Spielleitung nimmt sie an. Stimmen: drei für alle, eine je angenommener neuer Idee, eine fürs Mitarbeiten. Aus geht es zusammen mit GF-47"},
   {"id": 62, "v": "3.3.2", "n": "Feste Fristen und Regeln", "d": "Monatstakt mit Fahrplan in der App, jedes Ticket zeigt, bis wann es dran ist. Aus geht es zusammen mit GF-47"},
-  {"id": 63, "v": "3.3.2", "n": "Ticket als User Story", "d": "Neue Ideen: Als … möchte ich …, wenn ich …, damit … Aus geht es zusammen mit GF-47"}
+  {"id": 63, "v": "3.3.2", "n": "Ticket als User Story", "d": "Neue Ideen: Als … möchte ich …, wenn ich …, damit … Aus geht es zusammen mit GF-47"},
+  {"id": 64, "v": "3.3.3-beta.1", "n": "Werkstatt auch in der Beta", "d": "Ideenwerkstatt und Helferaufgaben lassen sich vor einem Update in der Beta ausprobieren, mit eigenen Daten"}
 ]

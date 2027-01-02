@@ -8,6 +8,7 @@ Diese Datei entsteht aus `server/features.json` (`node scripts/versionen.js`). A
 
 | Version | Datum | Was kam dazu |
 |---|---|---|
+| 3.3.3-beta.1 | 02.01.2027 | Werkstatt auch in der Beta (GF-64) |
 | 3.3.2 | 27.12.2026 | Abstimmung zum Monatsende (GF-60), Einfälle zum Ticket und Extrastimmen (GF-61), Feste Fristen und Regeln (GF-62), Ticket als User Story (GF-63) |
 | 3.3.1 | 27.12.2026 | Behoben: Bestzeiten und Geister fehlten (GF-59) |
 | 3.3.0 | 26.12.2026 | Profi-Strecken (GF-57), Profi-Training (GF-58) |
@@ -41,6 +42,7 @@ Eine Version 3.0 gibt es nicht, der große Umbau kam als 3.1.0. 3.1.1 (27.12.202
 
 | Ticket | Version | Funktion | Worum es geht | Schalter |
 |---|---|---|---|---|
+| GF-64 | 3.3.3-beta.1 | Werkstatt auch in der Beta | Ideenwerkstatt und Helferaufgaben lassen sich vor einem Update in der Beta ausprobieren, mit eigenen Daten | – |
 | GF-63 | 3.3.2 | Ticket als User Story | Neue Ideen: Als … möchte ich …, wenn ich …, damit … Aus geht es zusammen mit GF-47 | – |
 | GF-62 | 3.3.2 | Feste Fristen und Regeln | Monatstakt mit Fahrplan in der App, jedes Ticket zeigt, bis wann es dran ist. Aus geht es zusammen mit GF-47 | – |
 | GF-61 | 3.3.2 | Einfälle zum Ticket und Extrastimmen | Kinder schreiben Einfälle ins Ticket, die Spielleitung nimmt sie an. Stimmen: drei für alle, eine je angenommener neuer Idee, eine fürs Mitarbeiten. Aus geht es zusammen mit GF-47 | – |

@@ -158,7 +158,7 @@ sudo docker exec -it galopp-freundinnen npm run admin -- funktion GF-18 aus    #
 
 ### Beta zum Testen
 
-Die Beta ist ein zweiter Container mit eigenen Daten. Dort dürfen Kinder mit Testausweis alles ausprobieren, auch das späte Spiel.
+Die Beta ist ein zweiter Container mit eigenen Daten. Dort dürfen Kinder mit Testausweis alles ausprobieren, auch das späte Spiel, die Ideenwerkstatt und die Helferaufgaben. Eltern legt die Beta selbst an (`eltern neu <Name>` im Beta-Container).
 
 1. Ordner `docker/galopp-beta` anlegen und mit [`docs/docker-compose.beta.yml`](docs/docker-compose.beta.yml) ein zweites Projekt erstellen (Port `8096`).
 2. Wie beim Spiel eine eigene Adresse mit HTTPS einrichten, z. B. `galopp-beta.deine-domain.de`.

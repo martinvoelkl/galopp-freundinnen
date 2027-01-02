@@ -6,6 +6,12 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [3.3.3-beta.1] – 2027-01-02
+
+**Vorab-Version zum Testen in der Beta.**
+
+- **Werkstatt auch in der Beta** (GF-64): Ideenwerkstatt und Helferaufgaben laufen jetzt auch im Beta-Container, mit eigenen Daten. Der Testkoffer bleibt. Am echten Spiel ändert sich nichts.
+
 ## [3.3.2] – 2026-12-27
 
 **Die Ideenwerkstatt bekommt einen Monatstakt.**
