@@ -31,7 +31,7 @@ function kofferModal() {
   modal(`<div class="center"><span class="ic big">${ico('lupe', '#ffd23f')}</span><h2>Testkoffer</h2><p>Das hier ist die Beta. Probier alles aus, dein echter Spielstand ist auf einem anderen Server und bleibt, wie er ist.</p></div>
     <h3 class="sub">Spielstand laden</h3><div class="kstat">${KSTAND.map(k => `<button data-m="st" data-v="${k.id}"><b>${k.n}</b><small>${k.d}</small></button>`).join('')}</div>
     <h3 class="sub">Nachhelfen</h3><div class="wkinds">${Object.entries(KTOOL).map(([k, [n, i]]) => `<button class="chip" data-m="tool" data-v="${k}">${ico(i, '#ffc53d')}${n}</button>`).join('')}</div>
-    <p class="muted small" style="margin:12px 0 0">Fehler gefunden? Merk dir, wo du warst und was du getippt hast. Das schreibst du in deine Rückmeldung im echten Spiel.</p>
+    <p class="muted small" style="margin:12px 0 0">Fehler gefunden? Melde ihn gleich unter „Ziele“, „Ideenwerkstatt“, „Neues Ticket“.</p>
     <div class="acts"><button class="btn" data-m="ok">Fertig</button></div>`, { cls: 'wide', close: () => { if (G.mode === 'hub') { updTop(); quietly(); } }, on: (k, b) => {
     if (k === 'st') { kLoad(b.dataset.v); return; } if (k !== 'tool') return; const t = KTOOL[b.dataset.v], m = t[2](); if (!m) { SFX.coin(); checkBadges(); save(); updTop(); } toast(m || t[0]); return false;
   } });

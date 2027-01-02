@@ -9,7 +9,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.45 Nunito,sy
 h1,h2,h3,h4{font-family:"Baloo 2",system-ui,sans-serif;font-weight:800;line-height:1.1;margin:0}
 header{background:var(--plum);color:#fff;padding:calc(18px + env(safe-area-inset-top)) max(16px,calc(50vw - 360px)) 0}
 header h1{font-size:26px}a{color:var(--blue)}header p{margin:3px 0 14px;min-height:6px;opacity:.8;font-size:14.5px}
-nav{display:flex;gap:4px;margin:0 -4px;overflow-x:auto}nav button{border:0;background:none;color:#e4cfec;font:800 16px "Baloo 2",sans-serif;padding:11px 10px 13px;border-radius:14px 14px 0 0;white-space:nowrap}nav button.on{background:var(--bg);color:var(--plum)}nav em{display:inline-block;margin-left:4px;min-width:20px;padding:0 6px;border-radius:10px;background:var(--rose);color:#fff;font:800 12px/20px Nunito,sans-serif;text-align:center}
+nav{display:flex;gap:4px;margin:0 -4px;overflow-x:auto}nav button{border:0;background:none;color:#e4cfec;font:800 15px "Baloo 2",sans-serif;padding:11px 7px 13px;border-radius:14px 14px 0 0;white-space:nowrap}nav button.on{background:var(--bg);color:var(--plum)}nav em{display:inline-block;margin-left:4px;min-width:20px;padding:0 6px;border-radius:10px;background:var(--rose);color:#fff;font:800 12px/20px Nunito,sans-serif;text-align:center}
 main{max-width:752px;margin:0 auto;padding:20px 16px}
 h2{font-size:23px;margin:30px 0 10px}main>h2:first-child{margin-top:4px}h3{font-size:19px}
 .box{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:12px;overflow-wrap:anywhere}

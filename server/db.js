@@ -76,7 +76,11 @@ const MIGRATIONS = [
    ALTER TABLE ideas ADD COLUMN who TEXT; ALTER TABLE ideas ADD COLUMN want TEXT; ALTER TABLE ideas ADD COLUMN wenn TEXT;
    ALTER TABLE ideas ADD COLUMN ok_month TEXT; ALTER TABLE ideas ADD COLUMN cycle TEXT;
    UPDATE ideas SET ok_month = strftime('%Y-%m', 'now', 'localtime') WHERE status NOT IN ('neu', 'spaeter');
-   UPDATE ideas SET cycle = strftime('%Y-%m', 'now', 'localtime', 'start of month', '+1 month') WHERE status IN ('auftrag', 'bau', 'test');`
+   UPDATE ideas SET cycle = strftime('%Y-%m', 'now', 'localtime', 'start of month', '+1 month') WHERE status IN ('auftrag', 'bau', 'test');`,
+  // 8 (Version 3.4): Meldungen der Kinder: Fehler, Feedback und Fragen an die Entwickler
+  `CREATE TABLE reports (id INTEGER PRIMARY KEY AUTOINCREMENT, player_id TEXT NOT NULL, type TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, c TEXT NOT NULL DEFAULT '', level INTEGER NOT NULL DEFAULT 0, info TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'neu', reply TEXT NOT NULL DEFAULT '', month TEXT, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+   CREATE INDEX reports_player ON reports (player_id);
+   CREATE TABLE report_same (report_id INTEGER NOT NULL, player_id TEXT NOT NULL, PRIMARY KEY (report_id, player_id));`
 ];
 
 function openDb(dir) {

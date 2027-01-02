@@ -107,6 +107,24 @@ function auftragText(i) {
 }
 async function copy(t, msg) { let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(a); a.select(); a.setSelectionRange(0, 99999); try { ok = document.execCommand('copy'); } catch (e2) { } a.remove(); } toast(ok ? msg : 'Kopieren geht hier nicht. Halte den Text gedrückt und wähle „Kopieren“.'); return ok; }
 
+// ---------- Meldungen: Fehler, Feedback, Fragen (nur Spielleitung) ----------
+const MNAME = { fehler: 'Fehler', feedback: 'Feedback', frage: 'Frage' }, MSTAT = { neu: 'neu', bekannt: 'wird repariert', erledigt: 'erledigt', zu: 'beantwortet' };
+const SCHLIMM = ['', 'stört ein bisschen', 'nervt sehr', 'kommt nicht weiter'], LAUNE = ['', 'nervt', 'geht so', 'super'];
+const satz = m => m.type === 'fehler' ? `Als ich ${m.a}, ist Folgendes passiert: ${m.b} Eigentlich sollte ${m.c}` : m.type === 'feedback' ? `Ich finde ${m.a}, weil ${m.b}${m.c ? ` Noch besser wäre ${m.c}` : ''}` : `Es geht um ${m.a}: ${m.b}${m.c ? ` Das ist mir wichtig, weil ${m.c}` : ''}`;
+function reportBox(m) {
+  const b = (a, t, c) => `<button class="btn sm ${c || 'hell'}" data-a="${a}" data-id="${m.id}">${t}</button>`; let act = '';
+  if (m.type === 'fehler') act = m.status === 'neu' ? b('mbekannt', 'Bestätigen', 'ok') + b('mfertig', 'Schon repariert') + b('mzu', 'Kein Fehler') + b('mkopie', 'Für die KI kopieren') : m.status === 'bekannt' ? b('mfertig', 'Ist repariert', 'ok') + b('mkopie', 'Für die KI kopieren') + b('mzu', 'Doch kein Fehler') : '';
+  else if (m.status === 'neu') act = b('mfertig', m.type === 'frage' ? 'Antworten' : 'Gelesen', 'ok');
+  return `<div class="box"><span class="tag">${MNAME[m.type]}</span><span class="tag ${m.status === 'neu' ? 'neu' : 'gut'}">${MSTAT[m.status]}</span>${m.level ? `<span class="tag">${m.type === 'fehler' ? SCHLIMM[m.level] : LAUNE[m.level]}</span>` : ''}<p style="margin:8px 0">${esc(satz(m))}</p><p class="soft">${esc(m.by)}, ${ago(m.created)}${m.same ? ` · ${m.same} × „Habe ich auch“` : ''}${m.due ? ` · Antwort bis ${m.due.date}` : ''}<br>${esc(m.info)}</p>${m.reply ? `<p class="soft">Deine Antwort: ${esc(m.reply)}</p>` : ''}${act ? `<div class="btns">${act}</div>` : ''}</div>`;
+}
+function viewMeldungen() {
+  const L = D.reports || [], S = (n, f) => { const l = L.filter(f); return l.length ? `<h2>${n}</h2>${l.map(reportBox).join('')}` : ''; };
+  return L.length ? S('Neu', m => m.status === 'neu') + S('Wird repariert', m => m.status === 'bekannt') + S('Erledigt', m => m.status === 'erledigt' || m.status === 'zu') : '<div class="box"><h3>Noch keine Meldungen</h3><p class="soft">Die Kinder melden im Spiel Fehler, Feedback und Fragen, unter „Ziele“, „Ideenwerkstatt“, „Neues Ticket“.</p></div>';
+}
+const report = id => D.reports.find(m => m.id === +id);
+const bugText = m => [`Behebe diesen Fehler im Spiel „Galopp-Freundinnen“ (Meldung Nr. ${m.id} von ${m.by}):`, '', satz(m), '', `Wie schlimm: ${SCHLIMM[m.level]}`, `Gemeldet mit: ${m.info}`, m.same ? `Betrifft noch ${m.same} weitere.` : '', '', 'Wichtig: Niemand verliert Spielstand oder Inhalte. Veröffentliche es zuerst als Beta-Version und schlage Testschritte vor, die Kinder verstehen.'].filter((x, i, l) => x || l[i - 1]).join('\n');
+const answer = (id, status, title, text, lbl, btn, need) => note(title, text, lbl, '', btn, v => send('/meldung', { id: +id, status, reply: v }, 'Ist per Post unterwegs!'), need);
+
 // ---------- Team (nur Spielleitung) ----------
 function viewTeam() {
   const kn = id => (D.players.find(p => p.id === id) || {}).name || '?', ask = D.players.filter(p => p.tester === 'frage');
@@ -129,14 +147,18 @@ function personForm(id) {
 }
 
 let drawn = ''; function draw() {
-  if (!D) return; const open = D.kids.reduce((a, k) => a + k.open.length, 0), T = [['kinder', 'Kinder', open]]; if (D.me.admin) T.push(['werk', 'Werkstatt', D.ideas.filter(i => i.status === 'neu').length + D.ideas.reduce((a, i) => a + (i.notes || []).filter(n => n.status === 'offen').length, 0)], ['team', 'Team', D.players.filter(p => p.tester === 'frage').length], ['versionen', 'Versionen', 0]);
+  if (!D) return; const open = D.kids.reduce((a, k) => a + k.open.length, 0), T = [['kinder', 'Kinder', open]]; if (D.me.admin) T.push(['werk', 'Werkstatt', D.ideas.filter(i => i.status === 'neu').length + D.ideas.reduce((a, i) => a + (i.notes || []).filter(n => n.status === 'offen').length, 0)], ['post', 'Post', (D.reports || []).filter(m => m.status === 'neu').length], ['team', 'Team', D.players.filter(p => p.tester === 'frage').length], ['versionen', 'Versionen', 0]);
   $('who').textContent = `Hallo ${D.me.name}!`; const n = $('tabs'); n.hidden = T.length < 2; n.innerHTML = T.map(([k, t, c]) => `<button data-a="tab" data-id="${k}" class="${TAB === k ? 'on' : ''}">${t}${c ? `<em>${c}</em>` : ''}</button>`).join(''); document.title = (open ? `(${open}) ` : '') + 'Galopp für Eltern';
-  const same = drawn === TAB, det = [...document.querySelectorAll('#main details')].map(e => e.open); drawn = TAB; $('main').innerHTML = (TAB === 'werk' ? viewWerk() : TAB === 'team' ? viewTeam() : TAB === 'versionen' ? viewVersionen() : viewKinder()) + `<p class="soft" style="margin-top:30px">Galopp-Freundinnen ${esc(D.version || '')}. Tipp: Leg dir diese Seite auf den Home-Bildschirm.</p>`; if (same) [...document.querySelectorAll('#main details')].forEach((e, i) => { e.open = !!det[i]; }); // aufgeklappt bleibt aufgeklappt
+  const same = drawn === TAB, det = [...document.querySelectorAll('#main details')].map(e => e.open); drawn = TAB; $('main').innerHTML = (TAB === 'werk' ? viewWerk() : TAB === 'post' ? viewMeldungen() : TAB === 'team' ? viewTeam() : TAB === 'versionen' ? viewVersionen() : viewKinder()) + `<p class="soft" style="margin-top:30px">Galopp-Freundinnen ${esc(D.version || '')}. Tipp: Leg dir diese Seite auf den Home-Bildschirm.</p>`; if (same) [...document.querySelectorAll('#main details')].forEach((e, i) => { e.open = !!det[i]; }); // aufgeklappt bleibt aufgeklappt
 }
 const note = (title, text, lbl, val, btn, go, need) => sheet(`<h2>${title}</h2>${text ? `<p class="soft">${text}</p>` : ''}<label>${lbl}<textarea name="n" maxlength="400">${esc(val || '')}</textarea></label><div class="btns"><button class="btn ok">${btn}</button><button type="button" class="btn hell" data-a="zu">Abbrechen</button></div>`, f => { const v = f.n.value.trim(); if (need && !v) { toast(need); return null; } return go(v); });
 const ask = (title, text, btn, go) => sheet(`<h2>${title}</h2><p>${text}</p><div class="btns"><button class="btn">${btn}</button><button type="button" class="btn hell" data-a="zu">Abbrechen</button></div>`, go);
 const DO = {
   tab: id => { TAB = id; draw(); scrollTo(0, 0); }, zu: shut,
+  mbekannt: id => answer(id, 'bekannt', 'Fehler bestätigen', 'Alle Kinder sehen ihn dann unter „Bekannte Fehler“.', 'Nachricht dazu (freiwillig)', 'Bestätigen'),
+  mzu: id => answer(id, 'zu', 'Kein Fehler', 'Erkläre kurz, warum das so sein soll.', 'Deine Antwort', 'Abschicken', 'Schreib kurz dazu, warum.'),
+  mfertig: id => { const m = report(id); answer(id, 'erledigt', m.type === 'frage' ? 'Antworten' : m.type === 'fehler' ? 'Repariert' : 'Gelesen', esc(satz(m)), m.type === 'frage' ? 'Deine Antwort' : 'Nachricht dazu (freiwillig)', 'Abschicken', m.type === 'frage' ? 'Eine Frage braucht eine Antwort.' : ''); },
+  mkopie: id => copy(bugText(report(id)), 'Kopiert. Jetzt in den Chat einfügen.'),
   ja: id => send('/haken', { id: +id, ok: true }, 'Bestätigt! Der Stern ist per Post unterwegs.'),
   nein: (id, e) => note('Noch nicht ganz', `„${esc(e.dataset.t)}“ kann danach gleich noch einmal gemeldet werden.`, 'Was fehlt noch? (freiwillig)', '', 'Zurückgeben', v => send('/haken', { id: +id, ok: false, note: v.slice(0, 160) }, 'Zurückgegeben.')),
   lob: (id, e) => { const k = D.kids.find(x => x.id === e.dataset.kid); sheet(`<h2>Überraschungsstern</h2><p class="soft">für ${esc(k.name)}</p><label>Wofür?<small>Ein konkreter Satz ist das eigentliche Geschenk.</small><input name="t" maxlength="120" autocomplete="off" placeholder="Du hast heute von allein den Tisch gedeckt"></label><label>Für welchen Raum?</label>${pick('room', chips(), '')}<label>Wie viele?</label>${pick('stars', [[1, '★'], [2, '★★'], [3, '★★★']], 1)}<div class="btns"><button class="btn ok">Verschenken</button><button type="button" class="btn hell" data-a="zu">Abbrechen</button></div>`, f => send('/lob', { kid: k.id, text: f.t.value, stars: +picked(f, 'stars'), room: picked(f, 'room') || guess(f.t.value) }, 'Ist per Post unterwegs!')); },

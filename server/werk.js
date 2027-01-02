@@ -12,6 +12,9 @@ const VOTES = 3;           // so viele Stimmen hat jedes Kind in einer Monatsrun
 const ANSWER_DAYS = 7, PREP_UNTIL = 14, BUILD_UNTIL = 21;
 const REMIND_DAYS = 5;     // ab so vielen Resttagen gibt es Post und den Hinweis auf der Karte
 const NOTES_OPEN = 3, NOTES_MAX = 10; // Einfälle je Kind und Ticket: wartend und insgesamt
+const REPORTS_DAY = 5, REPORTS_WAIT = 5; // Meldungen je Kind: pro Tag und unbeantwortet
+// Fehler, Feedback und Fragen: Pflichtfelder a und b, Feld c nach Bedarf
+const REPORT = { fehler: ['Was du gerade gemacht hast', 'Was passiert ist', 'Was eigentlich passieren sollte'], feedback: ['Wie du etwas findest', 'Das Weil', 'Was noch besser wäre'], frage: ['Worum es geht', 'Deine Frage oder Nachricht', 'Das Weil'] };
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const monthName = k => MONTHS[+k.slice(5, 7) - 1], lastDay = k => new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7), 0)).getUTCDate();
 const monthAdd = (k, n) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7);
@@ -45,6 +48,9 @@ function createWerk(db, cfg, x) {
     notes: q('SELECT * FROM idea_notes ORDER BY id'), note: q('SELECT * FROM idea_notes WHERE id = ?'), noteAdd: q('INSERT INTO idea_notes (idea_id, player_id, text, created) VALUES (?, ?, ?, ?)'), notesOf: q("SELECT COUNT(*) AS n, COALESCE(SUM(status = 'offen'), 0) AS open FROM idea_notes WHERE idea_id = ? AND player_id = ?"), noteSet: q('UPDATE idea_notes SET status = ?, reply = ?, month = ? WHERE id = ?'),
     accepted: q('SELECT COUNT(*) AS n FROM ideas WHERE by_id = ? AND ok_month = ?'), setOk: q('UPDATE ideas SET ok_month = ? WHERE id = ? AND ok_month IS NULL'), setCycle: q('UPDATE ideas SET cycle = ? WHERE id = ?'),
     bonus: q("SELECT COUNT(*) AS n FROM idea_notes WHERE player_id = ? AND status = 'ja' AND month = ?"), voteReset: q('DELETE FROM idea_votes'),
+    reports: q('SELECT * FROM reports ORDER BY id DESC'), report: q('SELECT * FROM reports WHERE id = ?'), reportAdd: q('INSERT INTO reports (player_id, type, a, b, c, level, info, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'), reportSet: q('UPDATE reports SET status = ?, reply = ?, month = ?, updated = ? WHERE id = ?'),
+    reportsToday: q('SELECT COUNT(*) AS n FROM reports WHERE player_id = ? AND created > ?'), reportsWait: q("SELECT COUNT(*) AS n FROM reports WHERE player_id = ? AND status = 'neu'"), sames: q('SELECT * FROM report_same'), sameAdd: q('INSERT OR IGNORE INTO report_same (report_id, player_id) VALUES (?, ?)'),
+    bugs: q("SELECT COUNT(*) AS n FROM reports WHERE player_id = ? AND type = 'fehler' AND month = ?"),
     inbox: q('INSERT INTO inbox (to_id, from_id, type, payload, created) VALUES (?, ?, ?, ?, ?)')
   };
   // Freitext von Kindern: Steuerzeichen raus, Länge begrenzen
@@ -64,7 +70,7 @@ function createWerk(db, cfg, x) {
   // und alle Stimmen sind wieder frei. Gezählt wird beim ersten Zugriff im neuen Monat und zur vollen Stunde.
   const month = () => dayKey().slice(0, 7);
   const daysLeft = () => lastDay(month()) - +dayKey().slice(8, 10) + 1;
-  const earned = (id, k) => ({ ideas: st.accepted.get(id, k).n, work: st.bonus.get(id, k).n ? 1 : 0 });
+  const earned = (id, k) => ({ ideas: st.accepted.get(id, k).n, work: st.bonus.get(id, k).n || st.bugs.get(id, k).n ? 1 : 0 }); // ein bestätigter Fehler zählt wie ein angenommener Einfall
   const votesFrom = (id, k) => { const e = earned(id, k); return VOTES + e.ideas + e.work; };
   const votesOf = id => votesFrom(id, monthAdd(month(), -1)); // was im Vormonat angenommen wurde, zählt in dieser Runde
   const dayOf = t => new Date(t).toLocaleDateString('sv-SE', { timeZone: cfg.tz });
@@ -121,6 +127,12 @@ function createWerk(db, cfg, x) {
       return o;
     });
   }
+  // Eigene Meldungen sieht nur, wer sie geschrieben hat. Bestätigte Fehler sehen alle, damit niemand doppelt meldet.
+  function reports(p) {
+    const names = Object.fromEntries(st.players.all().map(r => [r.id, r.name])), sames = st.sames.all();
+    const view = r => { const s = sames.filter(o => o.report_id === r.id); return { id: r.id, type: r.type, a: r.a, b: r.b, c: r.c, level: r.level, status: r.status, reply: r.reply, created: r.created, by: names[r.player_id] || 'Jemand', mine: !!p && r.player_id === p.id, same: s.length, me: !!p && s.some(o => o.player_id === p.id), due: r.status === 'neu' ? { date: nice(dayOf(r.created + ANSWER_DAYS * 864e5)), late: dayKey() > dayOf(r.created + ANSWER_DAYS * 864e5) } : null, info: p ? '' : r.info }; };
+    return st.reports.all().map(view).filter(r => !p || r.mine || r.me || (r.type === 'fehler' && r.status === 'bekannt'));
+  }
   function help(id) {
     const day = dayKey(), wk = weekKey(), open = st.logOpen.all(id);
     return { adults: st.adultsOf.all(id).map(a => a.name), stars: starsOf(id), rooms: Object.fromEntries(st.rooms.all(id).map(r => [r.room, r.n])), stones: stonesOf(id), open: open.map(o => ({ id: o.id, title: o.title, stars: o.stars, room: o.room, created: o.created })), last: st.logLast.all(id).map(o => ({ title: o.title, stars: o.stars, room: o.room, status: o.status, note: o.note || '', by: o.by_name || '', done: o.done })),
@@ -129,7 +141,7 @@ function createWerk(db, cfg, x) {
   function werk(p) {
     const t = st.tester.get(p.id), todo = i =>  (i.status === 'auftrag' && i.others && i.others.some(o => !o.my)) || (i.status === 'test' && t && t.status === 'ja' && !i.tested), ideas = board(p);
     const votes = votesOf(p.id);
-    return { ideas, votes, base: VOTES, earned: earned(p.id, month()), nextVotes: votesFrom(p.id, month()), rules: { answer: ANSWER_DAYS, prep: PREP_UNTIL, build: BUILD_UNTIL }, round: roundOf(), left: Math.max(0, votes - st.votesMine.get(p.id).n), stoneCoins: STONE_COINS, tester: t ? t.status : '', betaUrl: t && t.status === 'ja' ? cfg.betaUrl : '', help: help(p.id), todo: ideas.filter(todo).length };
+    return { ideas, votes, base: VOTES, earned: earned(p.id, month()), nextVotes: votesFrom(p.id, month()), rules: { answer: ANSWER_DAYS, prep: PREP_UNTIL, build: BUILD_UNTIL }, round: roundOf(), left: Math.max(0, votes - st.votesMine.get(p.id).n), stoneCoins: STONE_COINS, tester: t ? t.status : '', betaUrl: t && t.status === 'ja' ? cfg.betaUrl : '', help: help(p.id), reports: reports(p), todo: ideas.filter(todo).length };
   }
 
   // ---------- Elternbereich ----------
@@ -141,7 +153,7 @@ function createWerk(db, cfg, x) {
   const myKid = (a, id) => { const k = st.kidsOf.all(a.id).find(r => r.id === String(id)); if (!k) throw new HttpError(403, 'Dieses Kind ist dir nicht zugeordnet.'); return k; };
   function eltern(a) {
     const out = { me: { id: a.id, name: a.name, admin: !!a.admin }, kids: st.kidsOf.all(a.id).map(k => Object.assign({ id: k.id, name: k.name, girl: k.girl }, help(k.id))), version: cfg.version, roomAt: ROOM_AT };
-    if (a.admin) { const T = Object.fromEntries(st.testers.all().map(r => [r.player_id, r.status])); out.ideas = board(null, true); out.round = roundOf(); out.players = st.players.all().map(r => ({ id: r.id, name: r.name, seen: r.last_seen, tester: T[r.id] || '' })); out.adults = st.adults.all().map(r => ({ id: r.id, name: r.name, admin: !!r.admin, seen: r.last_seen, kids: st.kidsOf.all(r.id).map(k => k.id) })); out.betaUrl = cfg.betaUrl; out.pot = POT; const no = features.getOff(db); out.features = features.LIST.map(f => Object.assign({}, f, f.key ? { on: !no.includes(f.key) } : {})); }
+    if (a.admin) { const T = Object.fromEntries(st.testers.all().map(r => [r.player_id, r.status])); out.ideas = board(null, true); out.reports = reports(null); out.round = roundOf(); out.players = st.players.all().map(r => ({ id: r.id, name: r.name, seen: r.last_seen, tester: T[r.id] || '' })); out.adults = st.adults.all().map(r => ({ id: r.id, name: r.name, admin: !!r.admin, seen: r.last_seen, kids: st.kidsOf.all(r.id).map(k => k.id) })); out.betaUrl = cfg.betaUrl; out.pot = POT; const no = features.getOff(db); out.features = features.LIST.map(f => Object.assign({}, f, f.key ? { on: !no.includes(f.key) } : {})); }
     return out;
   }
   const setKids = (id, kids) => { db.prepare('DELETE FROM adult_kids WHERE adult_id = ?').run(id); (Array.isArray(kids) ? kids : []).slice(0, 30).forEach(k => { if (st.player.get(String(k))) db.prepare('INSERT OR IGNORE INTO adult_kids (adult_id, kid_id) VALUES (?, ?)').run(id, String(k)); }); };
@@ -162,6 +174,15 @@ function createWerk(db, cfg, x) {
       const p = auth(req); const i = ideaOf(b.id, 'auftrag'), t = text(b.text, 300, 'Dein Einfall', true), c = st.notesOf.get(i.id, p.id);
       if (c.open >= NOTES_OPEN) throw new HttpError(429, 'Drei Einfälle von dir warten noch. Warte kurz, bis die Spielleitung sie gelesen hat.'); if (c.n >= NOTES_MAX) throw new HttpError(429, 'Zehn Einfälle zu einem Ticket sind stark. Jetzt sind die anderen dran!');
       st.noteAdd.run(i.id, p.id, t, Date.now()); return werk(p);
+    },
+    'POST /api/werk/meldung': (req, b) => {
+      const p = auth(req), type = Object.hasOwn(REPORT, b.type) ? b.type : ''; if (!type) throw new HttpError(400, 'Was möchtest du melden?');
+      const N = REPORT[type], a = text(b.a, 160, N[0], true), bb = text(b.b, 400, N[1], true), c = text(b.c, 300, N[2], type === 'fehler'), t = Date.now();
+      if (st.reportsToday.get(p.id, t - 864e5).n >= REPORTS_DAY) throw new HttpError(429, 'Fünf Meldungen an einem Tag sind fleißig! Morgen geht es weiter.'); if (st.reportsWait.get(p.id).n >= REPORTS_WAIT) throw new HttpError(429, 'Fünf Meldungen von dir warten noch. Warte kurz, bis die Spielleitung geantwortet hat.');
+      st.reportAdd.run(p.id, type, a, bb, c, type === 'fehler' ? int(b.level, 1, 3, 1) : type === 'feedback' ? int(b.level, 1, 3, 2) : 0, `Version ${cfg.version} · ${text(b.info, 60, 'Das Gerät', false)}`, t, t); return werk(p);
+    },
+    'POST /api/werk/auch': (req, b) => {
+      const p = auth(req), r = st.report.get(Math.floor(+b.id) || 0); if (!r || r.type !== 'fehler' || r.status !== 'bekannt') throw new HttpError(409, 'Dieser Fehler ist schon erledigt.'); if (r.player_id !== p.id) st.sameAdd.run(r.id, p.id); return werk(p);
     },
     'POST /api/werk/stein': (req, b) => {
       const p = auth(req); const i = ideaOf(b.id, 'auftrag'), rows = st.potOf.all(i.id), sum = r => r.reduce((a, o) => a + o.stones + o.coins, 0), coin = b.mit === 'muenzen';
@@ -222,6 +243,14 @@ function createWerk(db, cfg, x) {
       const a = authAdult(req, true), n = st.note.get(Math.floor(+b.id) || 0); if (!n) throw new HttpError(404, 'Diesen Einfall gibt es nicht mehr.'); if (n.status === 'ja') return eltern(a); // einmal angenommen bleibt angenommen
       const ok = !!b.ok, reply = text(b.reply, 160, 'Die Antwort', false), i = st.idea.get(n.idea_id); if (!ok && !reply) throw new HttpError(400, 'Schreib kurz dazu, warum er nicht passt.');
       st.noteSet.run(ok ? 'ja' : 'nein', reply, ok ? month() : null, n.id); post(n.player_id, 'idee', { id: n.idea_id, title: i ? i.title : '', status: ok ? 'einfall_ja' : 'einfall_nein', note: reply, votes: votesFrom(n.player_id, month()), month: monthName(monthAdd(month(), 1)) }); return eltern(a);
+    },
+    'POST /api/eltern/meldung': (req, b) => {
+      const a = authAdult(req, true), r = st.report.get(Math.floor(+b.id) || 0); if (!r) throw new HttpError(404, 'Diese Meldung gibt es nicht mehr.');
+      const s = (r.type === 'fehler' ? ['bekannt', 'erledigt', 'zu'] : ['erledigt']).includes(b.status) ? b.status : ''; if (!s) throw new HttpError(400, 'Das geht bei dieser Meldung nicht.'); if (s === r.status) return eltern(a);
+      const reply = text(b.reply, 300, 'Die Antwort', false); if (!reply && (s === 'zu' || r.type === 'frage')) throw new HttpError(400, s === 'zu' ? 'Schreib kurz dazu, warum.' : 'Eine Frage braucht eine Antwort.');
+      const ok = r.type === 'fehler' && s !== 'zu'; st.reportSet.run(s, reply || r.reply, ok ? r.month || month() : null, Date.now(), r.id);
+      const pay = { id: r.id, status: s === 'bekannt' ? 'meldung_ok' : s === 'zu' ? 'meldung_zu' : r.type === 'fehler' ? 'meldung_fertig' : r.type === 'frage' ? 'meldung_antwort' : 'meldung_danke', title: r.type === 'fehler' ? r.b : r.a, note: reply };
+      post(r.player_id, 'idee', pay); if (s === 'erledigt' && r.type === 'fehler') st.sames.all().filter(o => o.report_id === r.id).forEach(o => post(o.player_id, 'idee', pay)); return eltern(a);
     },
     'POST /api/eltern/auftrag': (req, b) => { const a = authAdult(req, true), pr = st.prompt.get(Math.floor(+b.id) || 0); if (!pr) throw new HttpError(404, 'Diesen Auftrag gibt es nicht mehr.'); q('UPDATE prompts SET pick = (id = ?) WHERE idea_id = ?').run(pr.id, pr.idea_id); return eltern(a); },
     'POST /api/eltern/tester': (req, b) => { const a = authAdult(req, true), k = st.player.get(String(b.kid || '')); if (!k) throw new HttpError(404, 'Dieses Kind gibt es nicht.'); if (b.an) { const was = isTester(k.id); st.testerPut.run(k.id, 'ja', Date.now()); if (!was) post(k.id, 'tester', {}); } else st.testerDel.run(k.id); return eltern(a); },

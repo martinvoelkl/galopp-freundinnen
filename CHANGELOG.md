@@ -6,6 +6,16 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [3.4.0-beta.1] – 2027-01-02
+
+**Vorab-Version: neue Ticketarten in der Ideenwerkstatt.**
+
+- **Fehler melden** (GF-65): „Als ich …, ist Folgendes passiert …, eigentlich sollte …“, dazu wie schlimm es ist. Version und Gerät gehen automatisch mit.
+- **Feedback** (GF-66): „Ich finde …, weil …“, auf Wunsch mit „Noch besser wäre …“.
+- **Frage an die Entwickler** (GF-67): Die Antwort kommt per Post.
+- **Bekannte Fehler** (GF-68): Bestätigte Fehler sehen alle und können „Habe ich auch“ antippen.
+- Im Elternbereich gibt es dafür den Reiter **Post**. Ein bestätigter Fehler zählt wie ein angenommener Einfall fürs Mitarbeiten (eine Extrastimme pro Monat).
+
 ## [3.3.3-beta.1] – 2027-01-02
 
 **Vorab-Version zum Testen in der Beta.**

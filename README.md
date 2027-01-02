@@ -164,6 +164,10 @@ Die Beta ist ein zweiter Container mit eigenen Daten. Dort dürfen Kinder mit Te
 2. Wie beim Spiel eine eigene Adresse mit HTTPS einrichten, z. B. `galopp-beta.deine-domain.de`.
 3. Im echten Spiel `BETA_URL: "https://galopp-beta.deine-domain.de"` setzen und neu starten.
 
+### Tickets der Kinder
+
+Ab 3.4 gibt es unter „Neues Ticket“ vier Arten: Idee (User Story, mit Abstimmung), Fehler, Feedback und Frage an die Entwickler. Die letzten drei landen im Elternbereich unter **Post**. Ein bestätigter Fehler ist für alle Kinder als „bekannt“ sichtbar.
+
 ## Für Eltern: Verwaltung
 
 Befehle laufen im Container (Container Manager → Container → *galopp-freundinnen* → *Terminal* → *Erstellen* → `sh`, oder per SSH):

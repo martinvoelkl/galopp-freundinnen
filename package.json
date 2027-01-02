@@ -1,6 +1,6 @@
 {
   "name": "galopp-freundinnen",
-  "version": "3.3.3-beta.1",
+  "version": "3.4.0-beta.1",
   "description": "Pferderennspiel für zwei Freundinnen – Web-App mit eigenem kleinen Server, gebaut für den Betrieb als Docker-Container (z. B. auf einer Synology).",
   "private": true,
   "license": "UNLICENSED",
