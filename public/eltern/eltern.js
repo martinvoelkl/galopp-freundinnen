@@ -110,6 +110,7 @@ async function copy(t, msg) { let ok = false; try { await navigator.clipboard.wr
 // ---------- Meldungen: Fehler, Feedback, Fragen (nur Spielleitung) ----------
 const MNAME = { fehler: 'Fehler', feedback: 'Feedback', frage: 'Frage' }, MSTAT = { neu: 'neu', bekannt: 'wird repariert', erledigt: 'erledigt', zu: 'beantwortet' };
 const SCHLIMM = ['', 'stört ein bisschen', 'nervt sehr', 'kommt nicht weiter'], LAUNE = ['', 'nervt', 'geht so', 'super'];
+const LAUNE_T = ['', 'gefällt nicht', 'geht so', 'gefällt'];
 const satz = m => m.type === 'fehler' ? `Als ich ${m.a}, ist Folgendes passiert: ${m.b} Eigentlich sollte ${m.c}` : m.type === 'feedback' ? `Ich finde ${m.a}, weil ${m.b}${m.c ? ` Noch besser wäre ${m.c}` : ''}` : `Es geht um ${m.a}: ${m.b}${m.c ? ` Das ist mir wichtig, weil ${m.c}` : ''}`;
 function reportBox(m) {
   const b = (a, t, c) => `<button class="btn sm ${c || 'hell'}" data-a="${a}" data-id="${m.id}">${t}</button>`; let act = '';
@@ -119,7 +120,9 @@ function reportBox(m) {
 }
 function viewMeldungen() {
   const L = D.reports || [], S = (n, f) => { const l = L.filter(f); return l.length ? `<h2>${n}</h2>${l.map(reportBox).join('')}` : ''; };
-  return L.length ? S('Neu', m => m.status === 'neu') + S('Wird repariert', m => m.status === 'bekannt') + S('Erledigt', m => m.status === 'erledigt' || m.status === 'zu') : '<div class="box"><h3>Noch keine Meldungen</h3><p class="soft">Die Kinder melden im Spiel Fehler, Feedback und Fragen, unter „Ziele“, „Ideenwerkstatt“, „Neues Ticket“.</p></div>';
+  const U = D.urteile || [], urteil = f => { const z = v => f.list.filter(r => r.level === v).length; return `<div class="box"><h3>${esc(f.n)}</h3>${f.list.length ? `<span class="tag gut">${z(3)} × gefällt</span><span class="tag">${z(2)} × geht so</span><span class="tag neu">${z(1)} × gefällt nicht</span>${f.list.map(r => `<p class="soft"><b>${esc(r.by)}:</b> ${LAUNE_T[r.level]}${r.text ? `. „${esc(r.text)}“` : ''}${r.version === D.version ? '' : ` (in ${esc(r.version)})`}</p>`).join('')}` : '<p class="soft">Noch nicht bewertet</p>'}</div>`; };
+  const test = U.length ? `<h2>Neu zum Testen</h2>${U.map(urteil).join('')}` : '';
+  return test + (L.length ? S('Neu', m => m.status === 'neu') + S('Wird repariert', m => m.status === 'bekannt') + S('Erledigt', m => m.status === 'erledigt' || m.status === 'zu') : '<div class="box"><h3>Noch keine Meldungen</h3><p class="soft">Die Kinder melden im Spiel Fehler, Feedback und Fragen, unter „Ziele“, „Ideenwerkstatt“, „Neues Ticket“.</p></div>');
 }
 const report = id => D.reports.find(m => m.id === +id);
 const bugText = m => [`Behebe diesen Fehler im Spiel „Galopp-Freundinnen“ (Meldung Nr. ${m.id} von ${m.by}):`, '', satz(m), '', `Wie schlimm: ${SCHLIMM[m.level]}`, `Gemeldet mit: ${m.info}`, m.same ? `Betrifft noch ${m.same} weitere.` : '', '', 'Wichtig: Niemand verliert Spielstand oder Inhalte. Veröffentliche es zuerst als Beta-Version und schlage Testschritte vor, die Kinder verstehen.'].filter((x, i, l) => x || l[i - 1]).join('\n');

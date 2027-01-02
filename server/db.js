@@ -80,7 +80,9 @@ const MIGRATIONS = [
   // 8 (Version 3.4): Meldungen der Kinder: Fehler, Feedback und Fragen an die Entwickler
   `CREATE TABLE reports (id INTEGER PRIMARY KEY AUTOINCREMENT, player_id TEXT NOT NULL, type TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, c TEXT NOT NULL DEFAULT '', level INTEGER NOT NULL DEFAULT 0, info TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'neu', reply TEXT NOT NULL DEFAULT '', month TEXT, created INTEGER NOT NULL, updated INTEGER NOT NULL);
    CREATE INDEX reports_player ON reports (player_id);
-   CREATE TABLE report_same (report_id INTEGER NOT NULL, player_id TEXT NOT NULL, PRIMARY KEY (report_id, player_id));`
+   CREATE TABLE report_same (report_id INTEGER NOT NULL, player_id TEXT NOT NULL, PRIMARY KEY (report_id, player_id));`,
+  // 9 (Version 3.4): Urteile aus der Beta zu den neuen Funktionen
+  `CREATE TABLE ratings (player_id TEXT NOT NULL, feature INTEGER NOT NULL, level INTEGER NOT NULL, text TEXT NOT NULL DEFAULT '', version TEXT NOT NULL DEFAULT '', updated INTEGER NOT NULL, PRIMARY KEY (player_id, feature));`
 ];
 
 function openDb(dir) {

@@ -37,3 +37,15 @@ function reportsHtml(d) {
   const L = d.reports || [], known = L.filter(r => r.type === 'fehler' && r.status === 'bekannt'), mine = L.filter(r => (r.mine || r.me) && !known.includes(r)).slice(0, 8);
   return `${known.length ? `<h3 class="sub">Bekannte Fehler</h3>${known.map(r => mCard(r, true)).join('')}` : ''}${mine.length ? `<h3 class="sub">Deine Meldungen</h3>${mine.map(r => mCard(r)).join('')}` : ''}`;
 }
+
+// ---------- Nur Beta: Neu zum Testen ----------
+const URTEIL = [[3, 'Gefällt mir'], [2, 'Geht so'], [1, 'Gefällt mir nicht']];
+function testenHtml(d) {
+  const L = d.testen || []; if (!L.length) return '';
+  return `<h3 class="sub">Neu zum Testen <small>${L.filter(f => f.level).length} von ${L.length} bewertet</small></h3>${L.map(f => `<div class="card wrep2"><b class="f">${esc(f.n)}</b><p class="muted">${esc(f.d)}</p><div class="wkinds">${URTEIL.map(([v, n]) => `<button class="chip ${f.level === v ? 'on' : ''}" aria-pressed="${f.level === v}" data-a="wurteil" data-v="${f.id}:${v}">${n}</button>`).join('')}</div>${f.text ? `<p class="small"><b>Dein Satz:</b> ${esc(f.text)}</p>` : ''}${f.level ? `<button class="btn sm ghost wsame" data-a="wsatz" data-v="${f.id}">${f.text ? 'Satz ändern' : 'Satz dazu schreiben'}</button>` : ''}</div>`).join('')}`;
+}
+function wSatz(id) {
+  const f = (WK.d.testen || []).find(o => o.id === id); if (!f) return;
+  modal(`<h2>${esc(f.n)}</h2><p class="center muted" style="margin:0">Was ist gut daran? Was sollte anders sein?</p><label class="fl">Dein Satz<textarea class="field" id="wm-satz" rows="3" maxlength="300">${esc(f.text)}</textarea></label>
+    <div class="acts"><button class="btn sun" data-m="go">Speichern</button><button class="btn ghost sm" data-m="x">Abbrechen</button></div>`, { cls: 'wide', dismiss: false, on: (k, b, m) => { if (k !== 'go') return; return wSend(m, b, 'werk/urteil', { id, text: m.querySelector('#wm-satz').value.trim() }, 'Gespeichert. Danke!'); } });
+}

@@ -66,5 +66,6 @@
   {"id": 65, "v": "3.4.0-beta.1", "n": "Fehler melden", "d": "Ticket mit festem Satzbau: Als ich …, ist passiert …, eigentlich sollte … Aus geht es zusammen mit GF-47"},
   {"id": 66, "v": "3.4.0-beta.1", "n": "Feedback geben", "d": "Ich finde …, weil …, noch besser wäre … Aus geht es zusammen mit GF-47"},
   {"id": 67, "v": "3.4.0-beta.1", "n": "Frage an die Entwickler", "d": "Frage oder Nachricht mit Antwort per Post. Aus geht es zusammen mit GF-47"},
-  {"id": 68, "v": "3.4.0-beta.1", "n": "Bekannte Fehler", "d": "Bestätigte Fehler sehen alle und können „Habe ich auch“ antippen. Aus geht es zusammen mit GF-47"}
+  {"id": 68, "v": "3.4.0-beta.1", "n": "Bekannte Fehler", "d": "Bestätigte Fehler sehen alle und können „Habe ich auch“ antippen. Aus geht es zusammen mit GF-47"},
+  {"id": 69, "v": "3.4.0-beta.2", "n": "Neu zum Testen", "d": "Nur in der Beta: neue Funktionen bewerten, mit Daumen und einem Satz. Die Ergebnisse stehen im Elternbereich unter Post", "nurbeta": true}
 ]

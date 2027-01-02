@@ -8,6 +8,7 @@ Diese Datei entsteht aus `server/features.json` (`node scripts/versionen.js`). A
 
 | Version | Datum | Was kam dazu |
 |---|---|---|
+| 3.4.0-beta.2 | 02.01.2027 | Neu zum Testen (GF-69) |
 | 3.4.0-beta.1 | 02.01.2027 | Fehler melden (GF-65), Feedback geben (GF-66), Frage an die Entwickler (GF-67), Bekannte Fehler (GF-68) |
 | 3.3.3-beta.1 | 02.01.2027 | Werkstatt auch in der Beta (GF-64) |
 | 3.3.2 | 27.12.2026 | Abstimmung zum Monatsende (GF-60), Einfälle zum Ticket und Extrastimmen (GF-61), Feste Fristen und Regeln (GF-62), Ticket als User Story (GF-63) |
@@ -43,6 +44,7 @@ Eine Version 3.0 gibt es nicht, der große Umbau kam als 3.1.0. 3.1.1 (27.12.202
 
 | Ticket | Version | Funktion | Worum es geht | Schalter |
 |---|---|---|---|---|
+| GF-69 | 3.4.0-beta.2 | Neu zum Testen | Nur in der Beta: neue Funktionen bewerten, mit Daumen und einem Satz. Die Ergebnisse stehen im Elternbereich unter Post | – |
 | GF-68 | 3.4.0-beta.1 | Bekannte Fehler | Bestätigte Fehler sehen alle und können „Habe ich auch“ antippen. Aus geht es zusammen mit GF-47 | – |
 | GF-67 | 3.4.0-beta.1 | Frage an die Entwickler | Frage oder Nachricht mit Antwort per Post. Aus geht es zusammen mit GF-47 | – |
 | GF-66 | 3.4.0-beta.1 | Feedback geben | Ich finde …, weil …, noch besser wäre … Aus geht es zusammen mit GF-47 | – |

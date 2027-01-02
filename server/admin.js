@@ -74,7 +74,7 @@ switch (cmd) {
     db.prepare("DELETE FROM raids WHERE pair = ? OR pair LIKE ? OR pair LIKE ?").run(p.id, p.id + ':%', '%:' + p.id);
     db.prepare("DELETE FROM chat WHERE pair LIKE ? OR pair LIKE ?").run(p.id + ':%', '%:' + p.id);
     db.prepare('DELETE FROM report_same WHERE report_id IN (SELECT id FROM reports WHERE player_id = ?)').run(p.id);
-    ['report_same WHERE player_id', 'reports WHERE player_id', 'adult_kids WHERE kid_id', 'tasks WHERE kid_id', 'task_log WHERE kid_id', 'idea_votes WHERE player_id', 'idea_pot WHERE player_id', 'testers WHERE player_id', 'tests WHERE player_id', 'idea_notes WHERE player_id', 'prompt_rates WHERE player_id'].forEach(w => db.prepare(`DELETE FROM ${w} = ?`).run(p.id));
+    ['ratings WHERE player_id', 'report_same WHERE player_id', 'reports WHERE player_id', 'adult_kids WHERE kid_id', 'tasks WHERE kid_id', 'task_log WHERE kid_id', 'idea_votes WHERE player_id', 'idea_pot WHERE player_id', 'testers WHERE player_id', 'tests WHERE player_id', 'idea_notes WHERE player_id', 'prompt_rates WHERE player_id'].forEach(w => db.prepare(`DELETE FROM ${w} = ?`).run(p.id));
     db.prepare('DELETE FROM prompt_rates WHERE prompt_id IN (SELECT id FROM prompts WHERE player_id = ?)').run(p.id); db.prepare('DELETE FROM prompts WHERE player_id = ?').run(p.id); // angenommene Ideen bleiben auf dem Board
     db.prepare("DELETE FROM ideas WHERE by_id = ? AND status IN ('neu', 'spaeter')").run(p.id);
     console.log(`${p.name} wurde gelöscht.`);
