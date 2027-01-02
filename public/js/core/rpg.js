@@ -83,7 +83,7 @@ function addMat(k, n) { n = Math.max(0, Math.round(n || 0)); if (!n) return 0; S
 function hasMats(c) { for (const k in c) { if (k === 'coins') { if (S.coins < c[k]) return false; } else if (k === 'gems') { if (S.gems < c[k]) return false; } else if ((S.mat[k] || 0) < c[k]) return false; } return true; }
 function payMats(c) {
   if (!hasMats(c)) { const miss = Object.keys(c).filter(k => (k === 'coins' ? S.coins : k === 'gems' ? S.gems : S.mat[k] || 0) < c[k]).map(k => k === 'coins' ? 'Münzen' : k === 'gems' ? 'Edelsteine' : MAT[k].n); toast(`Dir fehlt noch: ${miss.join(', ')}.`); return false; }
-  for (const k in c) { if (k === 'coins') S.coins -= c[k]; else if (k === 'gems') S.gems -= c[k]; else S.mat[k] -= c[k]; }
+  for (const k in c) { if (k === 'coins') { S.coins -= c[k]; spent(c[k]); } else if (k === 'gems') S.gems -= c[k]; else S.mat[k] -= c[k]; }
   SFX.buy(); return true;
 }
 function matTxt(c, cls) {

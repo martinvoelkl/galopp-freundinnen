@@ -175,7 +175,7 @@ function finishSpecial() {
   if (X.kind === 'tower') {
     if (win) {
       body += coinLine('luchs', coinFloor(X.f)); const first = X.f > S.tower.best; if (first) S.tower.best = X.f; track('towerup'); if (first && X.f % 10 === 0) chron('tower' + X.f, `Sternenturm: Etage ${X.f} erreicht`, 'tower');
-      const tr = towerRewards(X.f), k = first ? 1 : .3, c2 = Math.round(tr.coins * k); S.coins += c2; lines.push([first ? 'Etagen-Belohnung' : 'Trainings-Belohnung', c2]); total += c2;
+      const tr = towerRewards(X.f), k = first ? 1 : .3, c2 = Math.round(tr.coins * k); S.coins += c2; S.st.earned += c2; lines.push([first ? 'Etagen-Belohnung' : 'Trainings-Belohnung', c2]); total += c2;
       const mg = {}; for (const m in tr.mats) { const v = addMat(m, tr.mats[m] * k); if (v) mg[m] = v; }
       if (Object.keys(mg).length) body += `<p class="center">${matTxt(mg, 'got')}</p>`;
       if (first && tr.chest) { storeChest(tr.chest, { luck: P.lootB, matB: P.matB, myth: X.f >= 50 }); chest = tr.chest; }

@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an Galopp-Freundinnen. Die Versionsnummern folgen
 - **MINOR** (1.1.0): neue Inhalte und Funktionen (neue Länder, Events, Pferde …), alte Spielstände laufen weiter.
 - **PATCH** (1.0.1): Fehlerbehebungen und kleine Verbesserungen.
 
+## [3.4.0-beta.3] – 2027-01-02
+
+- Statistik: „Münzen verdient“ heißt jetzt „Münzen in Rennen verdient“, daneben steht „Münzen ausgegeben“ (gezählt ab 3.4). Die Etagen-Belohnung im Sternenturm zählt jetzt mit (GF-70).
+
 ## [3.4.0-beta.2] – 2027-01-02
 
 - In der Beta gibt es in der Ideenwerkstatt „Neu zum Testen“: jede neue Funktion mit „Gefällt mir“, „Geht so“, „Gefällt mir nicht“ und einem freiwilligen Satz. Die Ergebnisse stehen im Elternbereich unter „Post“ (GF-69).

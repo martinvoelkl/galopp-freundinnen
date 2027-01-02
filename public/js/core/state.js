@@ -13,7 +13,7 @@ function newSave(name, girl, avatar, hname) {
     lv: {}, best: {}, maxL: 0, maxC: 0, evLv: {}, // maxL Weltreise, maxC Städtereise
     fr: { claimed: 0, helped: {}, wishes: [] }, buff: null, boost: null, genes: [],
     album: {}, albumDone: {}, badges: {},
-    st: { races: 0, wins: 0, earned: 0, jumps: 0, turbo: 0, perfect: 0, brush: 0, feed: 0, care: 0, gifts: 0, letters: 0, ghostWins: 0, team: 0, foals: 0, cups: 0, gems: 0, pet: 0, hoof: 0, coins: 0 },
+    st: { races: 0, wins: 0, earned: 0, spent: 0, jumps: 0, turbo: 0, perfect: 0, brush: 0, feed: 0, care: 0, gifts: 0, letters: 0, ghostWins: 0, team: 0, foals: 0, cups: 0, gems: 0, pet: 0, hoof: 0, coins: 0 },
     mis: { day: '', list: [], prog: {}, claimed: [], bonus: false }, wk: { week: '', prog: {}, claimed: false, team: false, mi: 0 },
     league: { tier: 0, week: '', best: [0, 0, 0], won: false },
     streak: { n: 0, best: 0, last: '', freeze: 2, fweek: '' }, help: { stars: 0, box: 0, rooms: {} }, wind: 0, advent: { year: 0, opened: [] },

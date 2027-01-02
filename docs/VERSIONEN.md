@@ -8,6 +8,7 @@ Diese Datei entsteht aus `server/features.json` (`node scripts/versionen.js`). A
 
 | Version | Datum | Was kam dazu |
 |---|---|---|
+| 3.4.0-beta.3 | 02.01.2027 | Münzen-Statistik (GF-70) |
 | 3.4.0-beta.2 | 02.01.2027 | Neu zum Testen (GF-69) |
 | 3.4.0-beta.1 | 02.01.2027 | Fehler melden (GF-65), Feedback geben (GF-66), Frage an die Entwickler (GF-67), Bekannte Fehler (GF-68) |
 | 3.3.3-beta.1 | 02.01.2027 | Werkstatt auch in der Beta (GF-64) |
@@ -44,6 +45,7 @@ Eine Version 3.0 gibt es nicht, der große Umbau kam als 3.1.0. 3.1.1 (27.12.202
 
 | Ticket | Version | Funktion | Worum es geht | Schalter |
 |---|---|---|---|---|
+| GF-70 | 3.4.0-beta.3 | Münzen-Statistik | In den Einstellungen steht, was in Rennen verdient und was ausgegeben wurde. Die Belohnung im Sternenturm zählt jetzt mit | – |
 | GF-69 | 3.4.0-beta.2 | Neu zum Testen | Nur in der Beta: neue Funktionen bewerten, mit Daumen und einem Satz. Die Ergebnisse stehen im Elternbereich unter Post | – |
 | GF-68 | 3.4.0-beta.1 | Bekannte Fehler | Bestätigte Fehler sehen alle und können „Habe ich auch“ antippen. Aus geht es zusammen mit GF-47 | – |
 | GF-67 | 3.4.0-beta.1 | Frage an die Entwickler | Frage oder Nachricht mit Antwort per Post. Aus geht es zusammen mit GF-47 | – |

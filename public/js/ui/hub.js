@@ -32,8 +32,10 @@ function setTab(tab, keepMode) {
 function rerender(keepScroll) { const m = $('main'), y = m.scrollTop; setTab(TAB, true); if (keepScroll !== false) m.scrollTop = y; }
 function refreshView() { if (G.mode === 'hub') rerender(); else updTop(); }
 function coinTxt(p, g) { return `${ico('coin')}${fmt(p)}${g ? ` + ${ico('gem')}${g}` : ''}`; }
+// Mitzählen, was ausgegeben wird (für die Statistik)
+function spent(n) { S.st.spent = Math.max(0, (S.st.spent || 0) + (n || 0)); }
 function canPay(p, g) { return S.coins >= p && S.gems >= (g || 0); }
-function pay(p, g) { if (!canPay(p, g)) { toast(S.coins < p ? `Dir fehlen noch ${fmt(p - S.coins)} Münzen.` : `Dir fehlen noch ${(g || 0) - S.gems} Edelsteine.`); return false; } S.coins -= p; S.gems -= g || 0; SFX.buy(); return true; }
+function pay(p, g) { if (!canPay(p, g)) { toast(S.coins < p ? `Dir fehlen noch ${fmt(p - S.coins)} Münzen.` : `Dir fehlen noch ${(g || 0) - S.gems} Edelsteine.`); return false; } S.coins -= p; spent(p); S.gems -= g || 0; SFX.buy(); return true; }
 function chips(o) { return Object.keys(o).filter(k => o[k]).map(k => `<span class="sc" style="background:${STAT_C[k]}">+${String(Math.round(o[k] * 10) / 10).replace('.', ',')} ${STAT_N[k]}</span>`).join(''); }
 
 // ---------- Weltkarte ----------
@@ -134,7 +136,7 @@ function settings() {
     <div class="row" style="justify-content:space-between;padding:10px 0;border-bottom:2px dashed var(--line)"><span>Geräusche</span><button class="btn sm ${S.set.sound ? 'mint' : 'ghost'}" data-m="snd">${S.set.sound ? 'An' : 'Aus'}</button></div>
     <div style="padding:10px 0;border-bottom:2px dashed var(--line)"><b>Dein Freundschafts-Code</b><div class="code">${esc(NET.code || '–')}</div><p class="muted small" style="margin:0">Den gibst du ${frT('deiner Freundin', 'deinen Freunden')}, damit ihr euch verbinden könnt.</p></div>
     ${restore ? `<div style="padding:10px 0;border-bottom:2px dashed var(--line)"><b>Gerät wechseln</b><p class="muted small" style="margin:4px 0 8px">Mit diesem Code holst du deinen Spielstand auf ein neues Handy. Gib ihn niemandem außer deinen Eltern!</p><button class="btn ghost sm" data-m="showr">Wiederherstellungs-Code zeigen</button><div id="rc" style="display:none"><textarea readonly class="field" style="font-size:12px;min-height:70px">${esc(restore)}</textarea></div></div>` : ''}
-    <div style="padding:10px 0;border-bottom:2px dashed var(--line)"><b>Statistik</b><p class="muted small" style="margin:4px 0 0">${S.st.races} Rennen · ${S.st.wins} Siege · ${fmt(S.st.earned)} Münzen verdient · ${Object.keys(S.badges).length} Abzeichen · ${albumCount()} Sticker</p></div>
+    <div style="padding:10px 0;border-bottom:2px dashed var(--line)"><b>Statistik</b><p class="muted small" style="margin:4px 0 0">${S.st.races} Rennen · ${S.st.wins} Siege · ${fmt(S.st.earned)} Münzen in Rennen verdient · ${fmt(S.st.spent || 0)} Münzen ausgegeben (gezählt ab Version 3.4) · ${Object.keys(S.badges).length} Abzeichen · ${albumCount()} Sticker</p></div>
     <p class="muted small center">Galopp-Freundinnen Version ${esc(APP_VERSION)}${NET.online ? '' : ' · offline'}</p>${updWaiting() ? `<div class="warn">Version ${esc(CFG.version)} ist da, läuft aber noch nicht. Schließ das Spiel ganz und öffne es neu.</div>` : ''}
     <details class="muted small center" style="margin:0 0 8px"><summary style="cursor:pointer;min-height:32px">Wer singt und spielt hier?</summary><p style="margin:4px 0 0">Chöre: 20 echte Sängerinnen und Sänger aus VocalSet (Wilkins, Seetharaman, Wahl, Pardo), epic-choir von thepok, CC BY 4.0. Gesungene Texte und Jodler: Vocal: CHiAKi (DiffSinger). Spieluhr: UbikPhonik, CC BY 4.0. Instrumente: Versilian Studios, Karoryfer Samples, FreePats, Philharmonia Orchestra und viele andere.</p></details>
     <div class="acts"><button class="btn" data-m="ok">Fertig</button></div>`, {

@@ -53,7 +53,7 @@ DRAW.friend = () => { const cvs = $('cv-friend'); if (!cvs || !NET.friend) retur
 async function friendLink() { if (await linkCode($('fcode').value)) { await refreshFriend(); rerender(); } }
 async function doSend(type, payload, cost, okMsg, fid) {
   if (cost && !canPay(cost)) return toast(`Dir fehlen noch ${fmt(cost - S.coins)} Münzen.`);
-  try { await sendToFriend(type, payload, fid); if (cost) { S.coins -= cost; SFX.buy(); } else SFX.mail(); track('social'); if (type === 'gift' || type === 'coins' || type === 'genes' || type === 'shard') { track('gifts'); S.st.gifts = S.st.gifts || 0; } if (type === 'letter') track('letters'); checkBadges(); save(); toast(okMsg); rerender(); return true; }
+  try { await sendToFriend(type, payload, fid); if (cost) { S.coins -= cost; spent(cost); SFX.buy(); } else SFX.mail(); track('social'); if (type === 'gift' || type === 'coins' || type === 'genes' || type === 'shard') { track('gifts'); S.st.gifts = S.st.gifts || 0; } if (type === 'letter') track('letters'); checkBadges(); save(); toast(okMsg); rerender(); return true; }
   catch (e) { toast(e.message); return false; }
 }
 function giftDialog() {
